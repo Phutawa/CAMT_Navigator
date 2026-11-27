@@ -394,7 +394,9 @@ export default function App() {
             <OverviewScreen
               categories={INITIAL_CATEGORIES}
               projects={projects}
+              requests={requests}
               searchQuery={searchQuery}
+              syncTime={syncTime}
               centralReserve={centralReserve}
               totalAllocated={totalAllocated}
               totalSpent={totalSpent}
@@ -406,6 +408,38 @@ export default function App() {
               onOpenProjectModal={handleOpenDetailModal}
               onOpenReduceModal={handleOpenReduceModal}
               onOpenCloseModal={handleOpenCloseModal}
+              onApproveRequest={(requestId) =>
+                handleUpdateRequest(
+                  requestId,
+                  {
+                    currentStage: 'erp_cleared',
+                    statusBadge: 'บันทึก CMU ERP สำเร็จ',
+                    needsActionFrom: 'project_owner',
+                    daysPending: 0,
+                    updatedAt: 'ผู้บริหารลงนามอนุมัติเมื่อสักครู่',
+                    officerNote: 'คณบดีลงนามอนุมัติเรียบร้อย และบันทึกเข้าระบบ CMU ERP แล้ว',
+                  },
+                  'ลงนามอนุมัติคำขอสำเร็จ',
+                  `${requestId} ได้รับการอนุมัติจากผู้บริหารและบันทึกเข้า CMU ERP เรียบร้อย`
+                )
+              }
+              onReturnRequestToOfficer={(requestId) =>
+                handleUpdateRequest(
+                  requestId,
+                  {
+                    currentStage: 'budget_review',
+                    statusBadge: 'รอตรวจงบประมาณ',
+                    needsActionFrom: 'budget_officer',
+                    updatedAt: 'ผู้บริหารส่งกลับทบทวนเมื่อสักครู่',
+                    officerNote: 'ผู้บริหารส่งกลับให้ทีมพี่น้ำมนตรวจสอบข้อมูลเพิ่มเติมก่อนลงนาม',
+                  },
+                  'ส่งกลับทีมพี่น้ำมนทบทวน',
+                  `ส่ง ${requestId} กลับไปยังคิวตรวจสอบของเจ้าหน้าที่งบประมาณแล้ว`
+                )
+              }
+              onContactBudgetTeam={(recipientName) => {
+                addToast('success', 'ส่งข้อความถึงทีมงานแล้ว', `ส่งข้อสั่งการถึง ${recipientName} เรียบร้อย`);
+              }}
               pendingApproved={pendingCommitmentsCount === 0}
               pendingCount={pendingCommitmentsCount}
               onToggleApprovePending={handleToggleApprovePending}
