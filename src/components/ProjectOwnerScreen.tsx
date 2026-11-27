@@ -1,16 +1,25 @@
 import { useMemo, useState } from 'react';
-import { ProjectItem } from '../data/mockData';
+import { CommitmentItem, ProjectItem, QuarterType } from '../data/mockData';
 import { BUDGET_TEAM_CONTACTS, BudgetRequestItem, WORKFLOW_STAGES } from '../data/roleData';
 import { WorkflowPipeline } from './WorkflowPipeline';
 
 interface ProjectOwnerScreenProps {
   projects: ProjectItem[];
+  commitments: CommitmentItem[];
   requests: BudgetRequestItem[];
+  selectedQuarter: QuarterType;
+  onChangeQuarter: (q: QuarterType) => void;
+  searchQuery: string;
   syncTime: string;
   onCreateRequest: (newReq: BudgetRequestItem) => void;
   onReplyToRequest: (requestId: string, note: string) => void;
+  onContactSupport: (recipientName: string, message: string) => void;
   onOpenProjectModal: (prj: ProjectItem) => void;
+  onExportReport?: (customProjects?: ProjectItem[]) => void;
 }
+
+type OwnerSubTab = 'projects' | 'tracking' | 'contacts';
+type OwnerProjectStatusFilter = 'all' | 'overdue' | 'on_track' | 'closed';
 
 const REQUEST_STATUS_STYLES: Record<BudgetRequestItem['statusBadge'], string> = {
   'รอตรวจงบประมาณ': 'bg-[#fff3e6] text-[#994700] border-[#e87722]/40',
@@ -20,45 +29,151 @@ const REQUEST_STATUS_STYLES: Record<BudgetRequestItem['statusBadge'], string> = 
   'บันทึก CMU ERP สำเร็จ': 'bg-[#eef6f0] text-[#1d5031] border-[#366847]/30',
 };
 
+const QUARTER_LABELS: Record<QuarterType, string> = {
+  all: 'ทุกไตรมาส (ปี 2569)',
+  q1: 'ไตรมาส 1 (ต.ค. - ธ.ค. 68)',
+  q2: 'ไตรมาส 2 (ม.ค. - มี.ค. 69)',
+  q3: 'ไตรมาส 3 (เม.ย. - มิ.ย. 69)',
+  q4: 'ไตรมาส 4 (ก.ค. - ก.ย. 69)',
+};
+
+const deriveEncumbered = (prj: ProjectItem): number => {
+  if (prj.status === 'approved' && prj.allocated === prj.spent) return 0;
+  if (prj.quarter === 'q1' || prj.quarter === 'q4') return 0;
+  return Math.round(Math.max(0, prj.allocated - prj.spent) * 0.35);
+};
+
 export function ProjectOwnerScreen({
   projects,
+  commitments,
   requests,
+  selectedQuarter,
+  onChangeQuarter,
+  searchQuery,
   syncTime,
   onCreateRequest,
   onReplyToRequest,
+  onContactSupport,
   onOpenProjectModal,
+  onExportReport,
 }: ProjectOwnerScreenProps) {
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [selectedProjectId, setSelectedProjectId] = useState<string>('');
-  const [requestType, setRequestType] = useState<BudgetRequestItem['requestType']>('ขอโอนเปลี่ยนแปลงงบประมาณ');
-  const [amount, setAmount] = useState('');
-  const [reason, setReason] = useState('');
+  const [activeSubTab, setActiveSubTab] = useState<OwnerSubTab>('projects');
+
+  // Project filters
+  const [localSearch, setLocalSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<OwnerProjectStatusFilter>('all');
+
+  // Tracking filters & reply state
+  const [requestFilter, setRequestFilter] = useState<string>('all');
+  const [expandedTimelineId, setExpandedTimelineId] = useState<string | null>(null);
   const [replyTargetId, setReplyTargetId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
 
-  // Show the owner's assigned projects (flagship SE / DG / DII / STU projects)
-  const myProjects = useMemo(() => projects.slice(0, 4), [projects]);
+  // Create Request Modal
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState<string>('');
+  const [requestType, setRequestType] =
+    useState<BudgetRequestItem['requestType']>('ขอโอนเปลี่ยนแปลงงบประมาณ');
+  const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+
+  // Direct Message to Team Nammon / Units
+  const [supportTarget, setSupportTarget] = useState<string>(BUDGET_TEAM_CONTACTS[0].name);
+  const [supportMessage, setSupportMessage] = useState('');
+  const [messageLog, setMessageLog] = useState<
+    { id: string; recipient: string; message: string; time: string }[]
+  >([
+    {
+      id: 'msg-1',
+      recipient: 'พี่น้ำมน (คุณนันทิกา · หัวหน้าทีมงบประมาณ)',
+      message: 'สอบถามรหัส 3D สำหรับโอนหมวดค่าวัสดุเป็นครุภัณฑ์ห้อง CAMT 412 ค่ะ',
+      time: '27 พ.ย. 2569 · 09:50 น.',
+    },
+  ]);
+
+  // Projects assigned to this Project Owner (BSC-SE + flagship collaborative projects)
+  const ownerAllProjects = useMemo(() => {
+    const owned = projects.filter(
+      (p) =>
+        p.dept.includes('(BSC-SE)') ||
+        p.code === 'PRJ-2569-DII02' ||
+        p.code === 'PRJ-2569-STU01' ||
+        p.code === '2569-DG-P1-001'
+    );
+    return owned.length > 0 ? owned : projects.slice(0, 8);
+  }, [projects]);
+
+  const effectiveSearch = (localSearch || searchQuery).trim().toLowerCase();
+
+  const enrichedProjects = useMemo(() => {
+    return ownerAllProjects
+      .filter((p) => (selectedQuarter === 'all' ? true : p.quarter === selectedQuarter))
+      .map((prj) => {
+        const encumbered = deriveEncumbered(prj);
+        const available = Math.max(0, prj.allocated - prj.spent - encumbered);
+        const isClosed = prj.status === 'approved' && prj.allocated === prj.spent;
+        const isOverdue = !isClosed && prj.quarter !== 'q1' && prj.quarter !== 'q4' && prj.completionPct < 55;
+        return { prj, encumbered, available, isClosed, isOverdue };
+      });
+  }, [ownerAllProjects, selectedQuarter]);
+
+  const filteredProjects = useMemo(() => {
+    return enrichedProjects.filter(({ prj, isClosed, isOverdue }) => {
+      if (statusFilter === 'overdue' && !isOverdue) return false;
+      if (statusFilter === 'on_track' && (isClosed || isOverdue)) return false;
+      if (statusFilter === 'closed' && !isClosed) return false;
+
+      if (effectiveSearch) {
+        const hay = `${prj.code} ${prj.title} ${prj.dept} ${prj.fund3D || ''} ${prj.id3D || ''}`.toLowerCase();
+        if (!hay.includes(effectiveSearch)) return false;
+      }
+      return true;
+    });
+  }, [enrichedProjects, statusFilter, effectiveSearch]);
 
   const budget = useMemo(() => {
-    const allocated = myProjects.reduce((sum, p) => sum + p.allocated, 0);
-    const spent = myProjects.reduce((sum, p) => sum + p.spent, 0);
-    const encumbered = myProjects.reduce((sum, p) => {
-      if (p.status === 'approved' && p.allocated === p.spent) return sum;
-      return sum + Math.round(Math.max(0, p.allocated - p.spent) * 0.35);
-    }, 0);
+    const allocated = filteredProjects.reduce((sum, x) => sum + x.prj.allocated, 0);
+    const spent = filteredProjects.reduce((sum, x) => sum + x.prj.spent, 0);
+    const encumbered = filteredProjects.reduce((sum, x) => sum + x.encumbered, 0);
     const available = Math.max(0, allocated - spent - encumbered);
-    return { allocated, spent, encumbered, available };
-  }, [myProjects]);
+    const spentPct = allocated > 0 ? (spent / allocated) * 100 : 0;
+    const overdueCount = filteredProjects.filter((x) => x.isOverdue).length;
+    return { allocated, spent, encumbered, available, spentPct, overdueCount };
+  }, [filteredProjects]);
 
   const actionNeededRequests = requests.filter((r) => r.statusBadge === 'ขอเอกสารเพิ่มเติม');
 
+  const filteredRequests = useMemo(() => {
+    return requests.filter((req) => {
+      if (requestFilter === 'action_needed' && req.statusBadge !== 'ขอเอกสารเพิ่มเติม') return false;
+      if (
+        requestFilter === 'in_progress' &&
+        (req.currentStage === 'erp_cleared' || req.statusBadge === 'ขอเอกสารเพิ่มเติม')
+      )
+        return false;
+      if (requestFilter === 'completed' && req.currentStage !== 'erp_cleared') return false;
+      if (effectiveSearch) {
+        const hay = `${req.id} ${req.projectCode} ${req.projectTitle} ${req.requestType}`.toLowerCase();
+        if (!hay.includes(effectiveSearch)) return false;
+      }
+      return true;
+    });
+  }, [requests, requestFilter, effectiveSearch]);
+
+  const openCreateModalForProject = (projectId?: string) => {
+    if (projectId) setSelectedProjectId(projectId);
+    setIsCreateOpen(true);
+  };
+
   const handleSubmitCreate = () => {
     if (!reason.trim()) return;
-    const chosenProject = myProjects.find((p) => p.id === selectedProjectId) || myProjects[0];
+    const chosenProject =
+      ownerAllProjects.find((p) => p.id === selectedProjectId) || ownerAllProjects[0];
     const newReq: BudgetRequestItem = {
       id: `REQ-2569-${String(requests.length + 15).padStart(3, '0')}`,
       projectCode: chosenProject?.code || 'PRJ-2569-SE01',
-      projectTitle: chosenProject?.title || 'โครงการปรับปรุงห้องปฏิบัติการ AI & Software Architecture',
+      projectTitle:
+        chosenProject?.title || 'โครงการปรับปรุงห้องปฏิบัติการ AI & Software Architecture',
       deptCode: 'BSC-SE',
       deptName: chosenProject?.dept || 'ป.ตรี หลักสูตรวิศวกรรมซอฟต์แวร์ (นานาชาติ)',
       requesterName: 'รศ.ดร. อนันต์ วรคุณากร',
@@ -79,115 +194,540 @@ export function ProjectOwnerScreen({
     setIsCreateOpen(false);
     setReason('');
     setAmount('');
+    setActiveSubTab('tracking');
   };
+
+  const handleSendDirectMessage = () => {
+    if (!supportMessage.trim()) return;
+    onContactSupport(supportTarget, supportMessage.trim());
+    setMessageLog((prev) => [
+      {
+        id: `msg-${Date.now()}`,
+        recipient: supportTarget,
+        message: supportMessage.trim(),
+        time: 'เมื่อสักครู่',
+      },
+      ...prev,
+    ]);
+    setSupportMessage('');
+  };
+
+  const hasActiveFilter = statusFilter !== 'all' || localSearch.trim() !== '';
 
   return (
     <div className="space-y-6">
-      {/* Header + Summary KPIs */}
-      <section className="bg-white rounded-2xl border border-[#ddc1b2]/40 p-6 shadow-xs space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-          <div className="space-y-1.5">
+      {/* Sticky Top Role Banner & Sub-navigation */}
+      <section className="sticky top-20 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-3">
+        <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#eef4ff] border border-[#3b82f6]/30 text-[#1e40af] text-xs font-extrabold">
                 <span className="material-symbols-outlined text-[15px]">assignment_ind</span>
-                ROLE: เจ้าของโครงการ
+                ROLE: เจ้าของโครงการ (รศ.ดร. อนันต์ · สาขา SE)
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#ddc1b2]/50 text-[#564337] text-[11px] font-bold">
                 <span className="w-2 h-2 rounded-full bg-[#366847]"></span>
-                แหล่งข้อมูล: CMU ERP · ระบบติดตามคำขอ CAMT Navigator (ซิงก์: {syncTime})
+                แหล่งข้อมูล: CMU ERP (FM/GL) · CMU e-Procurement · CAMT Navigator
+              </span>
+              <span className="text-[11px] text-[#79564b] flex items-center gap-1">
+                <span className="material-symbols-outlined text-[14px]">schedule</span>
+                ซิงก์ล่าสุด: {syncTime}
               </span>
             </div>
+
             <h1 className="text-2xl lg:text-3xl font-extrabold text-[#181c20] tracking-tight">
               โครงการและคำขอของฉัน
             </h1>
             <p className="text-xs sm:text-sm text-[#564337]">
-              ติดตามยอดงบคงเหลือ ดูว่าคำขออยู่ขั้นตอนไหนกับใคร และติดต่อทีมพี่น้ำมนได้โดยตรง
+              เช็กเงินคงเหลือใช้ได้จริง ติดตามสถานะคำขอและ PO ทีละขั้นตอน และติดต่อทีมพี่น้ำมนได้ทันที
             </p>
           </div>
 
-          <button
-            onClick={() => setIsCreateOpen(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#e87722] hover:bg-[#994700] px-4 py-2.5 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer self-start"
-          >
-            <span className="material-symbols-outlined text-[18px]">post_add</span>
-            ส่งคำขอใหม่ถึงงานงบฯ
-          </button>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {/* Quarter Selector */}
+            <div className="inline-flex p-1 bg-[#ebeef3] rounded-xl shadow-xs text-xs font-bold overflow-x-auto max-w-full">
+              {(['all', 'q1', 'q2', 'q3', 'q4'] as const).map((q) => {
+                const label = q === 'all' ? 'ทุกไตรมาส' : q.toUpperCase();
+                const isActive = selectedQuarter === q;
+                return (
+                  <button
+                    key={q}
+                    onClick={() => onChangeQuarter(q)}
+                    className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center whitespace-nowrap gap-1 ${
+                      isActive
+                        ? 'bg-white text-[#994700] font-extrabold shadow-xs'
+                        : 'text-[#564337] hover:text-[#181c20]'
+                    }`}
+                  >
+                    <span>{label}</span>
+                    {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#e87722]"></span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {onExportReport && (
+              <button
+                onClick={() => onExportReport(filteredProjects.map((x) => x.prj))}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#181c20] text-xs font-bold shadow-xs hover:bg-[#ebeef3] transition-colors border border-[#ddc1b2]/50 cursor-pointer whitespace-nowrap"
+              >
+                <span className="material-symbols-outlined text-[17px] text-[#79564b]">download</span>
+                ส่งออกรายงาน
+              </button>
+            )}
+
+            <button
+              onClick={() => openCreateModalForProject()}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#e87722] hover:bg-[#994700] px-4 py-2 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[17px]">post_add</span>
+              ส่งคำขอใหม่ถึงงานงบฯ
+            </button>
+          </div>
         </div>
 
-        {/* 4 Budget KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Sub-Tabs */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
           {[
             {
-              label: 'งบที่ได้รับจัดสรร',
-              value: budget.allocated,
-              icon: 'account_balance_wallet',
-              color: 'text-[#181c20]',
-              bg: 'bg-[#f7f9ff]',
-              source: 'ที่มา: CMU ERP (FM)',
+              id: 'projects' as const,
+              label: '1. งบโครงการของฉัน & เปรียบเทียบการใช้จ่าย',
+              icon: 'folder_open',
+              badge: `${filteredProjects.length} โครงการ`,
             },
             {
-              label: 'เบิกจ่ายจริงแล้ว',
-              value: budget.spent,
-              icon: 'check_circle',
-              color: 'text-[#1d5031]',
-              bg: 'bg-[#eef6f0]/70',
-              source: 'ที่มา: CMU ERP (GL)',
+              id: 'tracking' as const,
+              label: '2. ติดตามคำขอ 5 ขั้นตอน & สถานะ PO',
+              icon: 'timeline',
+              badge:
+                actionNeededRequests.length > 0
+                  ? `${actionNeededRequests.length} ต้องแนบเพิ่ม`
+                  : `${requests.length} คำขอ`,
+              highlight: actionNeededRequests.length > 0,
             },
             {
-              label: 'กันผูกพัน (PO ค้างจ่าย)',
-              value: budget.encumbered,
-              icon: 'receipt_long',
-              color: 'text-[#994700]',
-              bg: 'bg-[#FFF7F0]',
-              source: 'ที่มา: CMU e-Procurement',
+              id: 'contacts' as const,
+              label: '3. ติดต่อทีมพี่น้ำมน & งานพัสดุ/บัญชี',
+              icon: 'support_agent',
+              badge: 'ตอบกลับใน 1 วัน',
             },
-            {
-              label: 'คงเหลือใช้ได้จริง',
-              value: budget.available,
-              icon: 'savings',
-              color: 'text-[#e87722]',
-              bg: 'bg-white border-2 border-[#e87722]/60',
-              source: 'ที่มา: คำนวณสุทธิ (กรอบ - จ่าย - PO)',
-            },
-          ].map((card) => (
-            <div key={card.label} className={`rounded-xl border border-[#ddc1b2]/40 p-4 ${card.bg}`}>
-              <div className="flex items-center justify-between text-xs text-[#564337] font-bold">
-                <span>{card.label}</span>
-                <span className={`material-symbols-outlined text-[18px] ${card.color}`}>{card.icon}</span>
-              </div>
-              <p className={`mt-2 text-2xl font-black tabular-nums ${card.color}`}>
-                ฿{card.value.toLocaleString()}
-              </p>
-              <p className="mt-1.5 text-[10px] text-[#79564b] font-semibold">{card.source}</p>
-            </div>
-          ))}
+          ].map((tab) => {
+            const active = activeSubTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveSubTab(tab.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#e87722] text-white shadow-sm'
+                    : 'bg-white text-[#564337] border border-[#ddc1b2]/40 hover:bg-[#ebeef3]'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[17px]">{tab.icon}</span>
+                <span>{tab.label}</span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                    active
+                      ? 'bg-white/25 text-white'
+                      : tab.highlight
+                        ? 'bg-amber-100 text-amber-900'
+                        : 'bg-[#ebeef3] text-[#564337]'
+                  }`}
+                >
+                  {tab.badge}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
-      {/* Main Grid: Request Tracking + Team Nammon Contact Sidebar */}
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-6">
+      {/* Urgent Action Alert Banner if Team Nammon requested additional docs */}
+      {actionNeededRequests.length > 0 && (
+        <section className="rounded-2xl border border-amber-300 bg-amber-50/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="material-symbols-outlined text-amber-700 text-[22px] mt-0.5">
+              notification_important
+            </span>
+            <div>
+              <p className="text-sm font-extrabold text-amber-950">
+                ทีมพี่น้ำมนขอเอกสารเพิ่มเติม {actionNeededRequests.length} รายการ (
+                {actionNeededRequests.map((r) => r.id).join(', ')})
+              </p>
+              <p className="text-xs text-amber-900 mt-0.5">
+                {actionNeededRequests[0].officerNote}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              setActiveSubTab('tracking');
+              setRequestFilter('action_needed');
+              setReplyTargetId(actionNeededRequests[0].id);
+            }}
+            className="self-start sm:self-center px-3.5 py-2 rounded-xl bg-[#e87722] hover:bg-[#994700] text-white text-xs font-bold cursor-pointer shrink-0"
+          >
+            แนบข้อมูลส่งกลับตอนนี้ →
+          </button>
+        </section>
+      )}
+
+      {/* 4 Budget Summary KPI Cards (Explicit Data Sources + Comparisons) */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
+              <span>งบได้รับจัดสรร ({QUARTER_LABELS[selectedQuarter]})</span>
+              <span className="material-symbols-outlined text-[18px] text-[#e87722]">
+                account_balance_wallet
+              </span>
+            </div>
+            <p className="text-2xl lg:text-3xl font-black text-[#181c20] mt-2 tabular-nums">
+              ฿{budget.allocated.toLocaleString()}
+            </p>
+            <p className="text-xs text-[#564337] mt-1">
+              รวม <strong>{filteredProjects.length}</strong> โครงการในมุมมองนี้
+            </p>
+          </div>
+          <div className="mt-4 pt-2.5 border-t border-[#ebeef3] flex justify-between text-[10px] text-[#79564b] font-semibold">
+            <span>ที่มา: CMU ERP (FM)</span>
+            <span>ปีงบ 2569</span>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
+              <span>เบิกจ่ายจริง เทียบเกณฑ์งวด (70%)</span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                  budget.spentPct >= 70
+                    ? 'bg-[#eef6f0] text-[#1d5031]'
+                    : 'bg-amber-50 text-amber-800 border border-amber-200'
+                }`}
+              >
+                {budget.spentPct.toFixed(1)}%
+              </span>
+            </div>
+            <p className="text-2xl lg:text-3xl font-black text-[#1d5031] mt-2 tabular-nums">
+              ฿{budget.spent.toLocaleString()}
+            </p>
+            <div className="w-full bg-[#ebeef3] rounded-full h-2 overflow-hidden mt-2">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#1d5031] to-[#3fa64d]"
+                style={{ width: `${Math.min(100, budget.spentPct)}%` }}
+              />
+            </div>
+          </div>
+          <div className="mt-4 pt-2.5 border-t border-[#ebeef3] flex justify-between text-[10px] text-[#79564b] font-semibold">
+            <span>ที่มา: CMU ERP (GL)</span>
+            <span>{budget.overdueCount > 0 ? `ต้องเร่ง ${budget.overdueCount} โครงการ` : 'เป็นไปตามแผน'}</span>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
+              <span>ติดผูกพันใบสั่งซื้อ (PO)</span>
+              <span className="material-symbols-outlined text-[18px] text-[#994700]">receipt_long</span>
+            </div>
+            <p className="text-2xl lg:text-3xl font-black text-[#994700] mt-2 tabular-nums">
+              ฿{budget.encumbered.toLocaleString()}
+            </p>
+            <p className="text-xs text-[#564337] mt-1">
+              วงเงินที่กันไว้สำหรับ PO / รอตรวจรับงวดงาน
+            </p>
+          </div>
+          <div className="mt-4 pt-2.5 border-t border-[#ebeef3] flex justify-between text-[10px] text-[#79564b] font-semibold">
+            <span>ที่มา: CMU e-Procurement</span>
+            <button
+              onClick={() => setActiveSubTab('tracking')}
+              className="text-[#e87722] font-bold hover:underline cursor-pointer"
+            >
+              ดูสถานะ PO →
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-[#FFF7F0] rounded-2xl p-5 border-2 border-[#e87722]/70 shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between text-xs font-extrabold text-[#994700]">
+              <span>คงเหลือใช้ได้จริง (Available)</span>
+              <span className="px-2 py-0.5 rounded-full bg-[#e87722] text-white text-[10px] font-bold">
+                สุทธิ
+              </span>
+            </div>
+            <p className="text-2xl lg:text-3xl font-black text-[#994700] mt-2 tabular-nums">
+              ฿{budget.available.toLocaleString()}
+            </p>
+            <p className="text-xs text-[#564337] mt-1">
+              งบได้รับ - เบิกจ่ายจริง - ผูกพัน PO แล้ว
+            </p>
+          </div>
+          <div className="mt-4 pt-2.5 border-t border-[#e87722]/25 flex justify-between text-[10px] text-[#994700] font-semibold">
+            <span>ที่มา: คำนวณสุทธิจาก CMU ERP</span>
+            <button
+              onClick={() => openCreateModalForProject()}
+              className="font-extrabold hover:underline cursor-pointer"
+            >
+              + ขอโอน/ใช้จ่าย
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== TAB 1: MY PROJECTS & COMPARISON ==================== */}
+      {activeSubTab === 'projects' && (
+        <section className="bg-white rounded-2xl p-5 sm:p-6 border border-[#ddc1b2]/40 shadow-xs space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#ebeef3]">
+            <div>
+              <h2 className="text-base sm:text-lg font-extrabold text-[#181c20] flex items-center gap-2">
+                <span className="material-symbols-outlined text-[#e87722]">analytics</span>
+                เปรียบเทียบการใช้จ่ายรายโครงการของฉัน ({filteredProjects.length} โครงการ)
+              </h2>
+              <p className="text-xs text-[#564337] mt-0.5">
+                ดูสัดส่วน จ่ายจริง vs ผูกพัน PO vs คงเหลือ พร้อมกดส่งคำขอหรือดูรายละเอียดเอกสารโครงการได้ทันที
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-[11px] font-bold flex-wrap">
+              <span className="flex items-center gap-1.5 text-[#1d5031]">
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#366847]"></span> เบิกจ่ายจริง
+              </span>
+              <span className="flex items-center gap-1.5 text-[#994700]">
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#e87722]"></span> ผูกพัน PO
+              </span>
+              <span className="flex items-center gap-1.5 text-[#564337]">
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#e5e8ee]"></span> คงเหลือใช้ได้
+              </span>
+            </div>
+          </div>
+
+          {/* Filter Strip */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-[#f7f9ff] p-3 rounded-xl border border-[#ddc1b2]/30">
+            <div className="relative flex-1">
+              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#79564b] text-[18px]">
+                search
+              </span>
+              <input
+                type="text"
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
+                placeholder="ค้นหารหัสโครงการ, ชื่อโครงการ, รหัส 3D..."
+                className="w-full pl-9 pr-3 py-2 rounded-lg bg-white border border-[#ddc1b2]/50 text-xs text-[#181c20] focus:outline-none focus:border-[#e87722]"
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {[
+                { id: 'all' as const, label: 'ทั้งหมด' },
+                { id: 'overdue' as const, label: 'ต้องเร่งเบิกจ่าย' },
+                { id: 'on_track' as const, label: 'ตามแผน' },
+                { id: 'closed' as const, label: 'ปิดโครงการแล้ว' },
+              ].map((st) => (
+                <button
+                  key={st.id}
+                  onClick={() => setStatusFilter(st.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                    statusFilter === st.id
+                      ? 'bg-[#e87722] text-white'
+                      : 'bg-white border border-[#ddc1b2]/50 text-[#564337] hover:bg-[#ebeef3]'
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+              {hasActiveFilter && (
+                <button
+                  onClick={() => {
+                    setStatusFilter('all');
+                    setLocalSearch('');
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-[#994700] hover:underline cursor-pointer"
+                >
+                  ล้างตัวกรอง
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Project Cards */}
+          {filteredProjects.length === 0 ? (
+            <div className="py-12 text-center bg-[#f7f9ff] rounded-xl text-xs text-[#79564b]">
+              ไม่พบโครงการที่ตรงกับเงื่อนไขในไตรมาสที่เลือก
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {filteredProjects.map(({ prj, encumbered, available, isClosed, isOverdue }) => {
+                const spentPct = prj.allocated > 0 ? (prj.spent / prj.allocated) * 100 : 0;
+                const encPct = prj.allocated > 0 ? (encumbered / prj.allocated) * 100 : 0;
+
+                return (
+                  <div
+                    key={prj.id}
+                    className={`p-4 sm:p-5 rounded-2xl border flex flex-col justify-between gap-4 transition-all ${
+                      isClosed
+                        ? 'border-[#366847]/30 bg-[#eef6f0]/30'
+                        : isOverdue
+                          ? 'border-red-200 bg-red-50/20'
+                          : 'border-[#ddc1b2]/40 bg-[#f7f9ff]/50'
+                    }`}
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-mono text-[11px] font-extrabold px-2 py-0.5 rounded bg-[#ffdbc8] text-[#743400]">
+                            {prj.code}
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-[#ddc1b2]/40 text-[#564337] uppercase">
+                            {prj.quarter} ({prj.periodLabel})
+                          </span>
+                        </div>
+                        {isClosed ? (
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#eef6f0] text-[#1d5031] text-[11px] font-bold border border-[#366847]/30">
+                            ปิดโครงการแล้ว
+                          </span>
+                        ) : isOverdue ? (
+                          <span className="px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 text-[11px] font-bold border border-red-200">
+                            เบิกจ่ายช้ากว่าแผน
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 text-[11px] font-bold border border-sky-200">
+                            ดำเนินการตามแผน
+                          </span>
+                        )}
+                      </div>
+
+                      <div>
+                        <h3 className="text-sm sm:text-base font-extrabold text-[#181c20] leading-snug">
+                          {prj.title}
+                        </h3>
+                        <p className="text-[11px] text-[#79564b] mt-0.5">
+                          {prj.dept} · {prj.fund3D ? `Fund3D: ${prj.fund3D}` : 'ที่มา: CMU ERP (FM/GL)'}
+                        </p>
+                      </div>
+
+                      {/* Stacked Progress Bar */}
+                      <div className="space-y-1.5 pt-1">
+                        <div className="w-full h-3 rounded-full bg-[#e5e8ee] overflow-hidden flex">
+                          <div
+                            className="h-full bg-[#366847]"
+                            style={{ width: `${Math.min(100, spentPct)}%` }}
+                          />
+                          <div
+                            className="h-full bg-[#e87722]"
+                            style={{ width: `${Math.min(100 - spentPct, encPct)}%` }}
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] tabular-nums bg-white p-2.5 rounded-xl border border-[#ebeef3]">
+                          <div>
+                            <span className="text-[#79564b] block">ได้รับ</span>
+                            <strong className="text-[#181c20]">฿{prj.allocated.toLocaleString()}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[#79564b] block">จ่ายจริง</span>
+                            <strong className="text-[#1d5031]">
+                              ฿{prj.spent.toLocaleString()} ({spentPct.toFixed(0)}%)
+                            </strong>
+                          </div>
+                          <div>
+                            <span className="text-[#79564b] block">ผูกพัน PO</span>
+                            <strong className="text-[#994700]">฿{encumbered.toLocaleString()}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[#79564b] block">เหลือใช้ได้</span>
+                            <strong className="text-[#e87722]">฿{available.toLocaleString()}</strong>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ebeef3]">
+                      <button
+                        onClick={() => onOpenProjectModal(prj)}
+                        className="px-3 py-1.5 rounded-xl bg-white border border-[#ddc1b2]/50 hover:bg-[#ebeef3] text-xs font-bold text-[#181c20] cursor-pointer flex items-center gap-1"
+                      >
+                        <span className="material-symbols-outlined text-[15px] text-[#e87722]">
+                          visibility
+                        </span>
+                        ดูรายละเอียด & เอกสาร
+                      </button>
+                      {!isClosed && (
+                        <button
+                          onClick={() => openCreateModalForProject(prj.id)}
+                          className="px-3 py-1.5 rounded-xl bg-[#fff3e6] hover:bg-[#ffdbc8] text-xs font-bold text-[#994700] cursor-pointer flex items-center gap-1"
+                        >
+                          <span className="material-symbols-outlined text-[15px]">post_add</span>
+                          ส่งคำขอโครงการนี้
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ==================== TAB 2: 5-STEP REQUEST TRACKING & PO STATUS ==================== */}
+      {activeSubTab === 'tracking' && (
         <div className="space-y-6">
-          {/* Requests with 5-Step Pipeline */}
           <section className="bg-white rounded-2xl border border-[#ddc1b2]/40 shadow-xs overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#ebeef3] px-6 py-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#ebeef3] px-6 py-4">
               <div>
-                <h2 className="text-base font-extrabold text-[#181c20] flex items-center gap-2">
+                <h2 className="text-base sm:text-lg font-extrabold text-[#181c20] flex items-center gap-2">
                   <span className="material-symbols-outlined text-[#e87722]">timeline</span>
-                  ติดตามสถานะคำขอของฉัน (เห็นทุกขั้นตอน)
+                  ติดตามสถานะคำขอของฉัน ({filteredRequests.length} รายการ)
                 </h2>
                 <p className="text-xs text-[#564337] mt-0.5">
-                  ตรวจสอบได้ทันทีว่าคำขออยู่ในขั้นไหน และอยู่กับผู้รับผิดชอบคนใด
+                  แสดงครบทั้ง 5 ขั้นตอน: ส่งคำขอ → ทีมพี่น้ำมนตรวจงบ → พัสดุ/บัญชี → ผู้บริหารอนุมัติ → ลง CMU ERP
                 </p>
               </div>
-              <span className="rounded-full bg-[#fff3e6] text-[#994700] px-3 py-1 text-xs font-extrabold">
-                {requests.length} รายการ
-              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'all', label: `ทั้งหมด (${requests.length})` },
+                  {
+                    id: 'action_needed',
+                    label: `ต้องแนบเพิ่ม (${actionNeededRequests.length})`,
+                  },
+                  {
+                    id: 'in_progress',
+                    label: `กำลังดำเนินการ (${
+                      requests.filter(
+                        (r) =>
+                          r.currentStage !== 'erp_cleared' &&
+                          r.statusBadge !== 'ขอเอกสารเพิ่มเติม'
+                      ).length
+                    })`,
+                  },
+                  {
+                    id: 'completed',
+                    label: `เข้า ERP แล้ว (${
+                      requests.filter((r) => r.currentStage === 'erp_cleared').length
+                    })`,
+                  },
+                ].map((chip) => (
+                  <button
+                    key={chip.id}
+                    onClick={() => setRequestFilter(chip.id)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                      requestFilter === chip.id
+                        ? 'bg-[#e87722] text-white'
+                        : 'bg-[#f1f4f9] text-[#564337] hover:bg-[#ebeef3]'
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="divide-y divide-[#ebeef3]">
-              {requests.map((req) => {
+              {filteredRequests.map((req) => {
                 const stageMeta = WORKFLOW_STAGES.find((s) => s.id === req.currentStage);
                 const needsOwnerReply = req.statusBadge === 'ขอเอกสารเพิ่มเติม';
+                const isTimelineOpen = expandedTimelineId === req.id;
+
                 return (
                   <div key={req.id} className="p-5 sm:p-6 space-y-3.5 hover:bg-[#f7f9ff]/60 transition-colors">
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -204,49 +744,122 @@ export function ProjectOwnerScreen({
                           <span className="text-[11px] font-bold text-[#743400] bg-[#ffdbc8] px-2 py-0.5 rounded-full">
                             {req.projectCode}
                           </span>
+                          {req.daysPending > 0 && req.currentStage !== 'erp_cleared' && (
+                            <span className="text-[11px] font-bold text-[#79564b]">
+                              · อยู่ในขั้นนี้ {req.daysPending} วัน
+                            </span>
+                          )}
                         </div>
-                        <p className="text-sm font-extrabold text-[#181c20]">
+                        <p className="text-sm sm:text-base font-extrabold text-[#181c20]">
                           {req.requestType} · {req.projectTitle}
                         </p>
                         <p className="text-xs text-[#564337]">{req.reason}</p>
+                        <p className="text-[11px] text-[#366847] font-semibold">
+                          แหล่งข้อมูล: {req.sourceSystem}
+                        </p>
                       </div>
 
                       <div className="text-left sm:text-right shrink-0">
                         <p className="text-xs text-[#79564b]">
-                          อยู่กับ: <strong className="text-[#994700]">{stageMeta?.ownerLabel}</strong>
+                          ขั้นปัจจุบันอยู่ที่:{' '}
+                          <strong className="text-[#994700]">{stageMeta?.ownerLabel}</strong>
                         </p>
-                        <p className="mt-1 text-base font-black text-[#181c20] tabular-nums">
+                        <p className="mt-1 text-lg font-black text-[#181c20] tabular-nums">
                           {req.amount ? `฿${req.amount.toLocaleString()}` : 'ไม่ระบุวงเงิน'}
                         </p>
                         <p className="text-[10px] text-[#79564b] mt-0.5">อัปเดต: {req.updatedAt}</p>
                       </div>
                     </div>
 
-                    <div className="bg-[#f7f9ff] rounded-xl p-3 border border-[#ddc1b2]/30">
-                      <WorkflowPipeline currentStage={req.currentStage} statusBadge={req.statusBadge} />
+                    {/* 5-Stage Pipeline */}
+                    <div className="bg-[#f7f9ff] rounded-xl p-3.5 border border-[#ddc1b2]/30">
+                      <WorkflowPipeline
+                        currentStage={req.currentStage}
+                        statusBadge={req.statusBadge}
+                      />
                     </div>
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                      <div className="text-[#564337] flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px] text-[#366847]">info</span>
+                      <div className="text-[#564337] flex items-start gap-1.5">
+                        <span className="material-symbols-outlined text-[15px] text-[#366847] mt-0.5">
+                          info
+                        </span>
                         <span>
-                          <strong>หมายเหตุล่าสุด:</strong> {req.officerNote || req.sourceSystem}
+                          <strong>บันทึกจากทีมพี่น้ำมน:</strong> {req.officerNote || 'กำลังดำเนินการตามขั้นตอน'}
                         </span>
                       </div>
 
-                      {needsOwnerReply && (
+                      <div className="flex items-center gap-2 shrink-0">
                         <button
-                          onClick={() => {
-                            setReplyTargetId(req.id);
-                            setReplyText('');
-                          }}
-                          className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-[#e87722] text-white text-xs font-bold hover:bg-[#994700] cursor-pointer"
+                          onClick={() =>
+                            setExpandedTimelineId(isTimelineOpen ? null : req.id)
+                          }
+                          className="px-3 py-1.5 rounded-lg bg-[#ebeef3] hover:bg-[#e0e3e8] text-[#181c20] text-xs font-bold cursor-pointer"
                         >
-                          แนบข้อมูลส่งกลับพี่น้ำมน →
+                          {isTimelineOpen ? 'ซ่อนลำดับขั้น' : 'ดูลำดับขั้นละเอียด'}
                         </button>
-                      )}
+                        {needsOwnerReply && (
+                          <button
+                            onClick={() => {
+                              setReplyTargetId(req.id);
+                              setReplyText('');
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-[#e87722] text-white text-xs font-bold hover:bg-[#994700] cursor-pointer"
+                          >
+                            แนบข้อมูลส่งกลับพี่น้ำมน →
+                          </button>
+                        )}
+                      </div>
                     </div>
 
+                    {/* Expandable Detailed Step Log */}
+                    {isTimelineOpen && (
+                      <div className="bg-white rounded-xl p-4 border border-[#ddc1b2]/40 space-y-2">
+                        <p className="text-xs font-extrabold text-[#181c20]">
+                          รายละเอียดเส้นทางเอกสาร ({req.id})
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                          {WORKFLOW_STAGES.map((stage) => {
+                            const activeIdx = WORKFLOW_STAGES.findIndex(
+                              (s) => s.id === req.currentStage
+                            );
+                            const stageIdx = stage.step - 1;
+                            const isDone =
+                              req.currentStage === 'erp_cleared'
+                                ? stageIdx <= activeIdx
+                                : stageIdx < activeIdx;
+                            const isCurrent =
+                              req.currentStage !== 'erp_cleared' && stageIdx === activeIdx;
+                            return (
+                              <div
+                                key={stage.id}
+                                className={`p-2.5 rounded-lg border text-[11px] ${
+                                  isDone
+                                    ? 'bg-[#eef6f0]/70 border-[#366847]/30 text-[#1d5031]'
+                                    : isCurrent
+                                      ? 'bg-[#FFF7F0] border-[#e87722] text-[#994700]'
+                                      : 'bg-[#f7f9ff] border-[#ebeef3] text-[#79564b]'
+                                }`}
+                              >
+                                <div className="font-extrabold">
+                                  ขั้น {stage.step}: {stage.shortLabel}
+                                </div>
+                                <div className="mt-0.5">{stage.ownerLabel}</div>
+                                <div className="mt-1 font-bold">
+                                  {isDone
+                                    ? '✓ ผ่านขั้นนี้แล้ว'
+                                    : isCurrent
+                                      ? '● กำลังดำเนินการ'
+                                      : 'รอดำเนินการ'}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Reply box for requested docs */}
                     {replyTargetId === req.id && (
                       <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row gap-2">
                         <input
@@ -274,107 +887,197 @@ export function ProjectOwnerScreen({
             </div>
           </section>
 
-          {/* My Projects Breakdown */}
-          <section className="bg-white rounded-2xl border border-[#ddc1b2]/40 shadow-xs p-5 sm:p-6 space-y-4">
+          {/* PO Procurement Status for Project Owner */}
+          <section className="bg-white rounded-2xl p-5 sm:p-6 border border-[#ddc1b2]/40 shadow-xs space-y-4">
             <div className="flex items-center justify-between border-b border-[#ebeef3] pb-3">
               <div>
                 <h2 className="text-base font-extrabold text-[#181c20] flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[#e87722]">folder_open</span>
-                  โครงการที่รับผิดชอบ ({myProjects.length} โครงการ)
+                  <span className="material-symbols-outlined text-[#e87722]">receipt_long</span>
+                  ติดตามสถานะใบสั่งซื้อ (PO) และตรวจรับพัสดุ
                 </h2>
-                <p className="text-xs text-[#564337]">แหล่งข้อมูล: CMU ERP · กดดูรายละเอียดเพื่อตรวจใบสำคัญ/งวดงาน</p>
+                <p className="text-xs text-[#564337] mt-0.5">
+                  แหล่งข้อมูล: CMU e-Procurement · ดูสถานะว่าเอกสารจัดซื้อจัดจ้างถึงขั้นตรวจรับหรือโอนจ่ายแล้วหรือยัง
+                </p>
               </div>
+              <span className="px-2.5 py-1 rounded-full bg-[#ebeef3] text-[#564337] text-xs font-bold">
+                {commitments.length} รายการ
+              </span>
+            </div>
+
+            <div className="divide-y divide-[#ebeef3]">
+              {commitments.map((po) => {
+                const cleared = po.status.includes('อนุมัติ');
+                const readyToPay = po.status.includes('ตรวจรับแล้ว') || po.status.includes('ส่งมอบครบ');
+                return (
+                  <div
+                    key={po.no}
+                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-xs font-bold bg-[#ebeef3] text-[#181c20] px-2 py-0.5 rounded">
+                          {po.no}
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                            cleared
+                              ? 'bg-[#eef6f0] text-[#1d5031]'
+                              : readyToPay
+                                ? 'bg-sky-50 text-sky-800 border border-sky-200'
+                                : 'bg-amber-50 text-amber-800 border border-amber-200'
+                          }`}
+                        >
+                          {po.status}
+                        </span>
+                      </div>
+                      <p className="text-sm font-bold text-[#181c20]">{po.title}</p>
+                      <p className="text-xs text-[#79564b]">คู่สัญญา: {po.vendor}</p>
+                    </div>
+                    <div className="text-left sm:text-right shrink-0">
+                      <span className="text-base font-black text-[#181c20] tabular-nums">{po.amt}</span>
+                      <p className="text-[11px] text-[#79564b]">
+                        {cleared ? 'โอนจ่ายเรียบร้อย' : 'ติดต่อประสานงาน: งานพัสดุ (2651)'}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ==================== TAB 3: CONTACT TEAM NAMMON & DEPARTMENTS ==================== */}
+      {activeSubTab === 'contacts' && (
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          {/* Contact Cards */}
+          <section className="xl:col-span-2 bg-white rounded-2xl p-5 sm:p-6 border border-[#ddc1b2]/40 shadow-xs space-y-4">
+            <div className="pb-3 border-b border-[#ebeef3]">
+              <h2 className="text-base sm:text-lg font-extrabold text-[#181c20] flex items-center gap-2">
+                <span className="material-symbols-outlined text-[#e87722]">support_agent</span>
+                ติดต่อทีมพี่น้ำมน & หน่วยงานสนับสนุนของคณะ
+              </h2>
+              <p className="text-xs text-[#564337] mt-0.5">
+                เลือกติดต่อตรงตามเรื่องที่ต้องการประสานงาน เพื่อให้คำขอและเอกสารเดินต่อได้เร็วที่สุด
+              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {myProjects.map((prj) => (
+              {BUDGET_TEAM_CONTACTS.map((member) => (
                 <div
-                  key={prj.id}
-                  className="p-4 rounded-xl border border-[#ddc1b2]/40 bg-[#f7f9ff]/60 flex flex-col justify-between gap-3"
+                  key={member.id}
+                  className={`rounded-2xl p-4 border flex flex-col justify-between space-y-3 ${
+                    member.isLead
+                      ? 'md:col-span-2 bg-[#FFF7F0] border-2 border-[#e87722]/70'
+                      : 'bg-[#f7f9ff] border-[#ddc1b2]/40'
+                  }`}
                 >
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-[#ffdbc8] text-[#743400]">
-                        {prj.code}
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-xs font-extrabold text-[#994700] bg-white px-2.5 py-0.5 rounded-full border border-[#e87722]/30">
+                        {member.role}
                       </span>
-                      <span className="text-[11px] font-bold text-[#1d5031] bg-[#eef6f0] px-2 py-0.5 rounded-full">
-                        ใช้แล้ว {prj.completionPct}%
+                      <span className="text-[10px] font-bold text-[#1d5031] bg-[#eef6f0] px-2 py-0.5 rounded-full">
+                        {member.sla}
                       </span>
                     </div>
-                    <h3 className="text-sm font-bold text-[#181c20] line-clamp-2">{prj.title}</h3>
-                    <div className="text-xs text-[#564337] flex justify-between pt-1">
-                      <span>ได้รับ: ฿{prj.allocated.toLocaleString()}</span>
-                      <span className="font-bold text-[#994700]">
-                        คงเหลือ: ฿{(prj.allocated - prj.spent).toLocaleString()}
-                      </span>
+                    <h3 className="text-sm sm:text-base font-extrabold text-[#181c20]">{member.name}</h3>
+                    <p className="text-xs text-[#564337] leading-relaxed">{member.scope}</p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ddc1b2]/30 text-xs">
+                    <div className="space-y-1 text-[#181c20]">
+                      <p className="font-bold">โทร. {member.phone}</p>
+                      <p className="text-[11px] text-[#564337]">{member.channel}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <a
+                        href={`mailto:${member.email}`}
+                        className="px-3 py-1.5 rounded-xl bg-white border border-[#ddc1b2]/60 text-xs font-bold text-[#181c20] hover:bg-[#ebeef3]"
+                      >
+                        ส่งอีเมล
+                      </a>
+                      <button
+                        onClick={() => setSupportTarget(member.name)}
+                        className="px-3 py-1.5 rounded-xl bg-[#e87722] hover:bg-[#994700] text-white text-xs font-bold cursor-pointer"
+                      >
+                        ส่งข้อความด่วน
+                      </button>
                     </div>
                   </div>
-                  <button
-                    onClick={() => onOpenProjectModal(prj)}
-                    className="w-full py-2 rounded-lg bg-white border border-[#ddc1b2]/50 hover:bg-[#ebeef3] text-xs font-bold text-[#181c20] cursor-pointer"
-                  >
-                    ดูรายละเอียดโครงการ & เอกสาร
-                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Direct Message Composer & History */}
+          <section className="bg-white rounded-2xl p-5 sm:p-6 border border-[#ddc1b2]/40 shadow-xs space-y-4">
+            <div className="pb-3 border-b border-[#ebeef3]">
+              <h2 className="text-base font-extrabold text-[#181c20] flex items-center gap-2">
+                <span className="material-symbols-outlined text-[#366847]">forum</span>
+                ส่งข้อความสอบถามด่วน
+              </h2>
+              <p className="text-xs text-[#564337] mt-0.5">
+                ข้อความจะส่งเข้ากล่องประสานงานของทีมพี่น้ำมน / หน่วยงานที่เลือก
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <label className="block text-xs font-bold text-[#564337]">
+                ผู้รับข้อความ
+                <select
+                  value={supportTarget}
+                  onChange={(e) => setSupportTarget(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-[#ddc1b2]/60 bg-white px-3 py-2 text-xs font-semibold text-[#181c20]"
+                >
+                  {BUDGET_TEAM_CONTACTS.map((m) => (
+                    <option key={m.id} value={m.name}>
+                      {m.name}
+                    </option>
+                  ))}
+                  <option value="หน่วยนโยบายและแผนฯ (PLN-01)">หน่วยนโยบายและแผนฯ (PLN-01)</option>
+                </select>
+              </label>
+
+              <label className="block text-xs font-bold text-[#564337]">
+                ข้อความ / รหัสคำขอที่ต้องการสอบถาม
+                <textarea
+                  rows={3}
+                  value={supportMessage}
+                  onChange={(e) => setSupportMessage(e.target.value)}
+                  placeholder="เช่น สอบถามสถานะ REQ-2569-014 หรือขอคำแนะนำการแนบใบเสนอราคา..."
+                  className="mt-1.5 w-full resize-none rounded-xl border border-[#ddc1b2]/60 p-3 text-xs text-[#181c20] focus:outline-none focus:border-[#e87722]"
+                />
+              </label>
+
+              <button
+                disabled={!supportMessage.trim()}
+                onClick={handleSendDirectMessage}
+                className="w-full py-2.5 rounded-xl bg-[#e87722] hover:bg-[#994700] text-white text-xs font-extrabold cursor-pointer disabled:opacity-40 flex items-center justify-center gap-1.5"
+              >
+                <span className="material-symbols-outlined text-[16px]">send</span>
+                ส่งข้อความประสานงาน
+              </button>
+            </div>
+
+            <div className="pt-3 border-t border-[#ebeef3] space-y-2.5">
+              <p className="text-xs font-bold text-[#79564b]">ประวัติการติดต่อล่าสุด</p>
+              {messageLog.map((m) => (
+                <div
+                  key={m.id}
+                  className="p-3 rounded-xl bg-[#f7f9ff] border border-[#ddc1b2]/30 space-y-1"
+                >
+                  <div className="flex items-center justify-between text-[10px] text-[#79564b]">
+                    <strong className="text-[#994700] truncate">{m.recipient}</strong>
+                    <span className="shrink-0">{m.time}</span>
+                  </div>
+                  <p className="text-xs text-[#181c20]">{m.message}</p>
                 </div>
               ))}
             </div>
           </section>
         </div>
-
-        {/* Right Sidebar: Contact Team Nammon + Action Alerts */}
-        <aside className="space-y-4">
-          {actionNeededRequests.length > 0 && (
-            <section className="rounded-2xl border border-amber-300 bg-amber-50/70 p-5 space-y-2">
-              <div className="flex items-center gap-2 text-amber-900 font-extrabold text-sm">
-                <span className="material-symbols-outlined text-[20px]">notification_important</span>
-                ต้องดำเนินการจากท่าน ({actionNeededRequests.length})
-              </div>
-              {actionNeededRequests.map((item) => (
-                <div key={item.id} className="bg-white rounded-xl p-3 border border-amber-200 space-y-1">
-                  <p className="text-xs font-extrabold text-[#181c20]">{item.id}: {item.requestType}</p>
-                  <p className="text-[11px] text-[#564337]">{item.officerNote}</p>
-                </div>
-              ))}
-            </section>
-          )}
-
-          <section className="rounded-2xl border border-[#ddc1b2]/40 bg-white p-5 space-y-4 shadow-xs">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#e87722] text-[22px]">support_agent</span>
-              <div>
-                <h2 className="font-extrabold text-sm text-[#181c20]">ติดต่อทีมพี่น้ำมน & งานการเงิน</h2>
-                <p className="text-[11px] text-[#79564b]">สอบถามสถานะคำขอหรือปรึกษารหัส 3D</p>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {BUDGET_TEAM_CONTACTS.map((member) => (
-                <div
-                  key={member.id}
-                  className={`rounded-xl p-3.5 border space-y-1.5 ${
-                    member.isLead
-                      ? 'bg-[#FFF7F0] border-[#e87722]/50'
-                      : 'bg-[#f7f9ff] border-[#ddc1b2]/30'
-                  }`}
-                >
-                  <p className="text-xs font-extrabold text-[#181c20]">{member.name}</p>
-                  <p className="text-[11px] text-[#564337]">{member.role} · {member.sla}</p>
-                  <p className="text-[11px] text-[#181c20] font-semibold">โทร. {member.phone}</p>
-                  <div className="pt-1 flex flex-wrap gap-1.5">
-                    <a
-                      href={`mailto:${member.email}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#ddc1b2]/60 bg-white px-2.5 py-1 text-[11px] font-bold text-[#994700] hover:bg-[#ffdbc8]/40"
-                    >
-                      <span className="material-symbols-outlined text-[13px]">mail</span>
-                      {member.email}
-                    </a>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        </aside>
-      </div>
+      )}
 
       {/* Create New Request Modal */}
       {isCreateOpen && (
@@ -398,11 +1101,11 @@ export function ProjectOwnerScreen({
               <label className="block text-xs font-bold text-[#564337]">
                 เลือกโครงการ
                 <select
-                  value={selectedProjectId || myProjects[0]?.id || ''}
+                  value={selectedProjectId || ownerAllProjects[0]?.id || ''}
                   onChange={(e) => setSelectedProjectId(e.target.value)}
                   className="mt-1.5 w-full rounded-xl border border-[#ddc1b2]/60 bg-white px-3 py-2 text-xs font-semibold text-[#181c20]"
                 >
-                  {myProjects.map((p) => (
+                  {ownerAllProjects.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.code} — {p.title}
                     </option>
@@ -413,7 +1116,9 @@ export function ProjectOwnerScreen({
                 ประเภทคำขอ
                 <select
                   value={requestType}
-                  onChange={(e) => setRequestType(e.target.value as BudgetRequestItem['requestType'])}
+                  onChange={(e) =>
+                    setRequestType(e.target.value as BudgetRequestItem['requestType'])
+                  }
                   className="mt-1.5 w-full rounded-xl border border-[#ddc1b2]/60 bg-white px-3 py-2 text-xs font-semibold text-[#181c20]"
                 >
                   <option value="ขอโอนเปลี่ยนแปลงงบประมาณ">ขอโอนเปลี่ยนแปลงงบประมาณ</option>

@@ -369,11 +369,24 @@ export default function App() {
           {currentTab === 'project_owner' && (
             <ProjectOwnerScreen
               projects={projects}
+              commitments={commitments}
               requests={requests}
+              selectedQuarter={selectedQuarter}
+              onChangeQuarter={(q) => {
+                setSelectedQuarter(q);
+                addToast('info', `สลับมุมมอง ${q.toUpperCase()}`, `แสดงผลโครงการประจำ ${quarterLabels[q]}`);
+              }}
+              searchQuery={searchQuery}
               syncTime={syncTime}
               onCreateRequest={handleCreateRequest}
               onReplyToRequest={handleReplyToRequest}
+              onContactSupport={(recipientName) => {
+                addToast('success', 'ส่งข้อความประสานงานแล้ว', `ส่งข้อความสอบถามถึง ${recipientName} เรียบร้อย`);
+              }}
               onOpenProjectModal={handleOpenDetailModal}
+              onExportReport={(customProjects) =>
+                handleTriggerExportPreview('overview', undefined, customProjects)
+              }
             />
           )}
 
