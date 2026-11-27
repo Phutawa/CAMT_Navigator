@@ -6,6 +6,8 @@ import { AllocationScreen } from './components/AllocationScreen';
 import { DisbursementScreen } from './components/DisbursementScreen';
 import { ReportsScreen } from './components/ReportsScreen';
 import { SettingsScreen } from './components/SettingsScreen';
+import { BudgetOfficerScreen } from './components/BudgetOfficerScreen';
+import { ProjectOwnerScreen } from './components/ProjectOwnerScreen';
 import { ProjectDetailModal } from './components/ProjectDetailModal';
 import { BudgetReductionModal } from './components/BudgetReductionModal';
 import { CloseProjectModal } from './components/CloseProjectModal';
@@ -22,6 +24,12 @@ import {
   DepartmentSummary,
   QuarterType,
 } from './data/mockData';
+import {
+  BudgetRequestItem,
+  INITIAL_BUDGET_REQUESTS,
+  ROLE_PROFILES,
+  UserRole,
+} from './data/roleData';
 
 interface ToastItem {
   id: string;
@@ -31,7 +39,8 @@ interface ToastItem {
 }
 
 export default function App() {
-  const [currentTab, setCurrentTab] = useState<NavTab>('overview');
+  const [currentRole, setCurrentRole] = useState<UserRole>('budget_officer');
+  const [currentTab, setCurrentTab] = useState<NavTab>('budget_officer');
   const [searchQuery, setSearchQuery] = useState('');
   const [syncTime, setSyncTime] = useState('5 นาทีที่แล้ว');
 
@@ -45,8 +54,9 @@ export default function App() {
   const [projects, setProjects] = useState<ProjectItem[]>(INITIAL_PROJECTS);
   const [departments, setDepartments] = useState<DepartmentSummary[]>(INITIAL_DEPARTMENTS);
   const [commitments, setCommitments] = useState<CommitmentItem[]>(INITIAL_COMMITMENTS);
+  const [requests, setRequests] = useState<BudgetRequestItem[]>(INITIAL_BUDGET_REQUESTS);
   const [centralReserve, setCentralReserve] = useState<number>(3450000);
-  const [pendingApproved, setPendingApproved] = useState<boolean>(false);
+  const [, setPendingApproved] = useState<boolean>(false);
 
   // Modals state
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -70,7 +80,7 @@ export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const addToast = (type: ToastItem['type'], title: string, description: string) => {
-    const id = Date.now().toString();
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     setToasts((prev) => [...prev, { id, type, title, description }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -81,6 +91,19 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
+  // Switch active user role
+  const handleChangeRole = (role: UserRole) => {
+    setCurrentRole(role);
+    const defaultTabByRole: Record<UserRole, NavTab> = {
+      budget_officer: 'budget_officer',
+      executive: 'overview',
+      project_owner: 'project_owner',
+    };
+    setCurrentTab(defaultTabByRole[role]);
+    const profile = ROLE_PROFILES[role];
+    addToast('info', `สลับบทบาท: ${profile.label}`, profile.description);
+  };
+
   // Sync refresh
   const handleRefreshSync = () => {
     setSyncTime('เพิ่งอัปเดตเมื่อสักครู่');
@@ -88,7 +111,11 @@ export default function App() {
   };
 
   // Trigger preview for specific document types
-  const handleTriggerExportPreview = (docType: ExportDocumentType, project?: ProjectItem, customProjects?: ProjectItem[]) => {
+  const handleTriggerExportPreview = (
+    docType: ExportDocumentType,
+    project?: ProjectItem,
+    customProjects?: ProjectItem[]
+  ) => {
     setExportDocType(docType);
     setSingleProjectForExport(project || null);
     setCustomProjectsForExport(customProjects || null);
@@ -170,16 +197,18 @@ export default function App() {
     );
   };
 
-  // Dynamic Pending PO count
+  // Dynamic Pending PO & Role Queue counts
   const pendingCommitmentsCount = commitments.filter((c) => !c.status.includes('อนุมัติ')).length;
+  const officerQueueCount =
+    requests.filter((r) => r.needsActionFrom === 'budget_officer' && r.currentStage !== 'erp_cleared').length +
+    pendingCommitmentsCount;
+  const ownerActionCount = requests.filter((r) => r.statusBadge === 'ขอเอกสารเพิ่มเติม').length;
 
   // Handle individual PO approval
   const handleApprovePO = (poNo: string) => {
     setCommitments((prev) =>
       prev.map((c) =>
-        c.no === poNo
-          ? { ...c, status: 'อนุมัติเบิกจ่ายเรียบร้อย (ERP Cleared)' }
-          : c
+        c.no === poNo ? { ...c, status: 'อนุมัติเบิกจ่ายเรียบร้อย (ERP Cleared)' } : c
       )
     );
     addToast('success', 'อนุมัติเบิกจ่ายสำเร็จ', `ตรวจรับและอนุมัติใบสั่งซื้อ ${poNo} เรียบร้อย`);
@@ -210,12 +239,53 @@ export default function App() {
     }
   };
 
+  // Shared request workflow handlers (sync between ProjectOwner and BudgetOfficer)
+  const handleUpdateRequest = (
+    requestId: string,
+    updates: Partial<BudgetRequestItem>,
+    toastTitle: string,
+    toastDesc: string
+  ) => {
+    setRequests((prev) => prev.map((r) => (r.id === requestId ? { ...r, ...updates } : r)));
+    addToast('success', toastTitle, toastDesc);
+  };
+
+  const handleCreateRequest = (newReq: BudgetRequestItem) => {
+    setRequests((prev) => [newReq, ...prev]);
+    addToast(
+      'success',
+      `ส่งคำขอ ${newReq.id} สำเร็จ`,
+      'คำขอถูกส่งเข้าคิวตรวจสอบของเจ้าหน้าที่งบประมาณ (ทีมพี่น้ำมน) เรียบร้อย'
+    );
+  };
+
+  const handleReplyToRequest = (requestId: string, note: string) => {
+    setRequests((prev) =>
+      prev.map((r) =>
+        r.id === requestId
+          ? {
+              ...r,
+              statusBadge: 'รอตรวจงบประมาณ',
+              needsActionFrom: 'budget_officer',
+              updatedAt: 'เพิ่งส่งเอกสารเพิ่มเมื่อสักครู่',
+              officerNote: `เจ้าของโครงการชี้แจงเพิ่มเติม: "${note}"`,
+            }
+          : r
+      )
+    );
+    addToast('success', 'ส่งข้อมูลเพิ่มเติมเรียบร้อย', `ส่งข้อมูลประกอบคำขอ ${requestId} กลับให้ทีมพี่น้ำมนตรวจสอบแล้ว`);
+  };
+
+  const handleSendFollowUp = (deptName: string, coordinator: string, _message: string) => {
+    addToast('info', 'ส่งบันทึกติดตามสำเร็จ', `ส่งแจ้งเตือนไปยัง ${coordinator} (${deptName}) เรียบร้อย`);
+  };
+
   // Save Plan Modification
   const handleSavePlanEdit = (updatedDepts: DepartmentSummary[]) => {
     setDepartments(updatedDepts);
     const newTotalDept = updatedDepts.reduce((s, d) => s + d.amount, 0);
     setCentralReserve(12000000 - newTotalDept);
-    addToast('success', 'บันทึกการปรับแก้แผนงบประมาณ', 'บันทึกกรอบจัดสรรใหม่ให้ 6 ส่วนงานเรียบร้อย');
+    addToast('success', 'บันทึกการปรับแก้แผนงบประมาณ', 'บันทึกกรอบจัดสรรใหม่ให้ส่วนงานเรียบร้อย');
   };
 
   // Total sums
@@ -223,9 +293,8 @@ export default function App() {
   const totalSpent = projects.reduce((acc, p) => acc + p.spent, 0);
 
   // Projects filtered by current quarter
-  const exportProjects = selectedQuarter === 'all'
-    ? projects
-    : projects.filter((p) => p.quarter === selectedQuarter);
+  const exportProjects =
+    selectedQuarter === 'all' ? projects : projects.filter((p) => p.quarter === selectedQuarter);
 
   const quarterLabels: Record<QuarterType, string> = {
     all: 'ทุกไตรมาส (ปีงบประมาณ 2569)',
@@ -241,7 +310,11 @@ export default function App() {
       <Sidebar
         currentTab={currentTab}
         onSelectTab={(tab) => setCurrentTab(tab)}
+        currentRole={currentRole}
+        onChangeRole={handleChangeRole}
         pendingCount={pendingCommitmentsCount}
+        officerQueueCount={officerQueueCount}
+        ownerActionCount={ownerActionCount}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
@@ -259,12 +332,51 @@ export default function App() {
           onRefreshSync={handleRefreshSync}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-          onNavigate={(tab) => setCurrentTab(tab as NavTab)}
+          onNavigate={(tab) => setCurrentTab(tab)}
           projects={projects}
           onSelectProject={handleOpenDetailModal}
+          currentRole={currentRole}
+          onChangeRole={handleChangeRole}
         />
 
         <main className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-12 min-w-0">
+          {currentTab === 'budget_officer' && (
+            <BudgetOfficerScreen
+              projects={projects}
+              departments={departments}
+              commitments={commitments}
+              requests={requests}
+              centralReserve={centralReserve}
+              selectedQuarter={selectedQuarter}
+              onChangeQuarter={(q) => {
+                setSelectedQuarter(q);
+                addToast('info', `สลับมุมมอง ${q.toUpperCase()}`, `แสดงผลข้อมูลประจำ ${quarterLabels[q]}`);
+              }}
+              searchQuery={searchQuery}
+              syncTime={syncTime}
+              onOpenProjectModal={handleOpenDetailModal}
+              onOpenReduceModal={handleOpenReduceModal}
+              onOpenCloseModal={handleOpenCloseModal}
+              onApprovePO={handleApprovePO}
+              onUpdateRequest={handleUpdateRequest}
+              onSendFollowUp={handleSendFollowUp}
+              onExportReport={(customProjects) =>
+                handleTriggerExportPreview('overview', undefined, customProjects)
+              }
+            />
+          )}
+
+          {currentTab === 'project_owner' && (
+            <ProjectOwnerScreen
+              projects={projects}
+              requests={requests}
+              syncTime={syncTime}
+              onCreateRequest={handleCreateRequest}
+              onReplyToRequest={handleReplyToRequest}
+              onOpenProjectModal={handleOpenDetailModal}
+            />
+          )}
+
           {currentTab === 'overview' && (
             <OverviewScreen
               categories={INITIAL_CATEGORIES}
@@ -284,7 +396,9 @@ export default function App() {
               pendingApproved={pendingCommitmentsCount === 0}
               pendingCount={pendingCommitmentsCount}
               onToggleApprovePending={handleToggleApprovePending}
-              onExportReport={(customProjects) => handleTriggerExportPreview('overview', undefined, customProjects)}
+              onExportReport={(customProjects) =>
+                handleTriggerExportPreview('overview', undefined, customProjects)
+              }
             />
           )}
 
@@ -381,7 +495,7 @@ export default function App() {
         onSave={handleSavePlanEdit}
       />
 
-      {/* Universal Document Export Preview Modal - triggers on ANY Print/Export button across all screens */}
+      {/* Universal Document Export Preview Modal */}
       <DocumentExportPreviewModal
         isOpen={isDocExportPreviewOpen}
         onClose={() => setIsDocExportPreviewOpen(false)}
@@ -389,8 +503,20 @@ export default function App() {
         quarterLabel={quarterLabels[selectedQuarter]}
         projects={customProjectsForExport || exportProjects}
         departments={departments}
-        totalAllocated={customProjectsForExport ? customProjectsForExport.reduce((s, p) => s + p.allocated, 0) : (selectedQuarter === 'all' ? totalAllocated : exportProjects.reduce((s, p) => s + p.allocated, 0))}
-        totalSpent={customProjectsForExport ? customProjectsForExport.reduce((s, p) => s + p.spent, 0) : (selectedQuarter === 'all' ? totalSpent : exportProjects.reduce((s, p) => s + p.spent, 0))}
+        totalAllocated={
+          customProjectsForExport
+            ? customProjectsForExport.reduce((s, p) => s + p.allocated, 0)
+            : selectedQuarter === 'all'
+              ? totalAllocated
+              : exportProjects.reduce((s, p) => s + p.allocated, 0)
+        }
+        totalSpent={
+          customProjectsForExport
+            ? customProjectsForExport.reduce((s, p) => s + p.spent, 0)
+            : selectedQuarter === 'all'
+              ? totalSpent
+              : exportProjects.reduce((s, p) => s + p.spent, 0)
+        }
         centralReserve={centralReserve}
         projectDetail={singleProjectForExport || selectedProject}
       />
