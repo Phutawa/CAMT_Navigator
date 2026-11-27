@@ -5,13 +5,16 @@ import {
   FileCheck2,
   BarChart3,
   Settings,
+  ClipboardPlus,
   PanelLeftClose,
   PanelLeftOpen,
   Info,
+  ChevronsUpDown,
 } from 'lucide-react';
 import { LOGO_IMG, AVATAR_IMG } from '../data/mockData';
 
-export type NavTab = 'overview' | 'allocation' | 'disbursement' | 'reports' | 'settings';
+export type NavTab = 'overview' | 'allocation' | 'disbursement' | 'project-owner' | 'reports' | 'settings';
+export type UserRole = 'executive' | 'budget-officer' | 'project-owner';
 
 interface SidebarProps {
   currentTab: NavTab;
@@ -19,6 +22,8 @@ interface SidebarProps {
   pendingCount?: number;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
+  activeRole: UserRole;
+  onChangeRole: (role: UserRole) => void;
 }
 
 export const Sidebar = ({
@@ -27,36 +32,52 @@ export const Sidebar = ({
   pendingCount = 5,
   isCollapsed,
   onToggleCollapse,
+  activeRole,
+  onChangeRole,
 }: SidebarProps) => {
   const [showInfo, setShowInfo] = useState(false);
+  const [showRoleMenu, setShowRoleMenu] = useState(false);
   const infoRef = useRef<HTMLDivElement>(null);
+  const roleRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (infoRef.current && !infoRef.current.contains(event.target as Node)) {
         setShowInfo(false);
       }
+      if (roleRef.current && !roleRef.current.contains(event.target as Node)) {
+        setShowRoleMenu(false);
+      }
     };
 
-    if (showInfo) {
+    if (showInfo || showRoleMenu) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [showInfo]);
+  }, [showInfo, showRoleMenu]);
+
+  const roleDetails: Record<UserRole, { label: string; description: string; name: string }> = {
+    executive: { label: 'ผู้บริหาร', description: 'ดูภาพรวมและอนุมัติ', name: 'รศ.ดร. นพดล ผู้บริหาร' },
+    'budget-officer': { label: 'เจ้าหน้าที่งบประมาณ', description: 'ตรวจสอบงบและคำขอ', name: 'เจ้าหน้าที่งบประมาณ' },
+    'project-owner': { label: 'เจ้าของโครงการ', description: 'จัดการโครงการและคำขอ', name: 'เจ้าของโครงการ' },
+  };
+  const currentRole = roleDetails[activeRole];
 
   const navItems: {
     id: NavTab;
     label: string;
     Icon: typeof LayoutDashboard;
     badge?: number;
+    roles: UserRole[];
   }[] = [
-    { id: 'overview', label: 'แดชบอร์ดภาพรวม', Icon: LayoutDashboard },
-    { id: 'allocation', label: 'จัดสรรงบประมาณ', Icon: Wallet },
-    { id: 'disbursement', label: 'ติดตามการเบิกจ่าย', Icon: FileCheck2, badge: pendingCount },
-    { id: 'reports', label: 'รายงานและสถิติ', Icon: BarChart3 },
-    { id: 'settings', label: 'ตั้งค่าระบบ', Icon: Settings },
+    { id: 'overview', label: 'แดชบอร์ดภาพรวม', Icon: LayoutDashboard, roles: ['executive', 'budget-officer'] },
+    { id: 'allocation', label: 'จัดสรรงบประมาณ', Icon: Wallet, roles: ['executive', 'budget-officer'] },
+    { id: 'disbursement', label: 'ติดตามการเบิกจ่าย', Icon: FileCheck2, badge: pendingCount, roles: ['budget-officer'] },
+    { id: 'project-owner', label: 'โครงการและคำขอของฉัน', Icon: ClipboardPlus, badge: 3, roles: ['project-owner'] },
+    { id: 'reports', label: 'รายงานและสถิติ', Icon: BarChart3, roles: ['executive', 'budget-officer'] },
+    { id: 'settings', label: 'ตั้งค่าระบบ', Icon: Settings, roles: ['executive'] },
   ];
 
   return (
@@ -145,7 +166,7 @@ export const Sidebar = ({
 
         {/* Navigation Items — 36px height, 4px gap, aligned icon column */}
         <nav className={`flex-1 px-3 space-y-1 ${isCollapsed ? 'pt-2 overflow-visible' : ''}`}>
-          {navItems.map(({ id, label, Icon, badge }) => {
+          {navItems.filter((item) => item.roles.includes(activeRole)).map(({ id, label, Icon, badge }) => {
             const isActive = currentTab === id;
             return (
               <button
@@ -257,11 +278,9 @@ export const Sidebar = ({
             />
             {!isCollapsed && (
               <div className="flex flex-col min-w-0">
-                <span className="text-[13px] font-medium text-[#18181b] truncate leading-tight">
-                  รศ.ดร. นพดล ผู้บริหาร
-                </span>
+                <span className="text-[13px] font-medium text-[#18181b] truncate leading-tight">{currentRole.name}</span>
                 <span className="text-xs text-[#71717a] truncate leading-tight mt-0.5">
-                  คณบดี (Dean CAMT)
+                  {currentRole.label} · {currentRole.description}
                 </span>
               </div>
             )}
@@ -278,6 +297,23 @@ export const Sidebar = ({
             </button>
           )}
         </div>
+        {!isCollapsed && (
+          <div ref={roleRef} className="relative mt-2">
+            <button onClick={() => setShowRoleMenu(!showRoleMenu)} className="flex w-full items-center justify-between rounded-lg border border-[#18181b]/8 bg-white px-2.5 py-2 text-left text-xs text-[#52525b] hover:bg-[#f7f6f2]">
+              <span>เปลี่ยน Role</span><ChevronsUpDown size={14} className="text-[#71717a]" />
+            </button>
+            {showRoleMenu && (
+              <div className="absolute bottom-[calc(100%+6px)] left-0 right-0 z-[60] overflow-hidden rounded-xl border border-[#18181b]/10 bg-white p-1 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+                {(Object.keys(roleDetails) as UserRole[]).map((role) => (
+                  <button key={role} onClick={() => { onChangeRole(role); setShowRoleMenu(false); }} className={`w-full rounded-lg px-3 py-2.5 text-left transition-colors ${activeRole === role ? 'bg-[#f0eee9] text-[#18181b]' : 'text-[#52525b] hover:bg-[#f7f6f2]'}`}>
+                    <span className="block text-xs font-medium">{roleDetails[role].label}</span>
+                    <span className="mt-0.5 block text-[11px] text-[#71717a]">{roleDetails[role].description}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </aside>
   );

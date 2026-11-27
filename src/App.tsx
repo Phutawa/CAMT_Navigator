@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Sidebar, NavTab } from './components/Sidebar';
+import { Sidebar, NavTab, UserRole } from './components/Sidebar';
 import { Header } from './components/Header';
 import { OverviewScreen } from './components/OverviewScreen';
 import { AllocationScreen } from './components/AllocationScreen';
 import { DisbursementScreen } from './components/DisbursementScreen';
 import { ReportsScreen } from './components/ReportsScreen';
 import { SettingsScreen } from './components/SettingsScreen';
+import { ProjectOwnerScreen } from './components/ProjectOwnerScreen';
 import { ProjectDetailModal } from './components/ProjectDetailModal';
 import { BudgetReductionModal } from './components/BudgetReductionModal';
 import { CloseProjectModal } from './components/CloseProjectModal';
@@ -32,6 +33,7 @@ interface ToastItem {
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<NavTab>('overview');
+  const [activeRole, setActiveRole] = useState<UserRole>('executive');
   const [searchQuery, setSearchQuery] = useState('');
   const [syncTime, setSyncTime] = useState('5 นาทีที่แล้ว');
 
@@ -244,6 +246,12 @@ export default function App() {
         pendingCount={pendingCommitmentsCount}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        activeRole={activeRole}
+        onChangeRole={(role) => {
+          setActiveRole(role);
+          setCurrentTab(role === 'project-owner' ? 'project-owner' : role === 'budget-officer' ? 'allocation' : 'overview');
+          addToast('info', `เปลี่ยนมุมมองเป็น${role === 'executive' ? 'ผู้บริหาร' : role === 'budget-officer' ? 'เจ้าหน้าที่งบประมาณ' : 'เจ้าของโครงการ'}`, 'แสดงเมนูและข้อมูลตามบทบาทที่เลือก');
+        }}
       />
 
       {/* Main Content Area - shifts dynamically with sidebar width */}
@@ -315,6 +323,8 @@ export default function App() {
               onOpenProjectModal={handleOpenDetailModal}
             />
           )}
+
+          {currentTab === 'project-owner' && <ProjectOwnerScreen projects={projects} />}
 
           {currentTab === 'reports' && (
             <ReportsScreen
