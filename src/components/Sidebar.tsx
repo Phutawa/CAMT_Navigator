@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   Wallet,
   FileCheck2,
+  FileSearch,
   BarChart3,
   Settings,
   ClipboardPlus,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react';
 import { LOGO_IMG, AVATAR_IMG } from '../data/mockData';
 
-export type NavTab = 'overview' | 'allocation' | 'disbursement' | 'project-owner' | 'reports' | 'settings';
+export type NavTab = 'overview' | 'allocation' | 'disbursement' | 'budget-officer' | 'project-owner' | 'reports' | 'settings';
 export type UserRole = 'executive' | 'budget-officer' | 'project-owner';
 
 interface SidebarProps {
@@ -72,11 +73,12 @@ export const Sidebar = ({
     badge?: number;
     roles: UserRole[];
   }[] = [
-    { id: 'overview', label: 'แดชบอร์ดภาพรวม', Icon: LayoutDashboard, roles: ['executive', 'budget-officer'] },
-    { id: 'allocation', label: 'จัดสรรงบประมาณ', Icon: Wallet, roles: ['executive', 'budget-officer'] },
-    { id: 'disbursement', label: 'ติดตามการเบิกจ่าย', Icon: FileCheck2, badge: pendingCount, roles: ['budget-officer'] },
+    { id: 'overview', label: 'แดชบอร์ดภาพรวม', Icon: LayoutDashboard, roles: ['executive'] },
+    { id: 'allocation', label: 'จัดสรรงบประมาณ', Icon: Wallet, roles: ['executive'] },
+    { id: 'disbursement', label: 'ติดตามการเบิกจ่าย', Icon: FileCheck2, badge: pendingCount, roles: ['executive'] },
+    { id: 'budget-officer', label: 'คำขอและงบที่ต้องตรวจสอบ', Icon: FileSearch, badge: 2, roles: ['budget-officer'] },
     { id: 'project-owner', label: 'โครงการและคำขอของฉัน', Icon: ClipboardPlus, badge: 3, roles: ['project-owner'] },
-    { id: 'reports', label: 'รายงานและสถิติ', Icon: BarChart3, roles: ['executive', 'budget-officer'] },
+    { id: 'reports', label: 'รายงานและสถิติ', Icon: BarChart3, roles: ['executive'] },
     { id: 'settings', label: 'ตั้งค่าระบบ', Icon: Settings, roles: ['executive'] },
   ];
 

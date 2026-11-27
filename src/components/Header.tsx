@@ -156,7 +156,7 @@ export const Header = ({
           {/* ERP Sync Status & Refresh (Signature live status dot) */}
           <button
             onClick={onRefreshSync}
-            className="h-8 px-3 rounded-lg bg-white border border-[#18181b]/10 text-xs text-[#52525b] hover:bg-[#f0eee9] hover:text-[#18181b] transition-colors duration-150 cursor-pointer flex items-center gap-2"
+            className="tooltip-bottom h-8 px-3 rounded-lg bg-white border border-[#18181b]/10 text-xs text-[#52525b] hover:bg-[#f0eee9] hover:text-[#18181b] transition-colors duration-150 cursor-pointer flex items-center gap-2"
             data-tooltip="คลิกเพื่อดึงข้อมูลล่าสุดจาก CMU ERP"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] flex-shrink-0" />

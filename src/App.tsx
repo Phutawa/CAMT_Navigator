@@ -7,6 +7,7 @@ import { DisbursementScreen } from './components/DisbursementScreen';
 import { ReportsScreen } from './components/ReportsScreen';
 import { SettingsScreen } from './components/SettingsScreen';
 import { ProjectOwnerScreen } from './components/ProjectOwnerScreen';
+import { BudgetOfficerScreen } from './components/BudgetOfficerScreen';
 import { ProjectDetailModal } from './components/ProjectDetailModal';
 import { BudgetReductionModal } from './components/BudgetReductionModal';
 import { CloseProjectModal } from './components/CloseProjectModal';
@@ -249,7 +250,7 @@ export default function App() {
         activeRole={activeRole}
         onChangeRole={(role) => {
           setActiveRole(role);
-          setCurrentTab(role === 'project-owner' ? 'project-owner' : role === 'budget-officer' ? 'allocation' : 'overview');
+          setCurrentTab(role === 'project-owner' ? 'project-owner' : role === 'budget-officer' ? 'budget-officer' : 'overview');
           addToast('info', `เปลี่ยนมุมมองเป็น${role === 'executive' ? 'ผู้บริหาร' : role === 'budget-officer' ? 'เจ้าหน้าที่งบประมาณ' : 'เจ้าของโครงการ'}`, 'แสดงเมนูและข้อมูลตามบทบาทที่เลือก');
         }}
       />
@@ -325,6 +326,8 @@ export default function App() {
           )}
 
           {currentTab === 'project-owner' && <ProjectOwnerScreen projects={projects} />}
+
+          {currentTab === 'budget-officer' && <BudgetOfficerScreen />}
 
           {currentTab === 'reports' && (
             <ReportsScreen
