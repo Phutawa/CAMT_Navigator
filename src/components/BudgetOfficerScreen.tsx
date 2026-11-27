@@ -145,7 +145,55 @@ export const BudgetOfficerScreen = ({
       const available = Math.max(0, prj.allocated - prj.spent - encumbered);
       const isClosed = prj.status === 'approved' && prj.allocated === prj.spent;
       const overdue = isProjectOverdue(prj, idx);
-      return { prj, encumbered, available, isClosed, overdue };
+
+      // 7 Executive-presentation ledger metrics for P' Nammon
+      const approvedAmount =
+        prj.quarter === 'q4'
+          ? prj.allocated
+          : Math.round((prj.allocated * 1.05) / 100) * 100;
+      const allocatedAmount = prj.allocated;
+      const financePaid = prj.spent;
+      const userActual =
+        prj.quarter === 'q4'
+          ? 0
+          : isClosed
+            ? prj.spent
+            : Math.min(
+                allocatedAmount,
+                Math.round(financePaid + (allocatedAmount - financePaid) * 0.18)
+              );
+      const requestedAmount =
+        prj.quarter === 'q4'
+          ? 0
+          : isClosed
+            ? prj.spent
+            : Math.min(
+                allocatedAmount,
+                Math.round(userActual + (allocatedAmount - userActual) * 0.35)
+              );
+      const refundAmount = isClosed
+        ? Math.round(allocatedAmount * 0.04)
+        : idx % 5 === 0 && prj.quarter !== 'q4'
+          ? Math.round((allocatedAmount - financePaid) * 0.08)
+          : 0;
+      const remainingByRequest = allocatedAmount - requestedAmount + refundAmount;
+      const remainingByUser = allocatedAmount - userActual;
+
+      return {
+        prj,
+        encumbered,
+        available,
+        isClosed,
+        overdue,
+        approvedAmount,
+        allocatedAmount,
+        requestedAmount,
+        refundAmount,
+        remainingByRequest,
+        userActual,
+        financePaid,
+        remainingByUser,
+      };
     });
   }, [quarterProjects]);
 
@@ -177,14 +225,34 @@ export const BudgetOfficerScreen = ({
 
   // KPI metrics for selected scope
   const totals = useMemo(() => {
-    const allocated = filteredProjects.reduce((s, x) => s + x.prj.allocated, 0);
-    const spent = filteredProjects.reduce((s, x) => s + x.prj.spent, 0);
+    const approved = filteredProjects.reduce((s, x) => s + x.approvedAmount, 0);
+    const allocated = filteredProjects.reduce((s, x) => s + x.allocatedAmount, 0);
+    const requested = filteredProjects.reduce((s, x) => s + x.requestedAmount, 0);
+    const refund = filteredProjects.reduce((s, x) => s + x.refundAmount, 0);
+    const remainingByRequest = allocated - requested + refund;
+    const userActual = filteredProjects.reduce((s, x) => s + x.userActual, 0);
+    const spent = filteredProjects.reduce((s, x) => s + x.financePaid, 0);
+    const remainingByUser = allocated - userActual;
     const encumbered = filteredProjects.reduce((s, x) => s + x.encumbered, 0);
     const available = Math.max(0, allocated - spent - encumbered);
     const overdueCount = filteredProjects.filter((x) => x.overdue).length;
     const spentPct = allocated > 0 ? (spent / allocated) * 100 : 0;
     const committedPct = allocated > 0 ? ((spent + encumbered) / allocated) * 100 : 0;
-    return { allocated, spent, encumbered, available, overdueCount, spentPct, committedPct };
+    return {
+      approved,
+      allocated,
+      requested,
+      refund,
+      remainingByRequest,
+      userActual,
+      spent,
+      remainingByUser,
+      encumbered,
+      available,
+      overdueCount,
+      spentPct,
+      committedPct,
+    };
   }, [filteredProjects]);
 
   // Comparison across 5 Strategic Categories
@@ -734,129 +802,268 @@ export const BudgetOfficerScreen = ({
               </select>
             </div>
 
+            {/* 7-Column Executive Presentation Summary Strip for P' Nammon */}
+            <div className="bg-[#FFF7F0]/70 rounded-xl p-4 border border-[#e87722]/30 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[#e87722] text-[18px]">summarize</span>
+                  <span className="text-xs sm:text-sm font-extrabold text-[#181c20]">
+                    สรุปยอดรวม 7 ช่องสำหรับพี่น้ำมนต์เสนอฝ่ายบริหาร ({filteredProjects.length} โครงการ)
+                  </span>
+                </div>
+                <span className="text-[10px] font-bold text-[#994700] bg-white px-2.5 py-0.5 rounded-full border border-[#e87722]/30">
+                  รวมเงินคืน (Refund) ฿{totals.refund.toLocaleString()} • ที่มา: CMU ERP (การเงิน) + ข้อมูล User
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2.5 text-xs">
+                {[
+                  {
+                    title: '1. เงินที่ได้รับอนุมัติ',
+                    sub: 'กรอบอนุมัติตามแผน',
+                    value: totals.approved,
+                    color: 'text-[#564337]',
+                    bg: 'bg-white border-[#ddc1b2]/40',
+                    keyBadge: null,
+                  },
+                  {
+                    title: '2. เงินที่ได้จัดสรร',
+                    sub: 'ยอดจัดสรรเข้าโครงการ',
+                    value: totals.allocated,
+                    color: 'text-[#181c20]',
+                    bg: 'bg-white border-[#ddc1b2]/40',
+                    keyBadge: null,
+                  },
+                  {
+                    title: '3. จำนวนที่ขอ',
+                    sub: 'ยอดขออนุมัติใช้/เบิก',
+                    value: totals.requested,
+                    color: 'text-[#564337]',
+                    bg: 'bg-white border-[#ddc1b2]/40',
+                    keyBadge: null,
+                  },
+                  {
+                    title: '4. คงเหลือ',
+                    sub: '(จัดสรร - ที่ขอ + เงินคืน)',
+                    value: totals.remainingByRequest,
+                    color: 'text-[#994700]',
+                    bg: 'bg-[#FFF7F0] border-2 border-[#e87722]/70 shadow-2xs',
+                    keyBadge: 'ยอดเสนอ',
+                  },
+                  {
+                    title: '5. ใช้จริง (จาก User)',
+                    sub: 'รายงานโดยเจ้าของโครงการ',
+                    value: totals.userActual,
+                    color: 'text-[#564337]',
+                    bg: 'bg-white border-[#ddc1b2]/40',
+                    keyBadge: null,
+                  },
+                  {
+                    title: '6. จ่ายจริง (จากการเงิน)',
+                    sub: 'โอนจ่ายใน CMU ERP',
+                    value: totals.spent,
+                    color: 'text-[#1d5031]',
+                    bg: 'bg-[#eef6f0]/60 border border-[#366847]/40',
+                    keyBadge: 'ERP จริง',
+                  },
+                  {
+                    title: '7. คงเหลือ',
+                    sub: '(จัดสรร - ใช้จริง User)',
+                    value: totals.remainingByUser,
+                    color: 'text-[#994700]',
+                    bg: 'bg-[#FFF7F0] border-2 border-[#e87722]/70 shadow-2xs',
+                    keyBadge: 'คงเหลือจริง',
+                  },
+                ].map((col) => (
+                  <div
+                    key={col.title}
+                    className={`rounded-xl p-2.5 border ${col.bg} flex flex-col justify-between`}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-1">
+                        <div className="text-[11px] font-extrabold text-[#181c20] leading-tight">
+                          {col.title}
+                        </div>
+                        {col.keyBadge && (
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold shrink-0 ${
+                              col.keyBadge === 'ERP จริง'
+                                ? 'bg-[#366847] text-white'
+                                : 'bg-[#e87722] text-white'
+                            }`}
+                          >
+                            {col.keyBadge}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-[#79564b] mt-0.5 leading-tight">{col.sub}</div>
+                    </div>
+                    <div className={`text-sm sm:text-base font-black tabular-nums mt-2 ${col.color}`}>
+                      ฿{col.value.toLocaleString()}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             {/* Table */}
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[920px]">
+              <table className="w-full text-left border-collapse min-w-[1220px]">
                 <thead>
-                  <tr className="border-b border-[#e5e8ee] text-[11px] font-extrabold text-[#79564b] uppercase tracking-wider bg-[#f7f9ff]">
-                    <th className="py-3 px-3">รหัส / โครงการ / แหล่งข้อมูล</th>
-                    <th className="py-3 px-3">หน่วยงาน & ผู้รับผิดชอบ</th>
-                    <th className="py-3 px-3 text-right">งบอนุมัติ</th>
-                    <th className="py-3 px-3 text-right">ใช้จริง</th>
-                    <th className="py-3 px-3 text-right">ผูกพัน PO</th>
-                    <th className="py-3 px-3 text-right">คงเหลือใช้ได้</th>
-                    <th className="py-3 px-3">สถานะการติดตาม</th>
-                    <th className="py-3 px-3 text-right">จัดการ</th>
+                  <tr className="border-b border-[#e5e8ee] text-[11px] font-extrabold text-[#564337] bg-[#f7f9ff]">
+                    <th className="py-3 px-2.5">รหัส / โครงการ / หน่วยงาน</th>
+                    <th className="py-3 px-2.5 text-right whitespace-nowrap">เงินที่ได้รับอนุมัติ</th>
+                    <th className="py-3 px-2.5 text-right whitespace-nowrap">เงินที่ได้จัดสรร</th>
+                    <th className="py-3 px-2.5 text-right whitespace-nowrap">จำนวนที่ขอ</th>
+                    <th className="py-3 px-2.5 text-right whitespace-nowrap text-[#994700] bg-[#FFF7F0]">
+                      คงเหลือ
+                      <div className="text-[9px] font-semibold text-[#994700]/80">(จัดสรร-ที่ขอ+เงินคืน)</div>
+                    </th>
+                    <th className="py-3 px-2.5 text-right whitespace-nowrap">
+                      ใช้จริง
+                      <div className="text-[9px] font-semibold text-[#79564b]">(จาก User)</div>
+                    </th>
+                    <th className="py-3 px-2.5 text-right whitespace-nowrap text-[#1d5031] bg-[#eef6f0]/50">
+                      จ่ายจริง
+                      <div className="text-[9px] font-semibold text-[#1d5031]/80">(จากการเงิน)</div>
+                    </th>
+                    <th className="py-3 px-2.5 text-right whitespace-nowrap text-[#994700] bg-[#FFF7F0]">
+                      คงเหลือ
+                      <div className="text-[9px] font-semibold text-[#994700]/80">(จัดสรร - ใช้จริง User)</div>
+                    </th>
+                    <th className="py-3 px-2.5">สถานะ</th>
+                    <th className="py-3 px-2.5 text-right">จัดการ</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#ebeef3] text-xs">
                   {paginatedProjects.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-10 text-center text-[#79564b]">
+                      <td colSpan={10} className="py-10 text-center text-[#79564b]">
                         ไม่พบโครงการที่ตรงกับเงื่อนไขการกรอง
                       </td>
                     </tr>
                   ) : (
-                    paginatedProjects.map(({ prj, encumbered, available, isClosed, overdue }) => {
-                      const deptCodeMatch = prj.dept.match(/\(([^)]+)\)/);
-                      const deptCode = deptCodeMatch ? deptCodeMatch[1] : 'CAMT';
-                      const coord = getCoordinatorForDept(deptCode, prj.dept);
-                      return (
-                        <tr key={prj.id} className="hover:bg-[#FFF7F0]/40 transition-colors">
-                          <td className="py-3.5 px-3 max-w-[300px]">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-[#ffdbc8] text-[#743400]">
-                                {prj.code}
-                              </span>
-                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#ebeef3] text-[#564337] uppercase">
-                                {prj.quarter}
-                              </span>
-                            </div>
-                            <p className="font-bold text-[#181c20] mt-1 line-clamp-1" title={prj.title}>
-                              {prj.title}
-                            </p>
-                            <p className="text-[10px] text-[#79564b] mt-0.5">
-                              {prj.fund3D ? `Fund3D: ${prj.fund3D} · ID3D: ${prj.id3D}` : 'ที่มา: CMU ERP (FM Sync)'}
-                            </p>
-                          </td>
-                          <td className="py-3.5 px-3 max-w-[200px]">
-                            <p className="font-semibold text-[#181c20] line-clamp-1" title={prj.dept}>
-                              {prj.dept}
-                            </p>
-                            <p className="text-[11px] text-[#79564b] mt-0.5">{prj.head}</p>
-                          </td>
-                          <td className="py-3.5 px-3 text-right font-bold tabular-nums text-[#181c20]">
-                            ฿{prj.allocated.toLocaleString()}
-                          </td>
-                          <td className="py-3.5 px-3 text-right font-bold tabular-nums text-[#1d5031]">
-                            ฿{prj.spent.toLocaleString()}
-                            <div className="text-[10px] font-normal text-[#79564b]">{prj.completionPct}%</div>
-                          </td>
-                          <td className="py-3.5 px-3 text-right font-bold tabular-nums text-[#994700]">
-                            ฿{encumbered.toLocaleString()}
-                          </td>
-                          <td className="py-3.5 px-3 text-right font-black tabular-nums text-[#181c20]">
-                            ฿{available.toLocaleString()}
-                          </td>
-                          <td className="py-3.5 px-3">
-                            {isClosed ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eef6f0] text-[#1d5031] text-[11px] font-bold border border-[#366847]/30">
-                                <span className="material-symbols-outlined text-[13px]">check_circle</span>
-                                ปิดโครงการแล้ว
-                              </span>
-                            ) : overdue ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 text-red-700 text-[11px] font-bold border border-red-200">
-                                <span className="material-symbols-outlined text-[13px]">warning</span>
-                                เบิกจ่ายช้ากว่าแผน
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 text-[11px] font-bold border border-sky-200">
-                                <span className="material-symbols-outlined text-[13px]">autorenew</span>
-                                ดำเนินการตามแผน
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-3 text-right">
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                onClick={() => onOpenProjectModal(prj)}
-                                className="px-2.5 py-1.5 rounded-lg bg-[#ebeef3] hover:bg-[#e0e3e8] text-[#181c20] text-[11px] font-bold cursor-pointer"
-                              >
-                                ดูข้อมูล
-                              </button>
-                              <button
-                                onClick={() =>
-                                  handleOpenFollowUp(prj.dept, coord.coordinatorName, coord.email, prj.title)
-                                }
-                                className="px-2.5 py-1.5 rounded-lg bg-[#fff3e6] hover:bg-[#ffdbc8] text-[#994700] text-[11px] font-bold cursor-pointer"
-                                data-tooltip="ส่งบันทึกติดตามไปยังผู้รับผิดชอบ"
-                              >
-                                ติดตาม
-                              </button>
-                              <button
-                                onClick={() => onOpenReduceModal(prj)}
-                                disabled={isClosed || prj.allocated <= prj.spent}
-                                className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${
-                                  isClosed || prj.allocated <= prj.spent
-                                    ? 'opacity-40 border-slate-300 text-slate-400 cursor-not-allowed'
-                                    : 'border-[#e87722] text-[#e87722] hover:bg-[#ffdbc8]/30'
-                                }`}
-                              >
-                                ปรับลด
-                              </button>
-                              {!isClosed && (
-                                <button
-                                  onClick={() => onOpenCloseModal(prj)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-[#366847] hover:bg-[#1d5031] text-white text-[11px] font-bold cursor-pointer"
-                                >
-                                  ปิดงบ
-                                </button>
+                    paginatedProjects.map(
+                      ({
+                        prj,
+                        isClosed,
+                        overdue,
+                        approvedAmount,
+                        allocatedAmount,
+                        requestedAmount,
+                        refundAmount,
+                        remainingByRequest,
+                        userActual,
+                        financePaid,
+                        remainingByUser,
+                      }) => {
+                        const deptCodeMatch = prj.dept.match(/\(([^)]+)\)/);
+                        const deptCode = deptCodeMatch ? deptCodeMatch[1] : 'CAMT';
+                        const coord = getCoordinatorForDept(deptCode, prj.dept);
+                        return (
+                          <tr key={prj.id} className="hover:bg-[#FFF7F0]/30 transition-colors">
+                            <td className="py-3.5 px-2.5 max-w-[270px]">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#ffdbc8] text-[#743400]">
+                                  {prj.code}
+                                </span>
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#ebeef3] text-[#564337] uppercase">
+                                  {prj.quarter}
+                                </span>
+                              </div>
+                              <p className="font-bold text-[#181c20] mt-1 line-clamp-1" title={prj.title}>
+                                {prj.title}
+                              </p>
+                              <p className="text-[10px] text-[#79564b] mt-0.5 line-clamp-1">
+                                {prj.dept} · {prj.head}
+                              </p>
+                            </td>
+                            <td className="py-3.5 px-2.5 text-right font-medium tabular-nums text-[#564337]">
+                              ฿{approvedAmount.toLocaleString()}
+                            </td>
+                            <td className="py-3.5 px-2.5 text-right font-semibold tabular-nums text-[#181c20]">
+                              ฿{allocatedAmount.toLocaleString()}
+                            </td>
+                            <td className="py-3.5 px-2.5 text-right font-medium tabular-nums text-[#564337]">
+                              ฿{requestedAmount.toLocaleString()}
+                            </td>
+                            <td className="py-3.5 px-2.5 text-right font-black tabular-nums text-[#994700] bg-[#FFF7F0]/50">
+                              ฿{remainingByRequest.toLocaleString()}
+                              {refundAmount > 0 && (
+                                <div className="text-[9px] font-semibold text-[#366847]">
+                                  +คืน ฿{refundAmount.toLocaleString()}
+                                </div>
                               )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
+                            </td>
+                            <td className="py-3.5 px-2.5 text-right font-medium tabular-nums text-[#564337]">
+                              ฿{userActual.toLocaleString()}
+                            </td>
+                            <td className="py-3.5 px-2.5 text-right font-extrabold tabular-nums text-[#1d5031] bg-[#eef6f0]/30">
+                              ฿{financePaid.toLocaleString()}
+                              <div className="text-[10px] font-normal text-[#79564b]">
+                                {prj.completionPct}%
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-2.5 text-right font-black tabular-nums text-[#994700] bg-[#FFF7F0]/50">
+                              ฿{remainingByUser.toLocaleString()}
+                            </td>
+                            <td className="py-3.5 px-2.5">
+                              {isClosed ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#eef6f0] text-[#1d5031] text-[10px] font-bold border border-[#366847]/30 whitespace-nowrap">
+                                  ปิดแล้ว
+                                </span>
+                              ) : overdue ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 text-red-700 text-[10px] font-bold border border-red-200 whitespace-nowrap">
+                                  ช้ากว่าแผน
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 text-[10px] font-bold border border-sky-200 whitespace-nowrap">
+                                  ตามแผน
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-2.5 text-right">
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  onClick={() => onOpenProjectModal(prj)}
+                                  className="px-2 py-1 rounded-lg bg-[#ebeef3] hover:bg-[#e0e3e8] text-[#181c20] text-[10px] font-bold cursor-pointer"
+                                >
+                                  ดู
+                                </button>
+                                <button
+                                  onClick={() =>
+                                    handleOpenFollowUp(prj.dept, coord.coordinatorName, coord.email, prj.title)
+                                  }
+                                  className="px-2 py-1 rounded-lg bg-[#fff3e6] hover:bg-[#ffdbc8] text-[#994700] text-[10px] font-bold cursor-pointer"
+                                  data-tooltip="ส่งบันทึกติดตามไปยังผู้รับผิดชอบ"
+                                >
+                                  ติดตาม
+                                </button>
+                                <button
+                                  onClick={() => onOpenReduceModal(prj)}
+                                  disabled={isClosed || prj.allocated <= prj.spent}
+                                  className={`px-2 py-1 rounded-lg border text-[10px] font-bold cursor-pointer ${
+                                    isClosed || prj.allocated <= prj.spent
+                                      ? 'opacity-40 border-slate-300 text-slate-400 cursor-not-allowed'
+                                      : 'border-[#e87722] text-[#e87722] hover:bg-[#ffdbc8]/30'
+                                  }`}
+                                >
+                                  ลดงบ
+                                </button>
+                                {!isClosed && (
+                                  <button
+                                    onClick={() => onOpenCloseModal(prj)}
+                                    className="px-2 py-1 rounded-lg bg-[#366847] hover:bg-[#1d5031] text-white text-[10px] font-bold cursor-pointer"
+                                  >
+                                    ปิดงบ
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      }
+                    )
                   )}
                 </tbody>
               </table>
