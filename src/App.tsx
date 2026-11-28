@@ -255,7 +255,7 @@ export default function App() {
     addToast(
       'success',
       `ส่งคำขอ ${newReq.id} สำเร็จ`,
-      'คำขอถูกส่งเข้าคิวตรวจสอบของเจ้าหน้าที่งบประมาณ (ทีมพี่น้ำมน) เรียบร้อย'
+      'คำขอถูกส่งเข้าคิวตรวจสอบของเจ้าหน้าที่งบเรียบร้อย'
     );
   };
 
@@ -273,7 +273,7 @@ export default function App() {
           : r
       )
     );
-    addToast('success', 'ส่งข้อมูลเพิ่มเติมเรียบร้อย', `ส่งข้อมูลประกอบคำขอ ${requestId} กลับให้ทีมพี่น้ำมนตรวจสอบแล้ว`);
+    addToast('success', 'ส่งข้อมูลเพิ่มเติมเรียบร้อย', `ส่งข้อมูลประกอบคำขอ ${requestId} กลับให้เจ้าหน้าที่งบตรวจสอบแล้ว`);
   };
 
   const handleSendFollowUp = (deptName: string, coordinator: string, _message: string) => {
@@ -430,9 +430,9 @@ export default function App() {
                     statusBadge: 'รอตรวจงบประมาณ',
                     needsActionFrom: 'budget_officer',
                     updatedAt: 'ผู้บริหารส่งกลับทบทวนเมื่อสักครู่',
-                    officerNote: 'ผู้บริหารส่งกลับให้ทีมพี่น้ำมนตรวจสอบข้อมูลเพิ่มเติมก่อนลงนาม',
+                    officerNote: 'ผู้บริหารส่งกลับให้เจ้าหน้าที่งบตรวจสอบข้อมูลเพิ่มเติมก่อนลงนาม',
                   },
-                  'ส่งกลับทีมพี่น้ำมนทบทวน',
+                  'ส่งกลับเจ้าหน้าที่งบทบทวน',
                   `ส่ง ${requestId} กลับไปยังคิวตรวจสอบของเจ้าหน้าที่งบประมาณแล้ว`
                 )
               }
@@ -463,6 +463,7 @@ export default function App() {
 
           {currentTab === 'disbursement' && (
             <DisbursementScreen
+              currentRole={currentRole}
               searchQuery={searchQuery}
               commitments={commitments}
               pendingApproved={pendingCommitmentsCount === 0}
@@ -504,6 +505,7 @@ export default function App() {
       {/* Modal for Project Detail Preview */}
       <ProjectDetailModal
         isOpen={isDetailModalOpen}
+        currentRole={currentRole}
         project={selectedProject}
         onClose={() => setIsDetailModalOpen(false)}
         onApproveSuccess={() => {

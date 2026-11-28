@@ -442,59 +442,40 @@ export const AllocationScreen = ({
                     return (
                       <div
                         key={u.code}
-                        className={`break-inside-avoid mb-4 inline-block w-full p-5 rounded-2xl border shadow-xs space-y-3 transition-all duration-300 ${
+                        onClick={() => setModalDeptCode(u.code)}
+                        className={`group break-inside-avoid mb-4 inline-block w-full p-5 rounded-2xl border shadow-xs space-y-3 transition-all duration-200 cursor-pointer hover:shadow-md hover:-translate-y-0.5 ${
                           status === 'approved'
-                            ? 'bg-[#f2fbf5] border-[#366847]/40 ring-1 ring-[#366847]/15'
+                            ? 'bg-[#f2fbf5] border-[#366847]/40 ring-1 ring-[#366847]/15 hover:border-[#366847]'
                             : status === 'rejected'
-                            ? 'bg-[#fff8f8] border-[#fbd0d4]'
-                            : 'bg-white border-[#ddc1b2]/30 hover:border-[#e87722]/40'
+                            ? 'bg-[#fff8f8] border-[#fbd0d4] hover:border-[#ba1a1a]/60'
+                            : 'bg-white border-[#ddc1b2]/40 hover:border-[#e87722] hover:bg-[#fffaf5]'
                         }`}
                       >
                         <div className="flex justify-between items-start">
                           <div className="min-w-0 pr-2">
-                            <h4 className="font-extrabold text-sm text-[#181c20]">{u.name}</h4>
+                            <h4 className="font-extrabold text-sm text-[#181c20] group-hover:text-[#994700] transition-colors">{u.name}</h4>
                             <div className="text-xs text-[#79564b] mt-0.5 leading-snug">
                               <span>{u.en}</span> <span className="mx-0.5">•</span> <span>{u.prjCount} โครงการ</span>
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              onClick={() => setModalDeptCode(u.code)}
-                              className="flex items-center px-3 py-1 rounded-full bg-[#fff5ef] text-[#e87722] hover:bg-[#ffdbc8] border border-[#e87722]/30 transition-colors cursor-pointer"
-                            >
-                              <span className="text-[11px] font-bold">เพิ่มเติม</span>
-                            </button>
-                            {!deptStatuses[u.code] ? (
-                              <>
-                                <button onClick={() => handleDeptAction(u.code, 'approve')} className="flex items-center gap-1 px-3 py-1 rounded-full bg-[#e5f8ec] text-[#1d5031] hover:bg-[#b8f0c5] transition-colors border border-[#b8f0c5] cursor-pointer">
-                                  <span className="material-symbols-outlined text-[14px]">check</span>
-                                  <span className="text-[11px] font-bold">อนุมัติ</span>
-                                </button>
-                                <button onClick={() => handleRejectClick(u)} className="flex items-center gap-1 px-3 py-1 rounded-full bg-[#fff0f1] text-[#8c000b] hover:bg-[#fbd0d4] transition-colors border border-[#fbd0d4] cursor-pointer">
-                                  <span className="material-symbols-outlined text-[14px]">close</span>
-                                  <span className="text-[11px] font-bold">ตีกลับ</span>
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                {deptStatuses[u.code] === 'approved' && (
-                                  <span className="px-2.5 py-1 rounded-full bg-[#b8f0c5] text-[#1d5031] font-bold text-[11px] flex items-center gap-1">
-                                    <span className="material-symbols-outlined text-[12px]">verified</span>
-                                    อนุมัติแล้ว
-                                  </span>
-                                )}
-                                {deptStatuses[u.code] === 'rejected' && (
-                                  <div className="flex flex-col items-end gap-1">
-                                    <span className="px-2.5 py-1 rounded-full bg-[#fbd0d4] text-[#8c000b] font-bold text-[11px] flex items-center gap-1">
-                                      <span className="material-symbols-outlined text-[12px]">edit_note</span>
-                                      ส่งกลับแก้ไข
-                                    </span>
-                                  </div>
-                                )}
-                                <button onClick={() => handleDeptAction(u.code, 'pending')} className="p-1 rounded text-[#79564b] hover:bg-[#ebeef3] transition-colors" title="ยกเลิก">
-                                  <span className="material-symbols-outlined text-[16px]">undo</span>
-                                </button>
-                              </>
+                            {deptStatuses[u.code] === 'approved' && (
+                              <span className="px-2.5 py-1 rounded-full bg-[#b8f0c5] text-[#1d5031] font-bold text-[11px] flex items-center gap-1">
+                                <span className="material-symbols-outlined text-[12px]">verified</span>
+                                อนุมัติแล้ว
+                              </span>
+                            )}
+                            {deptStatuses[u.code] === 'rejected' && (
+                              <span className="px-2.5 py-1 rounded-full bg-[#fbd0d4] text-[#8c000b] font-bold text-[11px] flex items-center gap-1">
+                                <span className="material-symbols-outlined text-[12px]">edit_note</span>
+                                ส่งกลับแก้ไข
+                              </span>
+                            )}
+                            {!deptStatuses[u.code] && (
+                              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold text-[#79564b] group-hover:bg-[#ffdbc8] group-hover:text-[#994700] transition-all">
+                                <span className="opacity-0 group-hover:opacity-100 transition-opacity">ดูรายละเอียด</span>
+                                <span className="material-symbols-outlined text-[18px] group-hover:translate-x-0.5 transition-transform">chevron_right</span>
+                              </span>
                             )}
                           </div>
                         </div>
@@ -717,7 +698,56 @@ export const AllocationScreen = ({
                 ))}
               </div>
 
-              <div className="px-6 py-3.5 bg-[#f9fafc] border-t border-[#e5e8ee] flex justify-end">
+              <div className="px-6 py-3.5 bg-[#f9fafc] border-t border-[#e5e8ee] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  {!deptStatuses[modalDept.code] ? (
+                    <>
+                      <button
+                        onClick={() => {
+                          handleDeptAction(modalDept.code, 'approve');
+                          setModalDeptCode(null);
+                        }}
+                        className="flex items-center gap-1 px-3.5 py-2 rounded-xl bg-[#e5f8ec] text-[#1d5031] hover:bg-[#b8f0c5] transition-colors border border-[#b8f0c5] cursor-pointer text-xs font-bold"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">check</span>
+                        <span>อนุมัติ</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setModalDeptCode(null);
+                          handleRejectClick(modalDept);
+                        }}
+                        className="flex items-center gap-1 px-3.5 py-2 rounded-xl bg-[#fff0f1] text-[#8c000b] hover:bg-[#fbd0d4] transition-colors border border-[#fbd0d4] cursor-pointer text-xs font-bold"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">close</span>
+                        <span>ตีกลับ</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {deptStatuses[modalDept.code] === 'approved' && (
+                        <span className="px-3 py-1.5 rounded-full bg-[#b8f0c5] text-[#1d5031] font-bold text-xs flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px]">verified</span>
+                          อนุมัติแล้ว
+                        </span>
+                      )}
+                      {deptStatuses[modalDept.code] === 'rejected' && (
+                        <span className="px-3 py-1.5 rounded-full bg-[#fbd0d4] text-[#8c000b] font-bold text-xs flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px]">edit_note</span>
+                          ส่งกลับแก้ไข
+                        </span>
+                      )}
+                      <button
+                        onClick={() => handleDeptAction(modalDept.code, 'pending')}
+                        className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#79564b] hover:bg-[#ebeef3] transition-colors cursor-pointer flex items-center gap-1"
+                        title="ยกเลิก"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">undo</span>
+                        <span>ยกเลิกสถานะ</span>
+                      </button>
+                    </>
+                  )}
+                </div>
                 <button
                   onClick={() => setModalDeptCode(null)}
                   className="px-4 py-2 text-xs font-bold text-[#564337] hover:bg-[#ebeef3] rounded-xl transition-colors cursor-pointer"

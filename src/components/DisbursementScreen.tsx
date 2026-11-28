@@ -1,7 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import { CommitmentItem, INITIAL_COMMITMENTS, ALL_SYNCED_PROJECTS } from '../data/mockData';
+import { UserRole } from '../data/roleData';
 
 interface DisbursementScreenProps {
+  currentRole?: UserRole;
   searchQuery?: string;
   commitments?: CommitmentItem[];
   pendingApproved?: boolean;
@@ -28,6 +30,7 @@ const getVisiblePages = (current: number, total: number): (number | string)[] =>
 };
 
 export const DisbursementScreen = ({
+  currentRole = 'budget_officer',
   searchQuery = '',
   commitments: propCommitments,
   pendingApproved = false,
@@ -44,6 +47,12 @@ export const DisbursementScreen = ({
 
   const [localCommitments, setLocalCommitments] = useState<CommitmentItem[]>(INITIAL_COMMITMENTS);
   const commitments = propCommitments ?? localCommitments;
+
+  useEffect(() => {
+    if (currentRole === 'executive' && activeTab === 'tab-departments') {
+      setActiveTab('tab-overview');
+    }
+  }, [currentRole, activeTab]);
 
   useEffect(() => {
     if (pendingApproved && !propCommitments) {
@@ -202,7 +211,7 @@ export const DisbursementScreen = ({
               </p>
             </div>
             <div className="flex items-center gap-2">
-              {activeTab === 'tab-departments' && (
+              {currentRole !== 'executive' && activeTab === 'tab-departments' && (
                 <button
                   onClick={handleSendAlertClick}
                   disabled={alertSent}
@@ -221,21 +230,40 @@ export const DisbursementScreen = ({
               )}
 
               {activeTab === 'tab-commitments' && (
-                <button
-                  onClick={handleBulkApprove}
-                  disabled={pendingCount === 0}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm ${pendingCount === 0
-                    ? 'bg-[#ebeef3] text-[#79564b] cursor-not-allowed'
-                    : 'bg-[#366847] text-white hover:bg-[#2b5338] cursor-pointer'
+                currentRole === 'executive' ? (
+                  <span
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border ${
+                      pendingCount === 0
+                        ? 'bg-[#eef6f0] text-[#1d5031] border-[#366847]/30'
+                        : 'bg-[#fff3e6] text-[#994700] border-[#e87722]/30'
                     }`}
-                >
-                  <span className="material-symbols-outlined text-[18px]">
-                    {pendingCount === 0 ? 'verified' : 'fact_check'}
+                  >
+                    <span className="material-symbols-outlined text-[18px]">
+                      {pendingCount === 0 ? 'verified' : 'hourglass_top'}
+                    </span>
+                    <span>
+                      {pendingCount === 0
+                        ? 'เบิกจ่ายครบทุกรายการแล้ว'
+                        : `รอเจ้าหน้าที่การเงินอนุมัติ (${pendingCount} รายการ)`}
+                    </span>
                   </span>
-                  <span className="hidden sm:inline">
-                    {pendingCount === 0 ? 'ไม่มีรายการค้าง' : `อนุมัติเบิกจ่ายทั้งหมด (${pendingCount})`}
-                  </span>
-                </button>
+                ) : (
+                  <button
+                    onClick={handleBulkApprove}
+                    disabled={pendingCount === 0}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm ${pendingCount === 0
+                      ? 'bg-[#ebeef3] text-[#79564b] cursor-not-allowed'
+                      : 'bg-[#366847] text-white hover:bg-[#2b5338] cursor-pointer'
+                      }`}
+                  >
+                    <span className="material-symbols-outlined text-[18px]">
+                      {pendingCount === 0 ? 'verified' : 'fact_check'}
+                    </span>
+                    <span className="hidden sm:inline">
+                      {pendingCount === 0 ? 'ไม่มีรายการค้าง' : `อนุมัติเบิกจ่ายทั้งหมด (${pendingCount})`}
+                    </span>
+                  </button>
+                )
               )}
             </div>
           </div>
@@ -243,9 +271,11 @@ export const DisbursementScreen = ({
           {/* Navigation Tabs */}
           <div className="px-4 sm:px-6 bg-[#f1f4f9] border-b border-[#e5e8ee] flex flex-wrap items-center gap-1.5 sm:gap-2 py-2">
             {[
-              { id: 'tab-overview', label: 'ติดตามเบิกจ่าย 186 โครงการ (37 ส่วนงาน)', icon: 'query_stats' },
-              { id: 'tab-departments', label: 'รายการโครงการรอติดตามเบิกจ่าย', icon: 'account_tree' },
-              { id: 'tab-commitments', label: 'รายการ PO และใบสำคัญผูกพันงบ', icon: 'receipt_long', badge: pendingCount > 0 ? pendingCount.toString() : undefined },
+              { id: 'tab-overview', label: 'ภาพรวมเบิกจ่าย (186 โครงการ)', icon: 'query_stats' },
+              ...(currentRole !== 'executive'
+                ? [{ id: 'tab-departments', label: 'โครงการรอเบิกจ่าย', icon: 'account_tree' }]
+                : []),
+              { id: 'tab-commitments', label: 'รายการ PO & ผูกพันงบ', icon: 'receipt_long', badge: pendingCount > 0 ? pendingCount.toString() : undefined },
             ].map((t) => (
               <button
                 key={t.id}
@@ -572,7 +602,7 @@ export const DisbursementScreen = ({
             </div>
           )}
 
-          {activeTab === 'tab-departments' && (
+          {currentRole !== 'executive' && activeTab === 'tab-departments' && (
             <div className="bg-white rounded-2xl border border-[#ddc1b2]/30 shadow-xs overflow-hidden">
               {/* Delayed Projects List */}
               <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -681,10 +711,23 @@ export const DisbursementScreen = ({
                     </div>
 
                     <div className="sm:w-[300px] shrink-0 flex items-center sm:justify-end gap-2">
-                      <span className="px-3 py-1 rounded-full bg-white font-bold text-[#564337] border border-[#ddc1b2]/40 shadow-xs text-[10px] sm:text-xs text-center w-full sm:w-auto whitespace-nowrap">
+                      <span
+                        className={`px-3 py-1 rounded-full font-bold border shadow-xs text-[10px] sm:text-xs text-center w-full sm:w-auto whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${
+                          item.status.includes('อนุมัติ')
+                            ? 'bg-[#eef6f0] text-[#1d5031] border-[#366847]/30'
+                            : currentRole === 'executive'
+                              ? 'bg-[#fff3e6] text-[#994700] border-[#e87722]/30'
+                              : 'bg-white text-[#564337] border-[#ddc1b2]/40'
+                        }`}
+                      >
+                        {currentRole === 'executive' && (
+                          <span className="material-symbols-outlined text-[14px]">
+                            {item.status.includes('อนุมัติ') ? 'check_circle' : 'schedule'}
+                          </span>
+                        )}
                         {item.status}
                       </span>
-                      {!item.status.includes('อนุมัติ') && (
+                      {currentRole !== 'executive' && !item.status.includes('อนุมัติ') && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();

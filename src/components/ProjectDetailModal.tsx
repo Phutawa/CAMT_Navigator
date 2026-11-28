@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { LAB_IMG, ProjectItem } from '../data/mockData';
 import { OfficialProjectReportDocument } from './OfficialProjectReportDocument';
+import { UserRole } from '../data/roleData';
 
 interface ProjectDetailModalProps {
   isOpen: boolean;
+  currentRole?: UserRole;
   project?: ProjectItem | null;
   onClose: () => void;
   onApproveSuccess?: () => void;
@@ -13,6 +15,7 @@ interface ProjectDetailModalProps {
 
 export const ProjectDetailModal = ({
   isOpen,
+  currentRole = 'budget_officer',
   project,
   onClose,
   onApproveSuccess,
@@ -361,23 +364,34 @@ export const ProjectDetailModal = ({
             ข้อมูลเชื่อมโยงตรงจากระบบ CMU ERP เรียบร้อย
           </span>
           <div className="flex gap-2">
-            <button
-              onClick={() => {
-                if (onOpenReduceModal) onOpenReduceModal(currentProject);
-              }}
-              className="px-4 py-2 rounded-xl bg-white border border-[#e87722] hover:bg-[#fff5ef] text-xs font-bold text-[#e87722] transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <span className="material-symbols-outlined text-[16px]">trending_down</span>
-              ปรับลดงบ
-            </button>
-            <button
-              onClick={handleApprove}
-              className={`px-5 py-2 rounded-xl text-xs font-bold text-white transition-all flex items-center gap-1.5 shadow-sm cursor-pointer ${approved ? 'bg-[#366847]' : 'bg-[#e87722] hover:bg-[#994700]'
-                }`}
-            >
-              <span className="material-symbols-outlined text-[16px]">check_circle</span>
-              {approved ? 'อนุมัติรับรองแล้ว ✓' : 'อนุมัติรับรองรายงาน'}
-            </button>
+            {currentRole === 'budget_officer' ? (
+              <>
+                <button
+                  onClick={() => {
+                    if (onOpenReduceModal) onOpenReduceModal(currentProject);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-white border border-[#e87722] hover:bg-[#fff5ef] text-xs font-bold text-[#e87722] transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  <span className="material-symbols-outlined text-[16px]">trending_down</span>
+                  ปรับลดงบ
+                </button>
+                <button
+                  onClick={handleApprove}
+                  className={`px-5 py-2 rounded-xl text-xs font-bold text-white transition-all flex items-center gap-1.5 shadow-sm cursor-pointer ${approved ? 'bg-[#366847]' : 'bg-[#e87722] hover:bg-[#994700]'
+                    }`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                  {approved ? 'อนุมัติรับรองแล้ว ✓' : 'อนุมัติรับรองรายงาน'}
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={onClose}
+                className="px-4 py-2 rounded-xl bg-[#ebeef3] hover:bg-[#e0e3e8] text-xs font-bold text-[#564337] transition-colors cursor-pointer"
+              >
+                ปิดหน้าต่าง
+              </button>
+            )}
           </div>
         </div>
       </div>

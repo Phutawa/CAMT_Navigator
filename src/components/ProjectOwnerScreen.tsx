@@ -78,6 +78,7 @@ export function ProjectOwnerScreen({
   const [reason, setReason] = useState('');
 
   // Direct Message to Team Nammon / Units
+  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [supportTarget, setSupportTarget] = useState<string>(BUDGET_TEAM_CONTACTS[0].name);
   const [supportMessage, setSupportMessage] = useState('');
   const [messageLog, setMessageLog] = useState<
@@ -85,7 +86,7 @@ export function ProjectOwnerScreen({
   >([
     {
       id: 'msg-1',
-      recipient: 'พี่น้ำมน (คุณนันทิกา · หัวหน้าทีมงบประมาณ)',
+      recipient: 'เจ้าหน้าที่งบ (หัวหน้าทีมงบประมาณ)',
       message: 'สอบถามรหัส 3D สำหรับโอนหมวดค่าวัสดุเป็นครุภัณฑ์ห้อง CAMT 412 ค่ะ',
       time: '27 พ.ย. 2569 · 09:50 น.',
     },
@@ -186,7 +187,7 @@ export function ProjectOwnerScreen({
       needsActionFrom: 'budget_officer',
       daysPending: 0,
       updatedAt: 'เพิ่งส่งคำขอเมื่อสักครู่',
-      sourceSystem: 'ระบบคำขอ CAMT Navigator · ส่งถึงทีมพี่น้ำมน',
+      sourceSystem: 'ระบบคำขอ CAMT Navigator · ส่งถึงเจ้าหน้าที่งบ',
       fund3D: chosenProject?.fund3D || '0201001',
       officerNote: 'ส่งคำขอเข้าคิวตรวจสอบของเจ้าหน้าที่งบประมาณแล้ว',
     };
@@ -276,13 +277,13 @@ export function ProjectOwnerScreen({
           {[
             {
               id: 'projects' as const,
-              label: '1. งบโครงการของฉัน & เปรียบเทียบการใช้จ่าย',
+              label: '1. งบโครงการของฉัน',
               icon: 'folder_open',
               badge: `${filteredProjects.length} โครงการ`,
             },
             {
               id: 'tracking' as const,
-              label: '2. ติดตามคำขอ 5 ขั้นตอน & สถานะ PO',
+              label: '2. ติดตามคำขอ & PO',
               icon: 'timeline',
               badge:
                 actionNeededRequests.length > 0
@@ -292,7 +293,7 @@ export function ProjectOwnerScreen({
             },
             {
               id: 'contacts' as const,
-              label: '3. ติดต่อเจ้าหน้าที่ & งานพัสดุ/บัญชี',
+              label: '3. ติดต่อเจ้าหน้าที่',
               icon: 'support_agent',
               badge: 'ตอบกลับใน 1 วัน',
             },
@@ -336,7 +337,7 @@ export function ProjectOwnerScreen({
             </span>
             <div>
               <p className="text-sm font-extrabold text-amber-950">
-                ทีมพี่น้ำมนขอเอกสารเพิ่มเติม {actionNeededRequests.length} รายการ (
+                เจ้าหน้าที่งบขอเอกสารเพิ่มเติม {actionNeededRequests.length} รายการ (
                 {actionNeededRequests.map((r) => r.id).join(', ')})
               </p>
               <p className="text-xs text-amber-900 mt-0.5">
@@ -665,7 +666,7 @@ export function ProjectOwnerScreen({
                   ติดตามสถานะคำขอของฉัน ({filteredRequests.length} รายการ)
                 </h2>
                 <p className="text-xs text-[#564337] mt-0.5">
-                  แสดงครบทั้ง 5 ขั้นตอน: ส่งคำขอ → ทีมพี่น้ำมนตรวจงบ → พัสดุ/บัญชี → ผู้บริหารอนุมัติ → ลง CMU ERP
+                  แสดงครบทั้ง 5 ขั้นตอน: ส่งคำขอ → เจ้าหน้าที่งบตรวจงบ → พัสดุ/บัญชี → ผู้บริหารอนุมัติ → ลง CMU ERP
                 </p>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -770,7 +771,7 @@ export function ProjectOwnerScreen({
                           info
                         </span>
                         <span>
-                          <strong>บันทึกจากทีมพี่น้ำมน:</strong> {req.officerNote || 'กำลังดำเนินการตามขั้นตอน'}
+                          <strong>บันทึกจากเจ้าหน้าที่งบ:</strong> {req.officerNote || 'กำลังดำเนินการตามขั้นตอน'}
                         </span>
                       </div>
 
@@ -791,7 +792,7 @@ export function ProjectOwnerScreen({
                             }}
                             className="px-3 py-1.5 rounded-lg bg-[#e87722] text-white text-xs font-bold hover:bg-[#994700] cursor-pointer"
                           >
-                            แนบข้อมูลส่งกลับพี่น้ำมน →
+                            แนบข้อมูลส่งกลับเจ้าหน้าที่งบ →
                           </button>
                         )}
                       </div>
@@ -851,7 +852,7 @@ export function ProjectOwnerScreen({
                           type="text"
                           value={replyText}
                           onChange={(e) => setReplyText(e.target.value)}
-                          placeholder="พิมพ์รายละเอียดเอกสารที่แนบเพิ่มหรือชี้แจงทีมพี่น้ำมน..."
+                          placeholder="พิมพ์รายละเอียดเอกสารที่แนบเพิ่มหรือชี้แจงเจ้าหน้าที่งบ..."
                           className="flex-1 px-3 py-2 rounded-lg bg-white border border-amber-300 text-xs focus:outline-none"
                         />
                         <button
@@ -934,10 +935,9 @@ export function ProjectOwnerScreen({
 
       {/* ==================== TAB 3: CONTACT TEAM NAMMON & DEPARTMENTS ==================== */}
       {activeSubTab === 'contacts' && (
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-          {/* Contact Cards */}
-          <section className="xl:col-span-2 bg-white rounded-2xl p-5 sm:p-6 border border-[#ddc1b2]/40 shadow-xs space-y-4">
-            <div className="pb-3 border-b border-[#ebeef3]">
+        <section className="bg-white rounded-2xl p-5 sm:p-6 border border-[#ddc1b2]/40 shadow-xs space-y-4">
+          <div className="pb-3 border-b border-[#ebeef3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
               <h2 className="text-base sm:text-lg font-extrabold text-[#181c20] flex items-center gap-2">
                 <span className="material-symbols-outlined text-[#e87722]">support_agent</span>
                 ติดต่อเจ้าหน้าที่ & หน่วยงานสนับสนุนของคณะ
@@ -946,121 +946,151 @@ export function ProjectOwnerScreen({
                 เลือกติดต่อตรงตามเรื่องที่ต้องการประสานงาน เพื่อให้คำขอและเอกสารเดินต่อได้เร็วที่สุด
               </p>
             </div>
+            <button
+              onClick={() => setIsContactModalOpen(true)}
+              className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-[#eef6f0] hover:bg-[#dceee1] text-[#1d5031] border border-[#366847]/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+            >
+              <span className="material-symbols-outlined text-[16px]">forum</span>
+              ประวัติการติดต่อล่าสุด ({messageLog.length})
+            </button>
+          </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {BUDGET_TEAM_CONTACTS.map((member) => (
-                <div
-                  key={member.id}
-                  className={`rounded-2xl p-4 border flex flex-col justify-between space-y-3 ${
-                    member.isLead
-                      ? 'md:col-span-2 bg-[#FFF7F0] border-2 border-[#e87722]/70'
-                      : 'bg-[#f7f9ff] border-[#ddc1b2]/40'
-                  }`}
-                >
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-xs font-extrabold text-[#994700] bg-white px-2.5 py-0.5 rounded-full border border-[#e87722]/30">
-                        {member.role}
-                      </span>
-                      <span className="text-[10px] font-bold text-[#1d5031] bg-[#eef6f0] px-2 py-0.5 rounded-full">
-                        {member.sla}
-                      </span>
-                    </div>
-                    <h3 className="text-sm sm:text-base font-extrabold text-[#181c20]">{member.name}</h3>
-                    <p className="text-xs text-[#564337] leading-relaxed">{member.scope}</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {BUDGET_TEAM_CONTACTS.map((member) => (
+              <div
+                key={member.id}
+                className={`rounded-2xl p-4 border flex flex-col justify-between space-y-3 ${
+                  member.isLead
+                    ? 'md:col-span-2 bg-[#FFF7F0] border-2 border-[#e87722]/70'
+                    : 'bg-[#f7f9ff] border-[#ddc1b2]/40'
+                }`}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-xs font-extrabold text-[#994700] bg-white px-2.5 py-0.5 rounded-full border border-[#e87722]/30">
+                      {member.role}
+                    </span>
+                    <span className="text-[10px] font-bold text-[#1d5031] bg-[#eef6f0] px-2 py-0.5 rounded-full">
+                      {member.sla}
+                    </span>
                   </div>
+                  <h3 className="text-sm sm:text-base font-extrabold text-[#181c20]">{member.name}</h3>
+                  <p className="text-xs text-[#564337] leading-relaxed">{member.scope}</p>
+                </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ddc1b2]/30 text-xs">
-                    <div className="space-y-1 text-[#181c20]">
-                      <p className="font-bold">โทร. {member.phone}</p>
-                      <p className="text-[11px] text-[#564337]">{member.channel}</p>
-                    </div>
-                    <div className="flex gap-2">
-                      <a
-                        href={`mailto:${member.email}`}
-                        className="px-3 py-1.5 rounded-xl bg-white border border-[#ddc1b2]/60 text-xs font-bold text-[#181c20] hover:bg-[#ebeef3]"
-                      >
-                        ส่งอีเมล
-                      </a>
-                      <button
-                        onClick={() => setSupportTarget(member.name)}
-                        className="px-3 py-1.5 rounded-xl bg-[#e87722] hover:bg-[#994700] text-white text-xs font-bold cursor-pointer"
-                      >
-                        ส่งข้อความด่วน
-                      </button>
-                    </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ddc1b2]/30 text-xs">
+                  <div className="space-y-1 text-[#181c20]">
+                    <p className="font-bold">โทร. {member.phone}</p>
+                    <p className="text-[11px] text-[#564337]">{member.channel}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <a
+                      href={`mailto:${member.email}`}
+                      className="px-3 py-1.5 rounded-xl bg-white border border-[#ddc1b2]/60 text-xs font-bold text-[#181c20] hover:bg-[#ebeef3]"
+                    >
+                      ส่งอีเมล
+                    </a>
+                    <button
+                      onClick={() => {
+                        setSupportTarget(member.name);
+                        setIsContactModalOpen(true);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-[#e87722] hover:bg-[#994700] text-white text-xs font-bold cursor-pointer"
+                    >
+                      ส่งข้อความด่วน
+                    </button>
                   </div>
                 </div>
-              ))}
-            </div>
-          </section>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-          {/* Direct Message Composer & History */}
-          <section className="bg-white rounded-2xl p-5 sm:p-6 border border-[#ddc1b2]/40 shadow-xs space-y-4">
-            <div className="pb-3 border-b border-[#ebeef3]">
-              <h2 className="text-base font-extrabold text-[#181c20] flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#366847]">forum</span>
-                ส่งข้อความสอบถามด่วน
-              </h2>
-              <p className="text-xs text-[#564337] mt-0.5">
-                ข้อความจะส่งเข้ากล่องประสานงานของทีมพี่น้ำมน / หน่วยงานที่เลือก
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              <label className="block text-xs font-bold text-[#564337]">
-                ผู้รับข้อความ
-                <select
-                  value={supportTarget}
-                  onChange={(e) => setSupportTarget(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-[#ddc1b2]/60 bg-white px-3 py-2 text-xs font-semibold text-[#181c20]"
-                >
-                  {BUDGET_TEAM_CONTACTS.map((m) => (
-                    <option key={m.id} value={m.name}>
-                      {m.name}
-                    </option>
-                  ))}
-                  <option value="หน่วยนโยบายและแผนฯ (PLN-01)">หน่วยนโยบายและแผนฯ (PLN-01)</option>
-                </select>
-              </label>
-
-              <label className="block text-xs font-bold text-[#564337]">
-                ข้อความ / รหัสคำขอที่ต้องการสอบถาม
-                <textarea
-                  rows={3}
-                  value={supportMessage}
-                  onChange={(e) => setSupportMessage(e.target.value)}
-                  placeholder="เช่น สอบถามสถานะ REQ-2569-014 หรือขอคำแนะนำการแนบใบเสนอราคา..."
-                  className="mt-1.5 w-full resize-none rounded-xl border border-[#ddc1b2]/60 p-3 text-xs text-[#181c20] focus:outline-none focus:border-[#e87722]"
-                />
-              </label>
-
+      {/* Direct Message Composer & History Popup Modal */}
+      {isContactModalOpen && (
+        <div
+          onClick={() => setIsContactModalOpen(false)}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#181c20]/60 backdrop-blur-xs p-4 animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-[#ddc1b2]/40 overflow-hidden"
+          >
+            <div className="flex items-center justify-between border-b border-[#ebeef3] px-6 py-4 bg-[#FFF7F0]">
+              <div>
+                <h2 className="text-base font-extrabold text-[#181c20] flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[#366847]">forum</span>
+                  ส่งข้อความสอบถามด่วน
+                </h2>
+                <p className="text-xs text-[#564337] mt-0.5">
+                  ข้อความจะส่งเข้ากล่องประสานงานของเจ้าหน้าที่งบ / หน่วยงานที่เลือก
+                </p>
+              </div>
               <button
-                disabled={!supportMessage.trim()}
-                onClick={handleSendDirectMessage}
-                className="w-full py-2.5 rounded-xl bg-[#e87722] hover:bg-[#994700] text-white text-xs font-extrabold cursor-pointer disabled:opacity-40 flex items-center justify-center gap-1.5"
+                onClick={() => setIsContactModalOpen(false)}
+                className="rounded-lg p-1.5 text-[#564337] hover:bg-white cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[16px]">send</span>
-                ส่งข้อความประสานงาน
+                <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
             </div>
 
-            <div className="pt-3 border-t border-[#ebeef3] space-y-2.5">
-              <p className="text-xs font-bold text-[#79564b]">ประวัติการติดต่อล่าสุด</p>
-              {messageLog.map((m) => (
-                <div
-                  key={m.id}
-                  className="p-3 rounded-xl bg-[#f7f9ff] border border-[#ddc1b2]/30 space-y-1"
+            <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+              <div className="space-y-3">
+                <label className="block text-xs font-bold text-[#564337]">
+                  ผู้รับข้อความ
+                  <select
+                    value={supportTarget}
+                    onChange={(e) => setSupportTarget(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-[#ddc1b2]/60 bg-white px-3 py-2 text-xs font-semibold text-[#181c20]"
+                  >
+                    {BUDGET_TEAM_CONTACTS.map((m) => (
+                      <option key={m.id} value={m.name}>
+                        {m.name}
+                      </option>
+                    ))}
+                    <option value="หน่วยนโยบายและแผนฯ (PLN-01)">หน่วยนโยบายและแผนฯ (PLN-01)</option>
+                  </select>
+                </label>
+
+                <label className="block text-xs font-bold text-[#564337]">
+                  ข้อความ / รหัสคำขอที่ต้องการสอบถาม
+                  <textarea
+                    rows={3}
+                    value={supportMessage}
+                    onChange={(e) => setSupportMessage(e.target.value)}
+                    placeholder="เช่น สอบถามสถานะ REQ-2569-014 หรือขอคำแนะนำการแนบใบเสนอราคา..."
+                    className="mt-1.5 w-full resize-none rounded-xl border border-[#ddc1b2]/60 p-3 text-xs text-[#181c20] focus:outline-none focus:border-[#e87722]"
+                  />
+                </label>
+
+                <button
+                  disabled={!supportMessage.trim()}
+                  onClick={handleSendDirectMessage}
+                  className="w-full py-2.5 rounded-xl bg-[#e87722] hover:bg-[#994700] text-white text-xs font-extrabold cursor-pointer disabled:opacity-40 flex items-center justify-center gap-1.5"
                 >
-                  <div className="flex items-center justify-between text-[10px] text-[#79564b]">
-                    <strong className="text-[#994700] truncate">{m.recipient}</strong>
-                    <span className="shrink-0">{m.time}</span>
+                  <span className="material-symbols-outlined text-[16px]">send</span>
+                  ส่งข้อความประสานงาน
+                </button>
+              </div>
+
+              <div className="pt-3 border-t border-[#ebeef3] space-y-2.5">
+                <p className="text-xs font-bold text-[#79564b]">ประวัติการติดต่อล่าสุด</p>
+                {messageLog.map((m) => (
+                  <div
+                    key={m.id}
+                    className="p-3 rounded-xl bg-[#f7f9ff] border border-[#ddc1b2]/30 space-y-1"
+                  >
+                    <div className="flex items-center justify-between text-[10px] text-[#79564b]">
+                      <strong className="text-[#994700] truncate">{m.recipient}</strong>
+                      <span className="shrink-0">{m.time}</span>
+                    </div>
+                    <p className="text-xs text-[#181c20]">{m.message}</p>
                   </div>
-                  <p className="text-xs text-[#181c20]">{m.message}</p>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </section>
+          </div>
         </div>
       )}
 
@@ -1072,7 +1102,7 @@ export function ProjectOwnerScreen({
               <div>
                 <h2 className="font-extrabold text-[#181c20]">ส่งคำขอใหม่ถึงเจ้าหน้าที่งบประมาณ</h2>
                 <p className="mt-0.5 text-xs text-[#564337]">
-                  คำขอจะเข้าคิวตรวจสอบของทีมพี่น้ำมนทันทีและแสดงความคืบหน้าทุกขั้น
+                  คำขอจะเข้าคิวตรวจสอบของเจ้าหน้าที่งบทันทีและแสดงความคืบหน้าทุกขั้น
                 </p>
               </div>
               <button
@@ -1147,7 +1177,7 @@ export function ProjectOwnerScreen({
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#e87722] hover:bg-[#994700] px-4 py-2 text-xs font-bold text-white disabled:opacity-40 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">send</span>
-                ส่งให้ทีมพี่น้ำมนตรวจสอบ
+                ส่งให้เจ้าหน้าที่งบตรวจสอบ
               </button>
             </div>
           </div>

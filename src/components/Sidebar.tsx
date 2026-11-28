@@ -57,21 +57,19 @@ export const Sidebar = ({
 
   const navItemsByRole: Record<UserRole, { id: NavTab; label: string; icon: string; badge?: number }[]> = {
     budget_officer: [
-      { id: 'budget_officer', label: 'ศูนย์ปฏิบัติการเจ้าหน้าที่งบ', icon: 'calculate', badge: officerQueueCount },
-      { id: 'disbursement', label: 'บัญชีคุม PO & เบิกจ่าย', icon: 'receipt_long', badge: pendingCount },
-      { id: 'allocation', label: 'ตรวจสอบกรอบจัดสรร', icon: 'account_balance_wallet' },
-      { id: 'reports', label: 'รายงานเปรียบเทียบงบฯ', icon: 'monitoring' },
+      { id: 'budget_officer', label: 'หน้าหลักเจ้าหน้าที่งบ', icon: 'calculate', badge: officerQueueCount },
+      { id: 'disbursement', label: 'PO & เบิกจ่าย', icon: 'receipt_long', badge: pendingCount },
+      { id: 'allocation', label: 'จัดสรรงบประมาณ', icon: 'account_balance_wallet' },
+      { id: 'reports', label: 'รายงานงบประมาณ', icon: 'monitoring' },
     ],
     executive: [
-      { id: 'overview', label: 'แดชบอร์ดภาพรวม', icon: 'dashboard' },
-      { id: 'allocation', label: 'จัดสรรงบประมาณ', icon: 'account_balance_wallet' },
-      { id: 'disbursement', label: 'ติดตามการเบิกจ่าย', icon: 'receipt_long', badge: pendingCount },
+      { id: 'overview', label: 'ภาพรวมงบประมาณ', icon: 'dashboard' },
       { id: 'reports', label: 'รายงานและสถิติ', icon: 'monitoring' },
       { id: 'settings', label: 'ตั้งค่าระบบ', icon: 'settings' },
     ],
     project_owner: [
-      { id: 'project_owner', label: 'โครงการและคำขอของฉัน', icon: 'assignment_ind', badge: ownerActionCount },
-      { id: 'disbursement', label: 'สถานะ PO โครงการ', icon: 'receipt_long' },
+      { id: 'project_owner', label: 'โครงการของฉัน', icon: 'assignment_ind', badge: ownerActionCount },
+      { id: 'disbursement', label: 'สถานะ PO', icon: 'receipt_long' },
     ],
   };
 
@@ -264,7 +262,7 @@ export const Sidebar = ({
                             </span>
                             {roleKey === 'budget_officer' && (
                               <span className="px-1.5 py-0.5 rounded bg-[#e87722] text-white text-[9px] font-bold">
-                                ทีมพี่น้ำมน
+                                เจ้าหน้าที่งบ
                               </span>
                             )}
                           </div>

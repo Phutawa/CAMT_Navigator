@@ -55,7 +55,6 @@ export const OverviewScreen = ({
 }: OverviewScreenProps) => {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'overdue' | 'on_track' | 'closed'>('all');
-  const [showAllRequests, setShowAllRequests] = useState(false);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [contactRecipient, setContactRecipient] = useState(BUDGET_TEAM_CONTACTS[0].name);
   const [contactMessage, setContactMessage] = useState('');
@@ -101,11 +100,6 @@ export const OverviewScreen = ({
 
   const targetPace = QUARTER_TARGET_PCT[selectedQuarter];
   const paceDiff = activeSpentPct - targetPace;
-
-  const execPendingRequests = requests.filter(
-    (r) => r.needsActionFrom === 'executive' && r.currentStage !== 'erp_cleared'
-  );
-  const visibleRequests = showAllRequests ? requests : execPendingRequests;
 
   const quarterLabels: Record<QuarterType, string> = {
     all: 'ทุกไตรมาส (ทั้งปีงบประมาณ 2569)',
@@ -328,7 +322,7 @@ export const OverviewScreen = ({
         </div>
       </section>
 
-      {/* Row 2: Executive Approval & Workflow Tracking Queue */}
+      {/* Row 2: Workflow Tracking Overview (Read-only for Executive) */}
       {requests.length > 0 && (
         <section className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-[#ddc1b2]/40 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#ebeef3]">
@@ -336,113 +330,69 @@ export const OverviewScreen = ({
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base sm:text-lg font-extrabold text-[#181c20] flex items-center gap-2">
                   <span className="material-symbols-outlined text-[#e87722]">verified</span>
-                  รายการรอผู้บริหารพิจารณาอนุมัติ & ติดตามขั้นตอน
+                  ติดตามสถานะคำขอ & ขั้นตอนการดำเนินงาน
                 </h2>
-                {execPendingRequests.length > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#e87722] text-white text-xs font-extrabold">
-                    รออนุมัติ {execPendingRequests.length} รายการ
-                  </span>
-                )}
+                <span className="px-2.5 py-0.5 rounded-full bg-[#ebeef3] text-[#564337] text-xs font-extrabold">
+                  ทั้งหมด {requests.length} รายการ
+                </span>
               </div>
               <p className="text-xs text-[#564337] mt-0.5">
-                รายการที่ผ่านการตรวจสอบจากทีมพี่น้ำมน (งานงบประมาณ) แล้ว พร้อมลงนามอนุมัติเพื่อส่งเข้า CMU ERP
+                ติดตามความคืบหน้าคำขอโอนงบและเบิกจ่ายจากทุกหน่วยงาน (เจ้าหน้าที่งบประมาณเป็นผู้ตรวจสอบและอนุมัติ)
               </p>
             </div>
-            <button
-              onClick={() => setShowAllRequests((v) => !v)}
-              className="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-[#f1f4f9] hover:bg-[#ebeef3] text-xs font-bold text-[#564337] cursor-pointer"
-            >
-              {showAllRequests
-                ? `แสดงเฉพาะรออนุมัติ (${execPendingRequests.length})`
-                : `ดูสถานะคำขอทั้งหมด (${requests.length})`}
-            </button>
           </div>
 
-          {visibleRequests.length === 0 ? (
-            <div className="py-6 text-center rounded-xl bg-[#f7f9ff] text-xs text-[#564337]">
-              ไม่มีรายการค้างรอผู้บริหารลงนามในขณะนี้ · กดปุ่ม &ldquo;ดูสถานะคำขอทั้งหมด&rdquo; เพื่อติดตามความคืบหน้าทุกหน่วยงานได้
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {visibleRequests.map((req) => {
-                const stageMeta = WORKFLOW_STAGES.find((s) => s.id === req.currentStage);
-                const isWaitingExec =
-                  req.needsActionFrom === 'executive' && req.currentStage !== 'erp_cleared';
+          <div className="space-y-3">
+            {requests.map((req) => {
+              const stageMeta = WORKFLOW_STAGES.find((s) => s.id === req.currentStage);
 
-                return (
-                  <div
-                    key={req.id}
-                    className={`rounded-2xl p-4 border space-y-3 ${
-                      isWaitingExec
-                        ? 'bg-[#FFF7F0]/70 border-[#e87722]/50'
-                        : 'bg-[#f7f9ff]/60 border-[#ddc1b2]/40'
-                    }`}
-                  >
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono text-xs font-extrabold bg-white px-2 py-0.5 rounded border border-[#ddc1b2]/50">
-                            {req.id}
-                          </span>
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#ffdbc8] text-[#743400] text-[11px] font-bold">
-                            {req.projectCode}
-                          </span>
-                          <span className="text-xs font-bold text-[#994700]">{req.statusBadge}</span>
-                        </div>
-                        <p className="text-sm font-extrabold text-[#181c20]">
-                          {req.requestType} — {req.projectTitle}
-                        </p>
-                        <p className="text-xs text-[#564337]">
-                          ผู้ขอ: <strong>{req.requesterName}</strong> ({req.deptName}) ·{' '}
-                          <span className="text-[#366847] font-semibold">ที่มา: {req.sourceSystem}</span>
-                        </p>
+              return (
+                <div
+                  key={req.id}
+                  className="rounded-2xl p-4 border space-y-3 bg-[#f7f9ff]/60 border-[#ddc1b2]/40"
+                >
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-xs font-extrabold bg-white px-2 py-0.5 rounded border border-[#ddc1b2]/50">
+                          {req.id}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#ffdbc8] text-[#743400] text-[11px] font-bold">
+                          {req.projectCode}
+                        </span>
+                        <span className="text-xs font-bold text-[#994700]">{req.statusBadge}</span>
                       </div>
-
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <div className="text-right mr-2">
-                          <span className="text-[11px] text-[#79564b] block">
-                            อยู่ขั้น: <strong className="text-[#181c20]">{stageMeta?.shortLabel}</strong>
-                          </span>
-                          <span className="text-sm font-black text-[#181c20] tabular-nums">
-                            {req.amount > 0 ? `฿${req.amount.toLocaleString()}` : 'ขยายระยะเวลา'}
-                          </span>
-                        </div>
-
-                        {isWaitingExec && (
-                          <>
-                            {onReturnRequestToOfficer && (
-                              <button
-                                onClick={() => onReturnRequestToOfficer(req.id)}
-                                className="px-3 py-1.5 rounded-xl border border-[#ddc1b2] bg-white hover:bg-[#ebeef3] text-xs font-bold text-[#564337] cursor-pointer"
-                              >
-                                ส่งกลับพี่น้ำมนทบทวน
-                              </button>
-                            )}
-                            {onApproveRequest && (
-                              <button
-                                onClick={() => onApproveRequest(req.id)}
-                                className="px-3.5 py-1.5 rounded-xl bg-[#366847] hover:bg-[#1d5031] text-white text-xs font-bold cursor-pointer flex items-center gap-1 shadow-xs"
-                              >
-                                <span className="material-symbols-outlined text-[15px]">verified</span>
-                                ลงนามอนุมัติ → CMU ERP
-                              </button>
-                            )}
-                          </>
-                        )}
-                      </div>
+                      <p className="text-sm font-extrabold text-[#181c20]">
+                        {req.requestType} — {req.projectTitle}
+                      </p>
+                      <p className="text-xs text-[#564337]">
+                        ผู้ขอ: <strong>{req.requesterName}</strong> ({req.deptName}) ·{' '}
+                        <span className="text-[#366847] font-semibold">ที่มา: {req.sourceSystem}</span>
+                      </p>
                     </div>
 
-                    <div className="bg-white rounded-xl p-3 border border-[#ddc1b2]/30">
-                      <WorkflowPipeline
-                        currentStage={req.currentStage}
-                        statusBadge={req.statusBadge}
-                      />
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <div className="text-right">
+                        <span className="text-[11px] text-[#79564b] block">
+                          อยู่ขั้น: <strong className="text-[#181c20]">{stageMeta?.shortLabel}</strong>
+                        </span>
+                        <span className="text-sm font-black text-[#181c20] tabular-nums">
+                          {req.amount > 0 ? `฿${req.amount.toLocaleString()}` : 'ขยายระยะเวลา'}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
+
+                  <div className="bg-white rounded-xl p-3 border border-[#ddc1b2]/30">
+                    <WorkflowPipeline
+                      currentStage={req.currentStage}
+                      statusBadge={req.statusBadge}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </section>
       )}
 
@@ -697,30 +647,6 @@ export const OverviewScreen = ({
                     >
                       <span className="material-symbols-outlined text-[16px] text-[#e87722]">visibility</span>
                       ดูข้อมูล
-                    </button>
-
-                    <button
-                      onClick={() => onOpenReduceModal(prj)}
-                      disabled={isClosed || prj.allocated <= prj.spent}
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
-                        isClosed || prj.allocated <= prj.spent
-                          ? 'opacity-40 border-slate-300 text-slate-400 cursor-not-allowed'
-                          : 'border-[#e87722] text-[#e87722] hover:bg-[#ffdbc8]/30'
-                      }`}
-                    >
-                      ปรับลดงบ
-                    </button>
-
-                    <button
-                      onClick={() => onOpenCloseModal(prj)}
-                      disabled={isClosed}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                        isClosed
-                          ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                          : 'bg-[#366847] text-white hover:bg-[#1d5031]'
-                      }`}
-                    >
-                      {isClosed ? 'ปิดแล้ว' : 'ปิดโครงการ'}
                     </button>
                   </div>
                 </div>

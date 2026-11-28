@@ -219,7 +219,7 @@ export const Header = ({
                         มีคำขอโอนงบ REQ-2569-014 รอตรวจสอบ
                       </p>
                       <p className="text-[11px] text-[#564337] mt-1">
-                        ที่มา: ระบบคำขอ CAMT Navigator • อยู่ขั้นทีมพี่น้ำมนตรวจเช็กรหัส 3D
+                        ที่มา: ระบบคำขอ CAMT Navigator • อยู่ขั้นเจ้าหน้าที่งบตรวจเช็กรหัส 3D
                       </p>
                       <p className="text-[10px] text-[#79564b] mt-1.5">10 นาทีที่แล้ว</p>
                     </div>

@@ -20,7 +20,7 @@ export const ROLE_PROFILES: Record<UserRole, RoleProfile> = {
     id: 'budget_officer',
     label: 'เจ้าหน้าที่งบประมาณ',
     shortLabel: 'เจ้าหน้าที่งบ',
-    userName: 'พี่น้ำมน · งานงบประมาณ',
+    userName: 'เจ้าหน้าที่งบ · งานงบประมาณ',
     userTitle: 'เจ้าหน้าที่บริหารงบประมาณ (Budget Officer)',
     icon: 'calculate',
     accentBg: 'bg-[#fff3e6]',
@@ -67,7 +67,7 @@ export const ROLE_PROFILES: Record<UserRole, RoleProfile> = {
     capabilities: [
       'ดูยอดงบได้รับ ใช้จริง ผูกพัน PO และคงเหลือใช้ได้',
       'ติดตามคำขอแบบ Step-by-Step ว่าอยู่กับใคร ขั้นไหนแล้ว',
-      'ส่งคำขอโอนงบ/เพิ่มงบ/ขยายเวลา และแชทถามทีมพี่น้ำมน',
+      'ส่งคำขอโอนงบ/เพิ่มงบ/ขยายเวลา และแชทถามเจ้าหน้าที่งบ',
     ],
   },
 };
@@ -89,7 +89,7 @@ export interface WorkflowStageMeta {
 
 export const WORKFLOW_STAGES: WorkflowStageMeta[] = [
   { id: 'submitted', step: 1, label: 'เจ้าของโครงการส่งเรื่อง', shortLabel: 'ส่งคำขอ', ownerLabel: 'เจ้าของโครงการ' },
-  { id: 'budget_review', step: 2, label: 'ทีมพี่น้ำมนตรวจงบ & รหัส 3D', shortLabel: 'ตรวจงบฯ', ownerLabel: 'เจ้าหน้าที่งบฯ' },
+  { id: 'budget_review', step: 2, label: 'เจ้าหน้าที่งบตรวจงบ & รหัส 3D', shortLabel: 'ตรวจงบฯ', ownerLabel: 'เจ้าหน้าที่งบฯ' },
   { id: 'procurement_check', step: 3, label: 'พัสดุ / บัญชีตรวจหลักฐาน', shortLabel: 'พัสดุ/บัญชี', ownerLabel: 'งานพัสดุและบัญชี' },
   { id: 'exec_approval', step: 4, label: 'ผู้บริหารลงนามอนุมัติ', shortLabel: 'ผู้บริหารอนุมัติ', ownerLabel: 'คณบดี / รองคณบดี' },
   { id: 'erp_cleared', step: 5, label: 'บันทึกเข้า CMU ERP สำเร็จ', shortLabel: 'ลง CMU ERP', ownerLabel: 'ระบบ CMU ERP' },
@@ -186,7 +186,7 @@ export const INITIAL_BUDGET_REQUESTS: BudgetRequestItem[] = [
     updatedAt: '26 พ.ย. 2569 · 15:40 น.',
     sourceSystem: 'ระบบคำขอ CAMT Navigator',
     fund3D: '0201001 · 69222D532C00084',
-    officerNote: 'ขอแนบประมาณการค่าใช้จ่ายรายหัว และใบเสนอราคาสถานที่เพิ่มเติม (แจ้งพี่น้ำมนได้ทาง Teams)',
+    officerNote: 'ขอแนบประมาณการค่าใช้จ่ายรายหัว และใบเสนอราคาสถานที่เพิ่มเติม (แจ้งเจ้าหน้าที่งบได้ทาง Teams)',
   },
   {
     id: 'REQ-2569-009',
@@ -246,7 +246,7 @@ export interface SupportTeamMember {
 export const BUDGET_TEAM_CONTACTS: SupportTeamMember[] = [
   {
     id: 'nammon',
-    name: 'พี่น้ำมน (คุณนันทิกา · หัวหน้าทีมงบประมาณ)',
+    name: 'เจ้าหน้าที่งบ (หัวหน้าทีมงบประมาณ)',
     role: 'หัวหน้างานบริหารงบประมาณและแผนการเงิน',
     scope: 'ให้คำปรึกษาโอนเปลี่ยนแปลงงบ ของบกลาง การกันเงิน และติดตามสถานะคำขอทุกขั้น',
     phone: '053-942649 (ภายใน 2649)',
@@ -297,7 +297,7 @@ export const DEPT_COORDINATOR_MAP: Record<string, DeptCoordinatorInfo> = {
   'RES-02': { deptCode: 'RES-02', coordinatorName: 'ผศ.ดร. นันทกร อินเตอร์', position: 'หัวหน้าวิเทศสัมพันธ์', email: 'inter@camt.cmu.ac.th', ext: '2642', lastContacted: '22 พ.ย. 2569' },
   'EDU-01': { deptCode: 'EDU-01', coordinatorName: 'คุณพิมพ์ชนก ศรีวิชัย', position: 'นักวิชาการศึกษา', email: 'edu.admin@camt.cmu.ac.th', ext: '2605', lastContacted: '20 พ.ย. 2569' },
   'EDU-02': { deptCode: 'EDU-02', coordinatorName: 'ดร. นันทกร พรพิมล', position: 'ผู้ดูแลกิจการนักศึกษา', email: 'nanthakorn.p@cmu.ac.th', ext: '2621', lastContacted: '26 พ.ย. 2569' },
-  'FIN-01': { deptCode: 'FIN-01', coordinatorName: 'พี่น้ำมน · ทีมการเงิน', position: 'หัวหน้างานงบประมาณ', email: 'finance@camt.cmu.ac.th', ext: '2649', lastContacted: 'วันนี้' },
+  'FIN-01': { deptCode: 'FIN-01', coordinatorName: 'เจ้าหน้าที่งบ · ทีมการเงิน', position: 'หัวหน้างานงบประมาณ', email: 'finance@camt.cmu.ac.th', ext: '2649', lastContacted: 'วันนี้' },
   'FIN-02': { deptCode: 'FIN-02', coordinatorName: 'คุณศิริพร พัสดุ', position: 'หัวหน้างานพัสดุ', email: 'procurement@camt.cmu.ac.th', ext: '2651', lastContacted: 'วันนี้' },
 };
 

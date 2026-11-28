@@ -76,8 +76,8 @@ export const ReportsScreen = ({
         {/* Navigation Tabs (2 Consolidated Tabs) */}
         <div className="px-4 sm:px-6 bg-[#f1f4f9] border-b border-[#e5e8ee] flex items-center gap-2 py-2 w-full min-w-0 overflow-x-auto flex-nowrap">
           {[
-            { id: 1, label: 'สถิติ & ประสิทธิภาพส่วนงาน (KPIs & Benchmarks)', icon: 'query_stats' },
-            { id: 2, label: 'ข้อเสนอแนะนโยบาย (Actions)', icon: 'rate_review' },
+            { id: 1, label: 'สถิติ & ประสิทธิภาพ (KPIs)', icon: 'query_stats' },
+            { id: 2, label: 'ข้อเสนอแนะนโยบาย', icon: 'rate_review' },
           ].map((t) => (
             <button
               key={t.id}
