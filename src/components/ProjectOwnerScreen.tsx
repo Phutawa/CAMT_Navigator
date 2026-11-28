@@ -220,21 +220,6 @@ export function ProjectOwnerScreen({
       <section className="sticky top-20 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-3">
         <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#eef4ff] border border-[#3b82f6]/30 text-[#1e40af] text-xs font-extrabold">
-                <span className="material-symbols-outlined text-[15px]">assignment_ind</span>
-                ROLE: เจ้าของโครงการ (รศ.ดร. อนันต์ · สาขา SE)
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#ddc1b2]/50 text-[#564337] text-[11px] font-bold">
-                <span className="w-2 h-2 rounded-full bg-[#366847]"></span>
-                แหล่งข้อมูล: CMU ERP (FM/GL) · CMU e-Procurement · CAMT Navigator
-              </span>
-              <span className="text-[11px] text-[#79564b] flex items-center gap-1">
-                <span className="material-symbols-outlined text-[14px]">schedule</span>
-                ซิงก์ล่าสุด: {syncTime}
-              </span>
-            </div>
-
             <h1 className="text-2xl lg:text-3xl font-extrabold text-[#181c20] tracking-tight">
               โครงการและคำขอของฉัน
             </h1>
@@ -243,7 +228,7 @@ export function ProjectOwnerScreen({
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
             {/* Quarter Selector */}
             <div className="inline-flex p-1 bg-[#ebeef3] rounded-xl shadow-xs text-xs font-bold overflow-x-auto max-w-full">
               {(['all', 'q1', 'q2', 'q3', 'q4'] as const).map((q) => {

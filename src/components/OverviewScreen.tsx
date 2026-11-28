@@ -127,21 +127,6 @@ export const OverviewScreen = ({
       {/* Title & Quick Actions Row */}
       <section className="sticky top-20 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs flex flex-col xl:flex-row xl:items-end justify-between gap-4 transition-all">
         <div className="space-y-1.5 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#eef6f0] border border-[#366847]/30 text-[#1d5031] text-xs font-extrabold whitespace-nowrap">
-              <span className="material-symbols-outlined text-[15px]">account_balance</span>
-              ROLE: ผู้บริหาร (คณบดี CAMT)
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#ddc1b2]/50 text-[#564337] text-[11px] font-bold whitespace-nowrap">
-              <span className="w-2 h-2 rounded-full bg-[#366847]"></span>
-              แหล่งข้อมูล: CMU ERP (FM/GL) · CMU e-Procurement · EdPEx
-            </span>
-            <span className="text-[11px] text-[#79564b] flex items-center gap-1 whitespace-nowrap">
-              <span className="material-symbols-outlined text-[15px]">schedule</span>
-              ซิงก์: {syncTime}
-            </span>
-          </div>
-
           <h1 className="text-2xl lg:text-3xl font-extrabold text-[#181c20] tracking-tight">
             ภาพรวมงบประมาณผู้บริหาร
           </h1>

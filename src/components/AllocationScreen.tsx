@@ -25,7 +25,7 @@ export const AllocationScreen = ({
   const [currentReason, setCurrentReason] = useState('');
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [expandedDept, setExpandedDept] = useState<string | null>(null);
+  const [modalDeptCode, setModalDeptCode] = useState<string | null>(null);
 
   const FACULTY_GRAND_TOTAL = 12000000;
   const FACULTY_CENTRAL_RESERVE = 3450000;
@@ -194,55 +194,67 @@ export const AllocationScreen = ({
           {/* Strategic Filters - Hidden on conditions tab as requested */}
           {activeTab !== 'conditions' && (
             <div className="px-6 py-2.5 bg-white border-b border-[#e5e8ee]">
-              <div className="flex justify-between items-center mb-2">
-                <h3 className="text-xs font-bold text-[#181c20]">
-                  การกระจายวงเงินตาม 5 กลุ่มหลักของวิทยาลัย (คลิกเพื่อคัดกรอง)
-                </h3>
-                {selectedCategory !== 'all' && (
-                  <button
-                    onClick={() => setSelectedCategory('all')}
-                    className="text-[11px] text-[#e87722] hover:underline font-bold cursor-pointer"
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label htmlFor="strategic-group-select" className="text-lg font-bold text-[#181c20] shrink-0">
+                  การกระจายวงเงินตาม 5 กลุ่มหลักของวิทยาลัย
+                </label>
+                <div className="flex items-center gap-2 w-full sm:w-auto sm:min-w-[320px]">
+                  <select
+                    id="strategic-group-select"
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className="w-full rounded-xl border border-[#ddc1b2]/60 bg-[#f1f4f9] px-3 py-2 text-md font-bold text-[#181c20] focus:outline-none focus:ring-2 focus:ring-[#e87722]/30 focus:border-[#e87722] cursor-pointer"
                   >
-                    ยกเลิกการกรอง (ดูทั้งหมด)
-                  </button>
-                )}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-                {INITIAL_CATEGORIES.map((st) => {
-                  const sharePct = ((st.budget / FACULTY_PROJECTS_TOTAL) * 100).toFixed(1) + '%';
-                  const isSelected = selectedCategory === st.id;
-                  return (
+                    <option value="all">-- เลือกกลุ่มหลักของวิทยาลัย (แสดงทั้งหมด) --</option>
+                    {INITIAL_CATEGORIES.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.code}: {st.title}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedCategory !== 'all' && (
                     <button
-                      key={st.id}
-                      onClick={() => setSelectedCategory(isSelected ? 'all' : st.id)}
-                      className={`text-left space-y-2 p-3 rounded-xl transition-all cursor-pointer border ${isSelected
-                        ? 'bg-[#fff5ef] border-[#e87722] shadow-sm ring-2 ring-[#e87722]/30'
-                        : 'bg-[#f1f4f9] border-transparent hover:bg-[#e0e3e8]'
-                        }`}
+                      onClick={() => setSelectedCategory('all')}
+                      className="text-[15px] text-[#e87722] hover:underline font-bold cursor-pointer whitespace-nowrap shrink-0 ml-3"
                     >
-                      <div className="flex justify-between font-bold text-[#181c20] text-[11px] leading-snug">
-                        <span className="truncate pr-1" title={st.title}>{st.title}</span>
-                        <span className="text-[10px] text-[#79564b] shrink-0 font-mono font-bold">{st.code}</span>
-                      </div>
-                      <div className="flex justify-between font-bold items-end">
-                        <span className="tabular-nums text-[#e87722] text-sm leading-none">฿{st.budget.toLocaleString()}</span>
-                        <span className="tabular-nums text-[#79564b] text-[10px] leading-none bg-white px-1.5 py-0.5 rounded shadow-xs">{sharePct}</span>
-                      </div>
-                      <div className="w-full bg-[#ebeef3] h-1.5 rounded-full overflow-hidden shadow-inner">
-                        <div
-                          className="h-full rounded-full transition-all duration-500 shadow-2xs"
-                          style={{
-                            width: sharePct,
-                            background: isSelected
-                              ? 'linear-gradient(90deg, #9a4306 0%, #e87722 100%)'
-                              : 'linear-gradient(90deg, #8a7065 0%, #b58d80 100%)',
-                          }}
-                        />
-                      </div>
+                      ดูทั้งหมด
                     </button>
-                  )
-                })}
+                  )}
+                </div>
               </div>
+
+              {activeStrategicGroup && (() => {
+                const sharePct = ((activeStrategicGroup.budget / FACULTY_PROJECTS_TOTAL) * 100).toFixed(1) + '%';
+                return (
+                  <div className="mt-2.5 p-3.5 rounded-xl bg-[#fff5ef] border border-[#e87722] shadow-sm space-y-2">
+                    <div className="flex justify-between items-center font-bold text-[#181c20] text-sm sm:text-[15px] leading-snug">
+                      <span className="truncate pr-3" title={activeStrategicGroup.title}>
+                        {activeStrategicGroup.title}
+                      </span>
+                      <span className="text-[11px] text-[#79564b] shrink-0 font-mono font-bold bg-white/80 border border-[#e87722]/20 px-2 py-0.5 rounded-md">
+                        {activeStrategicGroup.code}
+                      </span>
+                    </div>
+                    <div className="flex justify-between font-bold items-end">
+                      <span className="tabular-nums text-[#e87722] text-lg sm:text-xl font-extrabold leading-none">
+                        ฿{activeStrategicGroup.budget.toLocaleString()}
+                      </span>
+                      <span className="tabular-nums text-[#79564b] text-xs leading-none bg-white px-2 py-0.5 rounded-md shadow-xs">
+                        {sharePct}
+                      </span>
+                    </div>
+                    <div className="w-full bg-[#ebeef3] h-2 rounded-full overflow-hidden shadow-inner">
+                      <div
+                        className="h-full rounded-full transition-all duration-500 shadow-2xs"
+                        style={{
+                          width: sharePct,
+                          background: 'linear-gradient(90deg, #9a4306 0%, #e87722 100%)',
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
         </div>
@@ -504,40 +516,32 @@ export const AllocationScreen = ({
             <div className="columns-1 md:columns-2 gap-4">
               {effectiveDepartments.map((u) => {
                 const share = u.share;
-                const deptPrjs = categoryProjects.filter(p => p.dept.includes(`(${u.code})`));
                 return (
                   <div
                     key={u.code}
-                    className={`break-inside-avoid mb-4 inline-block w-full p-5 rounded-2xl border shadow-xs space-y-3 transition-all duration-300 ${
-                      expandedDept === u.code
-                        ? 'bg-[#fffaf7] border-[#e87722] ring-2 ring-[#e87722]/15 shadow-md relative z-10'
-                        : 'bg-white border-[#ddc1b2]/30 hover:border-[#e87722]/40'
-                    }`}
+                    className="break-inside-avoid mb-4 inline-block w-full p-5 rounded-2xl border shadow-xs space-y-3 transition-all duration-300 bg-white border-[#ddc1b2]/30 hover:border-[#e87722]/40"
                   >
                     <div className="flex justify-between items-start">
                       <div className="min-w-0 pr-2">
                         <h4 className="font-extrabold text-sm text-[#181c20]">{u.name}</h4>
                         <div className="text-xs text-[#79564b] mt-0.5 leading-snug">
-                          <span className="align-middle">{u.en}</span> <span className="mx-0.5 align-middle">•</span>
-                          <button
-                            onClick={() => setExpandedDept(expandedDept === u.code ? null : u.code)}
-                            className="text-[#e87722] hover:text-[#cc681d] font-bold inline-flex items-center gap-0.5 transition-colors cursor-pointer align-middle ml-0.5"
-                          >
-                            <span className="whitespace-nowrap">{u.prjCount} โครงการ</span>
-                            <span className={`material-symbols-outlined text-[14px] transition-transform ${expandedDept === u.code ? 'rotate-180' : ''}`}>
-                              expand_more
-                            </span>
-                          </button>
+                          <span>{u.en}</span> <span className="mx-0.5">•</span> <span>{u.prjCount} โครงการ</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          onClick={() => setModalDeptCode(u.code)}
+                          className="flex items-center px-3 py-1 rounded-full bg-[#fff5ef] text-[#e87722] hover:bg-[#ffdbc8] border border-[#e87722]/30 transition-colors cursor-pointer"
+                        >
+                          <span className="text-[11px] font-bold">เพิ่มเติม</span>
+                        </button>
                         {!deptStatuses[u.code] ? (
                           <>
-                            <button onClick={() => handleDeptAction(u.code, 'approve')} className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#e5f8ec] text-[#1d5031] hover:bg-[#b8f0c5] transition-colors border border-[#b8f0c5]">
+                            <button onClick={() => handleDeptAction(u.code, 'approve')} className="flex items-center gap-1 px-3 py-1 rounded-full bg-[#e5f8ec] text-[#1d5031] hover:bg-[#b8f0c5] transition-colors border border-[#b8f0c5] cursor-pointer">
                               <span className="material-symbols-outlined text-[14px]">check</span>
                               <span className="text-[11px] font-bold">อนุมัติ</span>
                             </button>
-                            <button onClick={() => handleRejectClick(u)} className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#fff0f1] text-[#8c000b] hover:bg-[#fbd0d4] transition-colors border border-[#fbd0d4]">
+                            <button onClick={() => handleRejectClick(u)} className="flex items-center gap-1 px-3 py-1 rounded-full bg-[#fff0f1] text-[#8c000b] hover:bg-[#fbd0d4] transition-colors border border-[#fbd0d4] cursor-pointer">
                               <span className="material-symbols-outlined text-[14px]">close</span>
                               <span className="text-[11px] font-bold">ตีกลับ</span>
                             </button>
@@ -584,33 +588,6 @@ export const AllocationScreen = ({
                         ตรวจสอบแล้ว
                       </span>
                     </div>
-                    {expandedDept === u.code && (
-                      <div className="pt-3 mt-1 border-t border-[#ebeef3] animate-in slide-in-from-top-2 duration-200">
-                        <h5 className="text-[11px] font-bold text-[#564337] mb-2 px-1">
-                          รายการโครงการที่ขออนุมัติ ({deptPrjs.length} โครงการ):
-                        </h5>
-                        <div className="space-y-2 max-h-[320px] overflow-y-auto pr-1" style={{ scrollbarWidth: 'thin', scrollbarColor: '#e5e8ee transparent' }}>
-                          {deptPrjs.map(p => (
-                            <div
-                              key={p.id}
-                              onClick={() => onOpenProjectModal && onOpenProjectModal(p)}
-                              className="bg-[#f9fafc] rounded-lg p-2.5 border border-[#e5e8ee] cursor-pointer hover:border-[#e87722] hover:shadow-sm transition-all"
-                            >
-                              <div className="flex justify-between items-start gap-2 mb-1">
-                                <span className="font-bold text-[#181c20] text-xs leading-tight">{p.title}</span>
-                                <span className="text-[10px] font-mono text-[#79564b] bg-white px-1.5 py-0.5 rounded border border-[#e5e8ee] shrink-0">
-                                  {p.code}
-                                </span>
-                              </div>
-                              <div className="flex justify-between items-center text-[11px]">
-                                <span className="text-[#79564b] truncate">{p.head}</span>
-                                <span className="font-bold text-[#e87722]">฿{p.allocated.toLocaleString()}</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                   </div>
                 );
               })}
@@ -740,6 +717,81 @@ export const AllocationScreen = ({
           </div>
         </div>
       )}
+
+      {modalDeptCode && (() => {
+        const modalDept = effectiveDepartments.find((d) => d.code === modalDeptCode);
+        if (!modalDept) return null;
+        const modalDeptPrjs = categoryProjects.filter((p) => p.dept.includes(`(${modalDeptCode})`));
+        return (
+          <div
+            onClick={() => setModalDeptCode(null)}
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#181c20]/60 backdrop-blur-sm animate-in fade-in duration-200"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white w-full max-w-xl rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-[#ddc1b2]/40"
+            >
+              <div className="px-6 py-4 border-b border-[#e5e8ee] bg-[#fffaf7] flex justify-between items-start gap-3">
+                <div className="min-w-0">
+                  <h3 className="font-extrabold text-base text-[#181c20]">{modalDept.name}</h3>
+                  <p className="text-xs text-[#79564b] mt-0.5">
+                    {modalDept.en} • {modalDeptPrjs.length} โครงการ
+                  </p>
+                </div>
+                <button
+                  onClick={() => setModalDeptCode(null)}
+                  className="text-[#564337] hover:bg-[#ebeef3] p-1 rounded-lg transition-colors cursor-pointer shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[20px]">close</span>
+                </button>
+              </div>
+
+              <div className="px-6 py-3 bg-[#f1f4f9] border-b border-[#e5e8ee] flex justify-between items-center text-xs">
+                <span className="text-[#564337] font-semibold">วงเงินจัดสรรตามกลุ่มที่เลือก:</span>
+                <span className="text-base font-black text-[#e87722] tabular-nums">
+                  ฿{modalDept.amount.toLocaleString()} ({modalDept.share})
+                </span>
+              </div>
+
+              <div className="p-5 space-y-2.5 max-h-[60vh] overflow-y-auto">
+                <h5 className="text-xs font-bold text-[#564337]">
+                  รายการโครงการที่ขออนุมัติ ({modalDeptPrjs.length} โครงการ):
+                </h5>
+                {modalDeptPrjs.map((p) => (
+                  <div
+                    key={p.id}
+                    onClick={() => {
+                      setModalDeptCode(null);
+                      if (onOpenProjectModal) onOpenProjectModal(p);
+                    }}
+                    className="bg-[#f9fafc] rounded-xl p-3.5 border border-[#e5e8ee] cursor-pointer hover:border-[#e87722] hover:bg-[#fffaf7] hover:shadow-xs transition-all"
+                  >
+                    <div className="flex justify-between items-start gap-2 mb-1.5">
+                      <span className="font-bold text-[#181c20] text-sm leading-snug">{p.title}</span>
+                      <span className="text-[11px] font-mono text-[#79564b] bg-white px-2 py-0.5 rounded border border-[#e5e8ee] shrink-0">
+                        {p.code}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-[#79564b] truncate">{p.head}</span>
+                      <span className="font-bold text-[#e87722] tabular-nums">฿{p.allocated.toLocaleString()}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="px-6 py-3.5 bg-[#f9fafc] border-t border-[#e5e8ee] flex justify-end">
+                <button
+                  onClick={() => setModalDeptCode(null)}
+                  className="px-4 py-2 text-xs font-bold text-[#564337] hover:bg-[#ebeef3] rounded-xl transition-colors cursor-pointer"
+                >
+                  ปิดหน้าต่าง
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

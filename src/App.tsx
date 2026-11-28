@@ -336,10 +336,9 @@ export default function App() {
           projects={projects}
           onSelectProject={handleOpenDetailModal}
           currentRole={currentRole}
-          onChangeRole={handleChangeRole}
         />
 
-        <main className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-12 min-w-0">
+        <main className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-22 pb-12 min-w-0">
           {currentTab === 'budget_officer' && (
             <BudgetOfficerScreen
               projects={projects}
