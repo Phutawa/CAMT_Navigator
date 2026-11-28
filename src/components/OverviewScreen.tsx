@@ -190,7 +190,7 @@ export const OverviewScreen = ({
                   ? 'งบอนุมัติรวมทั้งคณะ'
                   : selectedQuarter === 'all'
                     ? 'งบจัดสรรตามกลุ่มที่เลือก'
-                    : `งบจัดสรรเฉพาะ ${selectedQuarter.toUpperCase()}`}
+                    : `งบจัดสรรเฉพาะไตรมาส ${selectedQuarter.slice(1)}`}
               </span>
               <span className="px-2 py-0.5 rounded-full bg-[#eef6f0] text-[#1d5031] text-[10px] font-extrabold">
                 +4.2% เทียบปี 2568
@@ -288,7 +288,7 @@ export const OverviewScreen = ({
                 }`}
               >
                 {selectedQuarter === 'q4'
-                  ? 'รอเปิดรอบ Q4'
+                  ? 'รอเปิดรอบไตรมาส 4'
                   : paceDiff >= 0
                     ? `+${paceDiff.toFixed(1)}% เกินเป้า`
                     : `${paceDiff.toFixed(1)}% ต่ำกว่าเป้า`}
@@ -521,7 +521,7 @@ export const OverviewScreen = ({
                         {prj.code}
                       </span>
                       <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold uppercase">
-                        {prj.quarter} ({prj.periodLabel})
+                        ไตรมาส {prj.quarter.slice(1)} ({prj.periodLabel})
                       </span>
                       <span className="px-2 py-0.5 rounded-full bg-[#b8f0c5]/80 text-[#1d5031] text-[11px] font-bold">
                         {isClosed ? 'ปิดโครงการแล้ว' : 'CMU ERP Synced'}
@@ -631,7 +631,7 @@ export const OverviewScreen = ({
                   rows={3}
                   value={contactMessage}
                   onChange={(e) => setContactMessage(e.target.value)}
-                  placeholder="เช่น ขอสรุปรายการเบิกจ่ายล่าช้าใน Q3 ก่อนประชุมผู้บริหารวันศุกร์..."
+                  placeholder="เช่น ขอสรุปรายการเบิกจ่ายล่าช้าในไตรมาส 3 ก่อนประชุมผู้บริหารวันศุกร์..."
                   className="mt-1.5 w-full resize-none rounded-xl border border-[#ddc1b2]/60 p-3 text-xs text-[#181c20] focus:outline-none focus:border-[#e87722]"
                 />
               </label>

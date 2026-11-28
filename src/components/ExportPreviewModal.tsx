@@ -149,7 +149,7 @@ export const ExportPreviewModal = ({
                         <td className="py-2.5 px-2 text-[#564337]">{p.dept}</td>
                         <td className="py-2.5 px-2 text-center">
                           <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold uppercase">
-                            {p.quarter}
+                            ไตรมาส {p.quarter.slice(1)}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-right font-bold tabular-nums">

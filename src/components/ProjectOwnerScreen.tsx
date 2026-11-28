@@ -232,7 +232,16 @@ export function ProjectOwnerScreen({
             {/* Quarter Selector */}
             <div className="inline-flex p-1 bg-[#ebeef3] rounded-xl shadow-xs text-xs font-bold overflow-x-auto max-w-full">
               {(['all', 'q1', 'q2', 'q3', 'q4'] as const).map((q) => {
-                const label = q === 'all' ? 'ทุกไตรมาส' : q.toUpperCase();
+                const label =
+                  q === 'all'
+                    ? 'ทุกไตรมาส'
+                    : q === 'q1'
+                      ? 'ไตรมาส 1'
+                      : q === 'q2'
+                        ? 'ไตรมาส 2'
+                        : q === 'q3'
+                          ? 'ไตรมาส 3'
+                          : 'ไตรมาส 4';
                 const isActive = selectedQuarter === q;
                 return (
                   <button
@@ -558,7 +567,7 @@ export function ProjectOwnerScreen({
                             {prj.code}
                           </span>
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-[#ddc1b2]/40 text-[#564337] uppercase">
-                            {prj.quarter} ({prj.periodLabel})
+                            ไตรมาส {prj.quarter.slice(1)} ({prj.periodLabel})
                           </span>
                         </div>
                         {isClosed ? (

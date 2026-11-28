@@ -85,7 +85,7 @@ export const DisbursementScreen = ({
 
       if (p.quarter === 'q4') {
         status = 'upcoming';
-        statusText = 'ยังไม่ถึงกำหนด (รอเปิดรอบ Q4)';
+        statusText = 'ยังไม่ถึงกำหนด (รอเปิดรอบไตรมาส 4)';
         po = 0;
       } else if (p.quarter === 'q1') {
         status = 'due';
@@ -199,7 +199,7 @@ export const DisbursementScreen = ({
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#b8f0c5] text-[#1d5031] text-[11px] font-bold flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-[#366847] animate-pulse"></span>
-                  Q3 On Track
+                  ไตรมาส 3 On Track
                 </span>
                 <span className="text-[11px] text-[#79564b]">รอบตรวจสอบประจำไตรมาส 3</span>
               </div>
@@ -340,7 +340,7 @@ export const DisbursementScreen = ({
                   <div className="text-2xl font-black text-[#181c20] mt-2 tabular-nums">
                     ฿3,450,000
                   </div>
-                  <div className="text-xs text-[#79564b] mt-1">28.75% สำรองใน Q4</div>
+                  <div className="text-xs text-[#79564b] mt-1">28.75% สำรองในไตรมาส 4</div>
                 </div>
               </div>
 
@@ -349,7 +349,7 @@ export const DisbursementScreen = ({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs font-bold">
                   <div className="flex items-center gap-2">
                     <span className="material-symbols-outlined text-[18px] text-[#e87722]">speed</span>
-                    <span className="text-[#181c20]">ความคืบหน้าเทียบเป้าหมาย Q3 (Fiscal Run-Rate)</span>
+                    <span className="text-[#181c20]">ความคืบหน้าเทียบเป้าหมายไตรมาส 3 (Fiscal Run-Rate)</span>
                   </div>
                   <span className="text-[#1d5031] bg-[#b8f0c5]/60 px-2.5 py-0.5 rounded-full border border-[#366847]/20 w-fit text-[11px] font-bold">
                     ทำได้ 48.5% (เป้าหมาย 45%)

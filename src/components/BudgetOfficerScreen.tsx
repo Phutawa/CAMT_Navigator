@@ -392,7 +392,16 @@ export const BudgetOfficerScreen = ({
             {/* Quarter Selector */}
             <div className="inline-flex p-1 bg-[#ebeef3] rounded-xl shadow-xs text-xs font-bold overflow-x-auto max-w-full">
               {(['all', 'q1', 'q2', 'q3', 'q4'] as const).map((q) => {
-                const label = q === 'all' ? 'ทุกไตรมาส' : q.toUpperCase();
+                const label =
+                  q === 'all'
+                    ? 'ทุกไตรมาส'
+                    : q === 'q1'
+                      ? 'ไตรมาส 1'
+                      : q === 'q2'
+                        ? 'ไตรมาส 2'
+                        : q === 'q3'
+                          ? 'ไตรมาส 3'
+                          : 'ไตรมาส 4';
                 const isActive = selectedQuarter === q;
                 return (
                   <button
@@ -953,7 +962,7 @@ export const BudgetOfficerScreen = ({
                                   {prj.code}
                                 </span>
                                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#ebeef3] text-[#564337] uppercase">
-                                  {prj.quarter}
+                                  ไตรมาส {prj.quarter.slice(1)}
                                 </span>
                               </div>
                               <p className="font-bold text-[#181c20] mt-1 line-clamp-1" title={prj.title}>

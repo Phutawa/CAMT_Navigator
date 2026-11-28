@@ -15,7 +15,7 @@ export const PlanEditModal = ({
   onSave,
 }: PlanEditModalProps) => {
   const [data, setData] = useState<DepartmentSummary[]>(departments);
-  const [note, setNote] = useState('ปรับเกลี่ยสัดส่วนตามผลการเบิกจ่ายจริง Q3');
+  const [note, setNote] = useState('ปรับเกลี่ยสัดส่วนตามผลการเบิกจ่ายจริงไตรมาส 3');
 
   if (!isOpen) return null;
 

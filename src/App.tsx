@@ -232,7 +232,7 @@ export default function App() {
         prev.map((c) => ({ ...c, status: 'อนุมัติเบิกจ่ายเรียบร้อย (ERP Cleared)' }))
       );
       setPendingApproved(true);
-      addToast('success', 'อนุมัติรายการค้างสำเร็จ', 'ลงนามรับรองใบเบิกจ่ายและเอกสารผูกพันงบทั้งหมดใน Q3 เรียบร้อย');
+      addToast('success', 'อนุมัติรายการค้างสำเร็จ', 'ลงนามรับรองใบเบิกจ่ายและเอกสารผูกพันงบทั้งหมดในไตรมาส 3 เรียบร้อย');
     } else {
       setCommitments(INITIAL_COMMITMENTS);
       setPendingApproved(false);
@@ -350,7 +350,7 @@ export default function App() {
               selectedQuarter={selectedQuarter}
               onChangeQuarter={(q) => {
                 setSelectedQuarter(q);
-                addToast('info', `สลับมุมมอง ${q.toUpperCase()}`, `แสดงผลข้อมูลประจำ ${quarterLabels[q]}`);
+                addToast('info', `สลับมุมมอง ${q === 'all' ? 'ทุกไตรมาส' : `ไตรมาส ${q.slice(1)}`}`, `แสดงผลข้อมูลประจำ ${quarterLabels[q]}`);
               }}
               searchQuery={searchQuery}
               syncTime={syncTime}
@@ -374,7 +374,7 @@ export default function App() {
               selectedQuarter={selectedQuarter}
               onChangeQuarter={(q) => {
                 setSelectedQuarter(q);
-                addToast('info', `สลับมุมมอง ${q.toUpperCase()}`, `แสดงผลโครงการประจำ ${quarterLabels[q]}`);
+                addToast('info', `สลับมุมมอง ${q === 'all' ? 'ทุกไตรมาส' : `ไตรมาส ${q.slice(1)}`}`, `แสดงผลโครงการประจำ ${quarterLabels[q]}`);
               }}
               searchQuery={searchQuery}
               syncTime={syncTime}
@@ -403,7 +403,7 @@ export default function App() {
               selectedQuarter={selectedQuarter}
               onChangeQuarter={(q) => {
                 setSelectedQuarter(q);
-                addToast('info', `สลับมุมมอง ${q.toUpperCase()}`, `แสดงผลโครงการและตัวชี้วัดประจำ ${quarterLabels[q]}`);
+                addToast('info', `สลับมุมมอง ${q === 'all' ? 'ทุกไตรมาส' : `ไตรมาส ${q.slice(1)}`}`, `แสดงผลโครงการและตัวชี้วัดประจำ ${quarterLabels[q]}`);
               }}
               onOpenProjectModal={handleOpenDetailModal}
               onOpenReduceModal={handleOpenReduceModal}

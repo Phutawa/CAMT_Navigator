@@ -200,7 +200,7 @@ export const DocumentExportPreviewModal = ({
                             <span className="text-[10px] text-[#79564b] font-mono">{p.code}</span>
                           </td>
                           <td className="py-2.5 px-2">{p.dept}</td>
-                          <td className="py-2.5 px-2 text-center uppercase font-bold text-slate-700">{p.quarter}</td>
+                          <td className="py-2.5 px-2 text-center uppercase font-bold text-slate-700">ไตรมาส {p.quarter.slice(1)}</td>
                           <td className="py-2.5 px-3 text-right font-bold tabular-nums">฿{p.allocated.toLocaleString()}</td>
                           <td className="py-2.5 px-3 text-right font-bold text-[#366847] tabular-nums">฿{p.spent.toLocaleString()}</td>
                           <td className="py-2.5 px-2 text-center font-bold">{p.completionPct}%</td>

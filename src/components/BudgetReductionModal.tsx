@@ -15,14 +15,14 @@ export const BudgetReductionModal = ({
   onConfirm,
 }: BudgetReductionModalProps) => {
   const [reduceAmount, setReduceAmount] = useState<string>('50000');
-  const [reason, setReason] = useState('โอนคืนเข้ากองทุนสำรองส่วนกลางเพื่อเตรียมงวด Q4');
+  const [reason, setReason] = useState('โอนคืนเข้ากองทุนสำรองส่วนกลางเพื่อเตรียมงวดไตรมาส 4');
 
   useEffect(() => {
     if (isOpen && project) {
       const remaining = project.allocated - project.spent;
       const defaultAmount = remaining > 0 ? Math.min(50000, remaining) : 0;
       setReduceAmount(defaultAmount > 0 ? defaultAmount.toString() : '');
-      setReason('โอนคืนเข้ากองทุนสำรองส่วนกลางเพื่อเตรียมงวด Q4');
+      setReason('โอนคืนเข้ากองทุนสำรองส่วนกลางเพื่อเตรียมงวดไตรมาส 4');
     }
   }, [isOpen, project]);
 

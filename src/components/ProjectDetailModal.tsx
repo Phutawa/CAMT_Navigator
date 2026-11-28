@@ -70,7 +70,7 @@ export const ProjectDetailModal = ({
                 {currentProject.dept}
               </span>
               <span className="px-2.5 py-1 rounded bg-[#ebeef3] text-[#564337] text-xs font-semibold uppercase">
-                {currentProject.quarter} ({currentProject.periodLabel})
+                ไตรมาส {currentProject.quarter.slice(1)} ({currentProject.periodLabel})
               </span>
             </div>
             <div className="flex items-center gap-1 text-[#564337]">
