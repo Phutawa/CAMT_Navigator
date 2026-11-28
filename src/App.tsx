@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Sidebar, NavTab } from './components/Sidebar';
 import { Header } from './components/Header';
 import { OverviewScreen } from './components/OverviewScreen';
+import { ExecutiveRequestsScreen } from './components/ExecutiveRequestsScreen';
 import { AllocationScreen } from './components/AllocationScreen';
 import { DisbursementScreen } from './components/DisbursementScreen';
 import { ReportsScreen } from './components/ReportsScreen';
@@ -446,6 +447,10 @@ export default function App() {
                 handleTriggerExportPreview('overview', undefined, customProjects)
               }
             />
+          )}
+
+          {currentTab === 'exec_requests' && (
+            <ExecutiveRequestsScreen requests={requests} searchQuery={searchQuery} />
           )}
 
           {currentTab === 'allocation' && (

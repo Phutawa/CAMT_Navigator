@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { ProjectItem, StrategicCategory, QuarterType, INITIAL_DEPARTMENTS } from '../data/mockData';
-import { BUDGET_TEAM_CONTACTS, BudgetRequestItem, WORKFLOW_STAGES } from '../data/roleData';
+import { BUDGET_TEAM_CONTACTS, BudgetRequestItem } from '../data/roleData';
 import { DeptBudgetBarChart, BudgetDonutChart, DisbursementTrendChart } from './BudgetCharts';
-import { WorkflowPipeline } from './WorkflowPipeline';
 
 interface OverviewScreenProps {
   categories: StrategicCategory[];
@@ -321,80 +320,6 @@ export const OverviewScreen = ({
           </div>
         </div>
       </section>
-
-      {/* Row 2: Workflow Tracking Overview (Read-only for Executive) */}
-      {requests.length > 0 && (
-        <section className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-[#ddc1b2]/40 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#ebeef3]">
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base sm:text-lg font-extrabold text-[#181c20] flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[#e87722]">verified</span>
-                  ติดตามสถานะคำขอ & ขั้นตอนการดำเนินงาน
-                </h2>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#ebeef3] text-[#564337] text-xs font-extrabold">
-                  ทั้งหมด {requests.length} รายการ
-                </span>
-              </div>
-              <p className="text-xs text-[#564337] mt-0.5">
-                ติดตามความคืบหน้าคำขอโอนงบและเบิกจ่ายจากทุกหน่วยงาน (เจ้าหน้าที่งบประมาณเป็นผู้ตรวจสอบและอนุมัติ)
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {requests.map((req) => {
-              const stageMeta = WORKFLOW_STAGES.find((s) => s.id === req.currentStage);
-
-              return (
-                <div
-                  key={req.id}
-                  className="rounded-2xl p-4 border space-y-3 bg-[#f7f9ff]/60 border-[#ddc1b2]/40"
-                >
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-xs font-extrabold bg-white px-2 py-0.5 rounded border border-[#ddc1b2]/50">
-                          {req.id}
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#ffdbc8] text-[#743400] text-[11px] font-bold">
-                          {req.projectCode}
-                        </span>
-                        <span className="text-xs font-bold text-[#994700]">{req.statusBadge}</span>
-                      </div>
-                      <p className="text-sm font-extrabold text-[#181c20]">
-                        {req.requestType} — {req.projectTitle}
-                      </p>
-                      <p className="text-xs text-[#564337]">
-                        ผู้ขอ: <strong>{req.requesterName}</strong> ({req.deptName}) ·{' '}
-                        <span className="text-[#366847] font-semibold">ที่มา: {req.sourceSystem}</span>
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <div className="text-right">
-                        <span className="text-[11px] text-[#79564b] block">
-                          อยู่ขั้น: <strong className="text-[#181c20]">{stageMeta?.shortLabel}</strong>
-                        </span>
-                        <span className="text-sm font-black text-[#181c20] tabular-nums">
-                          {req.amount > 0 ? `฿${req.amount.toLocaleString()}` : 'ขยายระยะเวลา'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-white rounded-xl p-3 border border-[#ddc1b2]/30">
-                    <WorkflowPipeline
-                      currentStage={req.currentStage}
-                      statusBadge={req.statusBadge}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       {/* Strategic Categories Drilldown Cards */}
       <section className="space-y-4">

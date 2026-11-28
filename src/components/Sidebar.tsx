@@ -4,6 +4,7 @@ import { ROLE_PROFILES, UserRole } from '../data/roleData';
 
 export type NavTab =
   | 'overview'
+  | 'exec_requests'
   | 'allocation'
   | 'disbursement'
   | 'reports'
@@ -64,12 +65,12 @@ export const Sidebar = ({
     ],
     executive: [
       { id: 'overview', label: 'ภาพรวมงบประมาณ', icon: 'dashboard' },
+      { id: 'exec_requests', label: 'ติดตามสถานะคำขอ', icon: 'fact_check' },
       { id: 'reports', label: 'รายงานและสถิติ', icon: 'monitoring' },
       { id: 'settings', label: 'ตั้งค่าระบบ', icon: 'settings' },
     ],
     project_owner: [
       { id: 'project_owner', label: 'โครงการของฉัน', icon: 'assignment_ind', badge: ownerActionCount },
-      { id: 'disbursement', label: 'สถานะ PO', icon: 'receipt_long' },
     ],
   };
 

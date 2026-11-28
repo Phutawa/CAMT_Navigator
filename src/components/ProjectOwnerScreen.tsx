@@ -45,7 +45,6 @@ const deriveEncumbered = (prj: ProjectItem): number => {
 
 export function ProjectOwnerScreen({
   projects,
-  commitments,
   requests,
   selectedQuarter,
   onChangeQuarter,
@@ -225,7 +224,7 @@ export function ProjectOwnerScreen({
               โครงการและคำขอของฉัน
             </h1>
             <p className="text-xs sm:text-sm text-[#564337]">
-              เช็กเงินคงเหลือใช้ได้จริง ติดตามสถานะคำขอและ PO ทีละขั้นตอน และติดต่อเจ้าหน้าที่ได้ทันที
+              เช็กเงินคงเหลือใช้ได้จริง ติดตามสถานะคำขอทีละขั้นตอน และติดต่อเจ้าหน้าที่ได้ทันที
             </p>
           </div>
 
@@ -283,7 +282,7 @@ export function ProjectOwnerScreen({
             },
             {
               id: 'tracking' as const,
-              label: '2. ติดตามคำขอ & PO',
+              label: '2. ติดตามคำขอ',
               icon: 'timeline',
               badge:
                 actionNeededRequests.length > 0
@@ -426,12 +425,6 @@ export function ProjectOwnerScreen({
           </div>
           <div className="mt-4 pt-2.5 border-t border-[#ebeef3] flex justify-between text-[10px] text-[#79564b] font-semibold">
             <span>ที่มา: CMU e-Procurement</span>
-            <button
-              onClick={() => setActiveSubTab('tracking')}
-              className="text-[#e87722] font-bold hover:underline cursor-pointer"
-            >
-              ดูสถานะ PO →
-            </button>
           </div>
         </div>
 
@@ -867,64 +860,6 @@ export function ProjectOwnerScreen({
                         </button>
                       </div>
                     )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* PO Procurement Status for Project Owner */}
-          <section className="bg-white rounded-2xl p-5 sm:p-6 border border-[#ddc1b2]/40 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#ebeef3] pb-3">
-              <div>
-                <h2 className="text-base font-extrabold text-[#181c20] flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[#e87722]">receipt_long</span>
-                  ติดตามสถานะใบสั่งซื้อ (PO) และตรวจรับพัสดุ
-                </h2>
-                <p className="text-xs text-[#564337] mt-0.5">
-                  แหล่งข้อมูล: CMU e-Procurement · ดูสถานะว่าเอกสารจัดซื้อจัดจ้างถึงขั้นตรวจรับหรือโอนจ่ายแล้วหรือยัง
-                </p>
-              </div>
-              <span className="px-2.5 py-1 rounded-full bg-[#ebeef3] text-[#564337] text-xs font-bold">
-                {commitments.length} รายการ
-              </span>
-            </div>
-
-            <div className="divide-y divide-[#ebeef3]">
-              {commitments.map((po) => {
-                const cleared = po.status.includes('อนุมัติ');
-                const readyToPay = po.status.includes('ตรวจรับแล้ว') || po.status.includes('ส่งมอบครบ');
-                return (
-                  <div
-                    key={po.no}
-                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-xs font-bold bg-[#ebeef3] text-[#181c20] px-2 py-0.5 rounded">
-                          {po.no}
-                        </span>
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                            cleared
-                              ? 'bg-[#eef6f0] text-[#1d5031]'
-                              : readyToPay
-                                ? 'bg-sky-50 text-sky-800 border border-sky-200'
-                                : 'bg-amber-50 text-amber-800 border border-amber-200'
-                          }`}
-                        >
-                          {po.status}
-                        </span>
-                      </div>
-                      <p className="text-sm font-bold text-[#181c20]">{po.title}</p>
-                      <p className="text-xs text-[#79564b]">คู่สัญญา: {po.vendor}</p>
-                    </div>
-                    <div className="text-left sm:text-right shrink-0">
-                      <span className="text-base font-black text-[#181c20] tabular-nums">{po.amt}</span>
-                      <p className="text-[11px] text-[#79564b]">
-                        {cleared ? 'โอนจ่ายเรียบร้อย' : 'ติดต่อประสานงาน: งานพัสดุ (2651)'}
-                      </p>
-                    </div>
                   </div>
                 );
               })}
