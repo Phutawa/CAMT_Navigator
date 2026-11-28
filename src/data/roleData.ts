@@ -1,4 +1,27 @@
+import { INITIAL_PROJECTS, isProjectClosed } from './mockData';
+
 export type UserRole = 'executive' | 'budget_officer' | 'project_owner';
+
+// Single Source of Truth for identifying projects & requests belonging to the Project Owner role (รศ.ดร. อนันต์ วรคุณากร)
+export const isProjectOwnedByCurrentOwner = (item: {
+  code?: string;
+  projectCode?: string;
+  dept?: string;
+  deptCode?: string;
+  head?: string;
+  requesterName?: string;
+}): boolean => {
+  const code = item.code || item.projectCode || '';
+  const dept = item.dept || item.deptCode || '';
+  const person = item.head || item.requesterName || '';
+  return (
+    dept.includes('BSC-SE') ||
+    code === 'PRJ-2569-DII02' ||
+    code === 'PRJ-2569-STU01' ||
+    code === '2569-DG-P1-001' ||
+    person.includes('อนันต์')
+  );
+};
 
 export interface RoleProfile {
   id: UserRole;
@@ -123,11 +146,12 @@ export interface BudgetRequestItem {
   daysPending: number;
   updatedAt: string;
   sourceSystem: string;
+  quarter?: 'q1' | 'q2' | 'q3' | 'q4';
   fund3D?: string;
   officerNote?: string;
 }
 
-export const INITIAL_BUDGET_REQUESTS: BudgetRequestItem[] = [
+const FLAGSHIP_BUDGET_REQUESTS: BudgetRequestItem[] = [
   {
     id: 'REQ-2569-014',
     projectCode: 'PRJ-2569-SE01',
@@ -145,6 +169,7 @@ export const INITIAL_BUDGET_REQUESTS: BudgetRequestItem[] = [
     daysPending: 2,
     updatedAt: '27 พ.ย. 2569 · 10:24 น.',
     sourceSystem: 'ระบบคำขอ CAMT Navigator + CMU ERP',
+    quarter: 'q3',
     fund3D: '0201001 · 69222D532C00101',
     officerNote: 'กำลังตรวจสอบความสอดคล้องรหัสหมวดรายจ่าย 3D',
   },
@@ -165,6 +190,7 @@ export const INITIAL_BUDGET_REQUESTS: BudgetRequestItem[] = [
     daysPending: 4,
     updatedAt: '26 พ.ย. 2569 · 16:10 น.',
     sourceSystem: 'CMU e-Procurement (PO-2569-029)',
+    quarter: 'q3',
     fund3D: '0201001 · 69222D532C00118',
     officerNote: 'ใบตรวจรับพัสดุครบถ้วน รอเทียบยอด PO เข้าบัญชี',
   },
@@ -185,6 +211,7 @@ export const INITIAL_BUDGET_REQUESTS: BudgetRequestItem[] = [
     daysPending: 5,
     updatedAt: '26 พ.ย. 2569 · 15:40 น.',
     sourceSystem: 'ระบบคำขอ CAMT Navigator',
+    quarter: 'q3',
     fund3D: '0201001 · 69222D532C00084',
     officerNote: 'ขอแนบประมาณการค่าใช้จ่ายรายหัว และใบเสนอราคาสถานที่เพิ่มเติม (แจ้งเจ้าหน้าที่งบได้ทาง Teams)',
   },
@@ -205,6 +232,7 @@ export const INITIAL_BUDGET_REQUESTS: BudgetRequestItem[] = [
     daysPending: 3,
     updatedAt: '25 พ.ย. 2569 · 13:15 น.',
     sourceSystem: 'ระบบคำขอ CAMT Navigator · รอเจ้าหน้าที่งบอนุมัติ',
+    quarter: 'q3',
     fund3D: '0201001 · 69222D532C00052',
     officerNote: 'เจ้าหน้าที่งบกำลังตรวจสอบวันปิดงบประมาณและการกันเงินข้ามปี เพื่อพิจารณาอนุมัติเข้า CMU ERP',
   },
@@ -225,6 +253,7 @@ export const INITIAL_BUDGET_REQUESTS: BudgetRequestItem[] = [
     daysPending: 0,
     updatedAt: '24 พ.ย. 2569 · 11:05 น.',
     sourceSystem: 'CMU ERP + GFMIS Cleared (PO-2569-DG01)',
+    quarter: 'q1',
     fund3D: '0201001 · 69222D532C00120',
     officerNote: 'โอนจ่ายเรียบร้อย เลขที่เอกสาร ERP #FM-69-0412',
   },
@@ -312,3 +341,132 @@ export const getCoordinatorForDept = (deptCode: string, deptName: string): DeptC
     lastContacted: 'อัปเดตล่าสุด 25 พ.ย. 2569',
   };
 };
+
+const buildAllProjectRequests = (): BudgetRequestItem[] => {
+  const flagshipCodes = new Set(FLAGSHIP_BUDGET_REQUESTS.map((r) => r.projectCode));
+  const generated: BudgetRequestItem[] = [];
+
+  INITIAL_PROJECTS.forEach((prj, idx) => {
+    if (flagshipCodes.has(prj.code)) return;
+
+    const deptCodeMatch = prj.dept.match(/\(([^)]+)\)/);
+    const deptCode = deptCodeMatch ? deptCodeMatch[1] : 'CAMT';
+    const cleanDeptName = prj.dept.replace(/\s*\([^)]*\)/, '');
+    const coord = getCoordinatorForDept(deptCode, cleanDeptName);
+    const requesterName =
+      prj.head && !prj.head.includes('รอระบุ') ? prj.head : coord.coordinatorName;
+    const requesterContact = `${coord.email} · ภายใน ${coord.ext}`;
+    const reqId = `REQ-2569-${String(idx + 20).padStart(3, '0')}`;
+    const fund3D = `${prj.fund3D || '0201001'} · ${prj.id3D || `69222D532C${String(idx + 100).padStart(5, '0')}`}`;
+
+    if (prj.quarter === 'q4') {
+      // Quarter 4 has not started yet — no active request/process items
+      return;
+    }
+
+    // Q1 & Q2 projects (passed quarters) OR Q3 projects that have already disbursed 100% -> 100% completed in CMU ERP
+    if (prj.quarter === 'q1' || prj.quarter === 'q2' || isProjectClosed(prj)) {
+      generated.push({
+        id: reqId,
+        projectCode: prj.code,
+        projectTitle: prj.title,
+        deptCode,
+        deptName: cleanDeptName,
+        requesterName,
+        requesterContact,
+        requestType: 'ขอเบิกจ่าย / ตรวจรับงวดงาน',
+        amount: prj.spent || prj.allocated,
+        reason: `เบิกจ่ายงบประมาณและส่งมอบผลการดำเนินงานตามแผนปฏิบัติการ (${prj.periodLabel || ''}) ครบสมบูรณ์`,
+        currentStage: 'erp_cleared',
+        statusBadge: 'บันทึก CMU ERP สำเร็จ',
+        needsActionFrom: 'project_owner',
+        daysPending: 0,
+        updatedAt:
+          prj.quarter === 'q1'
+            ? '28 ธ.ค. 2568 · 15:30 น.'
+            : prj.quarter === 'q2'
+              ? '27 มี.ค. 2569 · 16:00 น.'
+              : '25 พ.ย. 2569 · 16:20 น.',
+        sourceSystem: 'CMU ERP + GFMIS Cleared',
+        quarter: prj.quarter,
+        fund3D,
+        officerNote: 'ดำเนินการครบทั้ง 5 ขั้นตอนและตัดจ่ายในระบบ CMU ERP เรียบร้อยแล้ว (100%)',
+      });
+      return;
+    }
+
+    // Active in-progress Q3 projects distributed across steps 2, 3, and 4
+    const bucket = idx % 3;
+    if (bucket === 0) {
+      generated.push({
+        id: reqId,
+        projectCode: prj.code,
+        projectTitle: prj.title,
+        deptCode,
+        deptName: cleanDeptName,
+        requesterName,
+        requesterContact,
+        requestType: 'ขอเบิกจ่าย / ตรวจรับงวดงาน',
+        amount: Math.max(15000, prj.allocated - prj.spent),
+        reason: `ส่งมอบพัสดุและตรวจรับงวดงานโครงการประจำไตรมาส 3 (${prj.periodLabel || ''})`,
+        currentStage: 'procurement_check',
+        statusBadge: 'รอพัสดุ/บัญชีตรวจ',
+        needsActionFrom: 'budget_officer',
+        daysPending: (idx % 4) + 1,
+        updatedAt: '26 พ.ย. 2569 · 14:15 น.',
+        sourceSystem: 'CMU e-Procurement + CAMT Navigator',
+        quarter: 'q3',
+        fund3D,
+        officerNote: 'ใบตรวจรับพัสดุครบถ้วน อยู่ระหว่างเทียบยอด PO เข้าบัญชี',
+      });
+    } else if (bucket === 1) {
+      generated.push({
+        id: reqId,
+        projectCode: prj.code,
+        projectTitle: prj.title,
+        deptCode,
+        deptName: cleanDeptName,
+        requesterName,
+        requesterContact,
+        requestType: 'ขอโอนเปลี่ยนแปลงงบประมาณ',
+        amount: Math.max(10000, Math.round((prj.allocated - prj.spent) * 0.5)),
+        reason: 'ปรับเกลี่ยหมวดรายจ่ายให้สอดคล้องกับการดำเนินงานจริงในไตรมาส 3',
+        currentStage: 'budget_review',
+        statusBadge: 'รอตรวจงบประมาณ',
+        needsActionFrom: 'budget_officer',
+        daysPending: (idx % 3) + 1,
+        updatedAt: '27 พ.ย. 2569 · 11:10 น.',
+        sourceSystem: 'ระบบคำขอ CAMT Navigator + CMU ERP',
+        quarter: 'q3',
+        fund3D,
+        officerNote: 'กำลังตรวจสอบความสอดคล้องรหัสหมวดรายจ่าย 3 มิติ',
+      });
+    } else {
+      generated.push({
+        id: reqId,
+        projectCode: prj.code,
+        projectTitle: prj.title,
+        deptCode,
+        deptName: cleanDeptName,
+        requesterName,
+        requesterContact,
+        requestType: 'ขอเบิกจ่าย / ตรวจรับงวดงาน',
+        amount: Math.max(20000, prj.allocated - prj.spent),
+        reason: 'ผ่านการตรวจงบและพัสดุแล้ว รอผู้บริหารลงนามอนุมัติก่อนตัดยอดเข้า CMU ERP',
+        currentStage: 'exec_approval',
+        statusBadge: 'ส่งต่อผู้บริหารอนุมัติ',
+        needsActionFrom: 'executive',
+        daysPending: 1,
+        updatedAt: '27 พ.ย. 2569 · 13:40 น.',
+        sourceSystem: 'CMU ERP Workflow',
+        quarter: 'q3',
+        fund3D,
+        officerNote: 'เจ้าหน้าที่งบและพัสดุตรวจสอบครบถ้วน ส่งต่อผู้บริหารอนุมัติ',
+      });
+    }
+  });
+
+  return [...FLAGSHIP_BUDGET_REQUESTS, ...generated];
+};
+
+export const INITIAL_BUDGET_REQUESTS: BudgetRequestItem[] = buildAllProjectRequests();

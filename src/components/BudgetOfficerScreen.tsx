@@ -5,6 +5,9 @@ import {
   INITIAL_CATEGORIES,
   ProjectItem,
   QuarterType,
+  isProjectClosed,
+  isProjectOverdue,
+  deriveProjectEncumbered,
 } from '../data/mockData';
 import {
   BUDGET_TEAM_CONTACTS,
@@ -63,19 +66,6 @@ const QUARTER_LABELS: Record<QuarterType, string> = {
   q2: 'ไตรมาส 2 (ม.ค. - มี.ค. 69)',
   q3: 'ไตรมาส 3 (เม.ย. - มิ.ย. 69)',
   q4: 'ไตรมาส 4 (ก.ค. - ก.ย. 69)',
-};
-
-const deriveEncumbered = (prj: ProjectItem): number => {
-  if (prj.status === 'approved' && prj.allocated === prj.spent) return 0;
-  if (prj.quarter === 'q4' || prj.quarter === 'q1') return 0;
-  const remaining = Math.max(0, prj.allocated - prj.spent);
-  return Math.round(remaining * 0.35);
-};
-
-const isProjectOverdue = (prj: ProjectItem, index: number): boolean => {
-  if (prj.status === 'approved' && prj.allocated === prj.spent) return false;
-  if (prj.quarter === 'q1' || prj.quarter === 'q4') return false;
-  return prj.completionPct < 55 || index % 17 === 1;
 };
 
 export const BudgetOfficerScreen = ({
@@ -141,10 +131,10 @@ export const BudgetOfficerScreen = ({
 
   const enrichedProjects = useMemo(() => {
     return quarterProjects.map((prj, idx) => {
-      const encumbered = deriveEncumbered(prj);
+      const encumbered = deriveProjectEncumbered(prj);
       const available = Math.max(0, prj.allocated - prj.spent - encumbered);
-      const isClosed = prj.status === 'approved' && prj.allocated === prj.spent;
-      const overdue = isProjectOverdue(prj, idx);
+      const isClosed = isProjectClosed(prj);
+      const overdue = isProjectOverdue(prj);
 
       // 7 Executive-presentation ledger metrics for P' Nammon
       const approvedAmount =
@@ -278,13 +268,24 @@ export const BudgetOfficerScreen = ({
     });
   }, [enrichedProjects]);
 
-  const officerActionRequestsCount = requests.filter(
+  const [requestPage, setRequestPage] = useState(1);
+  const REQUESTS_PER_PAGE = 10;
+
+  const quarterRequests = useMemo(
+    () =>
+      selectedQuarter === 'all'
+        ? requests
+        : requests.filter((r) => !r.quarter || r.quarter === selectedQuarter),
+    [requests, selectedQuarter]
+  );
+
+  const officerActionRequestsCount = quarterRequests.filter(
     (r) => r.needsActionFrom === 'budget_officer' && r.currentStage !== 'erp_cleared'
   ).length;
   const pendingPOCount = commitments.filter((c) => !c.status.includes('อนุมัติ')).length;
 
   const filteredRequests = useMemo(() => {
-    return requests.filter((req) => {
+    return quarterRequests.filter((req) => {
       if (requestStatusFilter === 'officer' && req.needsActionFrom !== 'budget_officer') return false;
       if (requestStatusFilter === 'waiting_docs' && req.statusBadge !== 'ขอเอกสารเพิ่มเติม') return false;
       if (requestStatusFilter === 'exec' && req.currentStage !== 'exec_approval') return false;
@@ -295,13 +296,20 @@ export const BudgetOfficerScreen = ({
       }
       return true;
     });
-  }, [requests, requestStatusFilter, effectiveSearch]);
+  }, [quarterRequests, requestStatusFilter, effectiveSearch]);
+
+  const totalRequestPages = Math.max(1, Math.ceil(filteredRequests.length / REQUESTS_PER_PAGE));
+  const safeRequestPage = Math.min(requestPage, totalRequestPages);
+  const paginatedRequests = filteredRequests.slice(
+    (safeRequestPage - 1) * REQUESTS_PER_PAGE,
+    safeRequestPage * REQUESTS_PER_PAGE
+  );
 
   const deptDirectory = useMemo(() => {
     return departments
       .map((dept) => {
         const deptPrjs = projects.filter((p) => p.dept.includes(`(${dept.code})`));
-        const overdue = deptPrjs.filter((p, idx) => isProjectOverdue(p, idx)).length;
+        const overdue = deptPrjs.filter((p) => isProjectOverdue(p)).length;
         const allocated = deptPrjs.reduce((s, p) => s + p.allocated, 0);
         const spent = deptPrjs.reduce((s, p) => s + p.spent, 0);
         const coord = getCoordinatorForDept(dept.code, dept.name);
@@ -933,7 +941,9 @@ export const BudgetOfficerScreen = ({
                   {paginatedProjects.length === 0 ? (
                     <tr>
                       <td colSpan={10} className="py-10 text-center text-[#79564b]">
-                        ไม่พบโครงการที่ตรงกับเงื่อนไขการกรอง
+                        {selectedQuarter === 'q4'
+                          ? 'ยังไม่ถึงช่วงเวลาดำเนินงานของไตรมาส 4 (ก.ค. – ก.ย. 2569) — ยังไม่มีโครงการหรือ Process การเบิกจ่ายในไตรมาสนี้'
+                          : 'ไม่พบโครงการที่ตรงกับเงื่อนไขการกรอง'}
                       </td>
                     </tr>
                   ) : (
@@ -1104,24 +1114,27 @@ export const BudgetOfficerScreen = ({
 
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  { id: 'all', label: `ทั้งหมด (${requests.length})` },
+                  { id: 'all', label: `ทั้งหมด (${quarterRequests.length})` },
                   { id: 'officer', label: `รอเจ้าหน้าที่งบตรวจ (${officerActionRequestsCount})` },
                   {
                     id: 'waiting_docs',
-                    label: `ขอเอกสารเพิ่ม (${requests.filter((r) => r.statusBadge === 'ขอเอกสารเพิ่มเติม').length})`,
+                    label: `ขอเอกสารเพิ่ม (${quarterRequests.filter((r) => r.statusBadge === 'ขอเอกสารเพิ่มเติม').length})`,
                   },
                   {
                     id: 'exec',
-                    label: `รอผู้บริหาร (${requests.filter((r) => r.currentStage === 'exec_approval').length})`,
+                    label: `รอผู้บริหาร (${quarterRequests.filter((r) => r.currentStage === 'exec_approval').length})`,
                   },
                   {
                     id: 'done',
-                    label: `เข้า ERP แล้ว (${requests.filter((r) => r.currentStage === 'erp_cleared').length})`,
+                    label: `เข้า ERP แล้ว (${quarterRequests.filter((r) => r.currentStage === 'erp_cleared').length})`,
                   },
                 ].map((chip) => (
                   <button
                     key={chip.id}
-                    onClick={() => setRequestStatusFilter(chip.id)}
+                    onClick={() => {
+                      setRequestStatusFilter(chip.id);
+                      setRequestPage(1);
+                    }}
                     className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                       requestStatusFilter === chip.id
                         ? 'bg-[#e87722] text-white'
@@ -1135,7 +1148,26 @@ export const BudgetOfficerScreen = ({
             </div>
 
             <div className="space-y-4">
-              {filteredRequests.map((req) => {
+              {paginatedRequests.length === 0 ? (
+                selectedQuarter === 'q4' ? (
+                  <div className="py-10 px-6 text-center rounded-2xl bg-[#f7f9ff] border border-dashed border-[#ddc1b2] space-y-2">
+                    <span className="w-11 h-11 rounded-2xl bg-[#ebeef3] text-[#79564b] inline-flex items-center justify-center">
+                      <span className="material-symbols-outlined text-[24px]">event_upcoming</span>
+                    </span>
+                    <p className="text-sm font-extrabold text-[#181c20]">
+                      ยังไม่ถึงช่วงเวลาดำเนินงานของไตรมาส 4 (ก.ค. – ก.ย. 2569)
+                    </p>
+                    <p className="text-xs text-[#564337]">
+                      ปัจจุบันอยู่ในไตรมาส 3 จึงยังไม่มีโครงการหรือคำขอที่เปิด Process การเบิกจ่ายในไตรมาส 4
+                    </p>
+                  </div>
+                ) : (
+                  <div className="py-10 text-center rounded-xl bg-[#f7f9ff] text-xs text-[#564337]">
+                    ไม่พบรายการคำขอที่ตรงกับตัวกรองในไตรมาสนี้
+                  </div>
+                )
+              ) : (
+              paginatedRequests.map((req) => {
                 const currentStageMeta = WORKFLOW_STAGES.find((s) => s.id === req.currentStage);
                 const canOfficerApprove =
                   req.currentStage === 'budget_review' || req.currentStage === 'procurement_check';
@@ -1340,8 +1372,52 @@ export const BudgetOfficerScreen = ({
                     )}
                   </div>
                 );
-              })}
+              })
+              )}
             </div>
+
+            {totalRequestPages > 1 && (
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[#ebeef3]">
+                <p className="text-xs text-[#79564b]">
+                  หน้า <strong>{safeRequestPage}</strong> จาก <strong>{totalRequestPages}</strong> ({filteredRequests.length} รายการ)
+                </p>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    onClick={() => setRequestPage((p) => Math.max(1, p - 1))}
+                    disabled={safeRequestPage === 1}
+                    className="px-3 py-1.5 rounded-lg border border-[#ddc1b2]/50 text-xs font-bold text-[#564337] hover:bg-[#ebeef3] disabled:opacity-40 cursor-pointer"
+                  >
+                    ก่อนหน้า
+                  </button>
+                  {Array.from({ length: totalRequestPages }, (_, i) => i + 1)
+                    .filter((page) => page === 1 || page === totalRequestPages || Math.abs(page - safeRequestPage) <= 2)
+                    .map((page, idx, arr) => (
+                      <span key={page} className="inline-flex items-center gap-1.5">
+                        {idx > 0 && arr[idx - 1] !== page - 1 && (
+                          <span className="text-xs text-[#79564b] px-1">...</span>
+                        )}
+                        <button
+                          onClick={() => setRequestPage(page)}
+                          className={`w-8 h-8 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                            safeRequestPage === page
+                              ? 'bg-[#e87722] text-white'
+                              : 'bg-[#f1f4f9] text-[#564337] hover:bg-[#ebeef3]'
+                          }`}
+                        >
+                          {page}
+                        </button>
+                      </span>
+                    ))}
+                  <button
+                    onClick={() => setRequestPage((p) => Math.min(totalRequestPages, p + 1))}
+                    disabled={safeRequestPage === totalRequestPages}
+                    className="px-3 py-1.5 rounded-lg border border-[#ddc1b2]/50 text-xs font-bold text-[#564337] hover:bg-[#ebeef3] disabled:opacity-40 cursor-pointer"
+                  >
+                    ถัดไป
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
 
           {/* PO / Commitment Clearance Queue synced with Disbursement */}

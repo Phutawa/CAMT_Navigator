@@ -197,7 +197,8 @@ export const INITIAL_DEPARTMENTS: DepartmentSummary[] = [
 ];
 
 type ProjectQuarter = 'q1' | 'q2' | 'q3' | 'q4';
-const quarters: ProjectQuarter[] = ['q3', 'q2', 'q1', 'q4'];
+// Quarter 4 has not started yet — all active fiscal year projects up to current period belong to Q1, Q2, Q3
+const quarters: ProjectQuarter[] = ['q3', 'q2', 'q1', 'q3'];
 const periodLabels: Record<string, string> = {
   q1: 'ต.ค. - ธ.ค. 2568',
   q2: 'ม.ค. - มี.ค. 2569',
@@ -318,7 +319,7 @@ const flagshipMap: Record<string, Partial<ProjectItem>[]> = {
       code: 'PRJ-2569-Q4-03',
       title: 'โครงการทุนวิจัย Seed Fund สำหรับอาจารย์รุ่นใหม่และนักวิจัยหลังปริญญาเอก',
       head: 'ศ.ดร. สมชาย มงคลศิลป์',
-      quarter: 'q4',
+      quarter: 'q3',
       description: 'จัดสรรทุนวิจัยนำร่องโครงการต่อยอดเชิงพาณิชย์และตีพิมพ์วารสาร Q1 Top Tier',
     },
   ],
@@ -613,48 +614,57 @@ const buildAllSyncedProjects = (): ProjectItem[] => {
       prjsInCat.forEach((p) => {
         const flagship = flagships[p.i] || null;
         let q: ProjectQuarter = flagship?.quarter || ((dept.prjCount === 1 || p.i === 0) ? 'q3' : quarters[(dIdx * 2 + p.i) % quarters.length]);
-        if (q === 'q4' && cellR <= 0) q = 'q3';
+        if (q === 'q4') q = 'q3';
         if (dept.code === 'RES-02') q = p.i === 0 ? 'q2' : 'q3';
         p.quarter = q;
       });
 
-      const nonQ4 = prjsInCat.filter(p => p.quarter !== 'q4');
-      let nonQ4Count = nonQ4.length;
-      if (nonQ4Count === 0 && cellS > 0) {
+      // Ensure at least one Q3 project exists whenever there is remaining unspent budget (cellR > 0),
+      // so Q1 and Q2 projects are always 100% completed (spent === allocated).
+      let q3Prjs = prjsInCat.filter(p => p.quarter === 'q3');
+      if (q3Prjs.length === 0 && cellR > 0) {
         prjsInCat[0].quarter = 'q3';
-        nonQ4Count = 1;
+        q3Prjs = [prjsInCat[0]];
       }
 
-      const baseSpent = nonQ4Count > 0 ? Math.floor(cellS / nonQ4Count) : 0;
-      const spentRem = nonQ4Count > 0 ? cellS - baseSpent * nonQ4Count : 0;
+      const totalCount = prjsInCat.length;
+      const baseSpent = totalCount > 0 ? Math.floor(cellS / totalCount) : 0;
+      const spentRem = totalCount > 0 ? cellS - baseSpent * totalCount : 0;
 
-      const baseR = prjsInCat.length > 0 ? Math.floor(cellR / prjsInCat.length) : 0;
-      const remR = prjsInCat.length > 0 ? cellR - baseR * prjsInCat.length : 0;
+      const q3Count = q3Prjs.length;
+      const baseR = q3Count > 0 ? Math.floor(cellR / q3Count) : 0;
+      const remR = q3Count > 0 ? cellR - baseR * q3Count : 0;
 
-      let assignedNonQ4 = 0;
+      const activeFlagshipCodes = new Set([
+        'PRJ-2569-SE01',
+        'PRJ-2569-DII02',
+        'PRJ-2569-STU01',
+        'PRJ-2569-RES01',
+      ]);
+
+      let assignedQ3 = 0;
       prjsInCat.forEach((p, idxInCat) => {
-        let spent = 0;
-        if (p.quarter !== 'q4') {
-          spent = assignedNonQ4 === 0 ? baseSpent + spentRem : baseSpent;
-          assignedNonQ4++;
+        let spent = idxInCat === 0 ? baseSpent + spentRem : baseSpent;
+        let rShare = 0;
+        if (p.quarter === 'q3' && q3Count > 0) {
+          rShare = assignedQ3 === 0 ? baseR + remR : baseR;
+          assignedQ3++;
         }
-        const rShare = idxInCat === 0 ? baseR + remR : baseR;
-        const alloc = spent + rShare;
+        let alloc = spent + rShare;
 
         const themes = projectThemes[cat] || projectThemes.academic;
         const theme = themes[p.i % themes.length];
         const flagship = flagships[p.i] || null;
 
-        const pct = alloc > 0 ? Math.min(100, Math.round((spent / alloc) * 100)) : 0;
-        const status: ProjectItem['status'] =
-          p.quarter === 'q1' || p.quarter === 'q2'
-            ? 'approved'
-            : p.quarter === 'q3'
-              ? (pct >= 80 ? 'approved' : 'active')
-              : 'pending';
+        // Ensure the 4 active Q3 flagship projects have remaining budget in process
+        if (flagship && activeFlagshipCodes.has(flagship.code) && p.quarter === 'q3' && rShare === 0 && alloc > 0) {
+          spent = Math.round(alloc * 0.68);
+        }
 
-        const completionPct =
-          p.quarter === 'q1' ? 100 : p.quarter === 'q2' ? 92 : p.quarter === 'q3' ? pct : 0;
+        const pct = alloc > 0 ? Math.min(100, Math.round((spent / alloc) * 100)) : 100;
+        const isCompleted = p.quarter === 'q1' || p.quarter === 'q2' || spent >= alloc;
+        const status: ProjectItem['status'] = isCompleted ? 'approved' : 'active';
+        const completionPct = isCompleted ? 100 : pct;
 
         const project: ProjectItem = {
           id: flagship?.id || `prj-${dept.code.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${p.i + 1}`,
@@ -685,6 +695,20 @@ const buildAllSyncedProjects = (): ProjectItem[] => {
 
 export const INITIAL_PROJECTS: ProjectItem[] = buildAllSyncedProjects();
 export const ALL_SYNCED_PROJECTS: ProjectItem[] = INITIAL_PROJECTS;
+
+// Shared Single Source of Truth helpers for project financial status across Executive, Budget Officer, and Project Owner
+export const isProjectClosed = (prj: ProjectItem): boolean =>
+  prj.quarter === 'q1' ||
+  prj.quarter === 'q2' ||
+  (prj.status === 'approved' && prj.allocated <= prj.spent);
+
+export const isProjectOverdue = (prj: ProjectItem): boolean =>
+  !isProjectClosed(prj) && prj.quarter === 'q3' && prj.completionPct < 55;
+
+export const deriveProjectEncumbered = (prj: ProjectItem): number => {
+  if (isProjectClosed(prj) || prj.quarter !== 'q3') return 0;
+  return Math.round(Math.max(0, prj.allocated - prj.spent) * 0.35);
+};
 
 export const OFFICIAL_REPORT_2569_DG_P1_001: OfficialProjectReportData = {
   projectCode: '2569-DG-P1-001',

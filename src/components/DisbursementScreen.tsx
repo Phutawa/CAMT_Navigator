@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
-import { CommitmentItem, INITIAL_COMMITMENTS, ALL_SYNCED_PROJECTS } from '../data/mockData';
+import { CommitmentItem, INITIAL_COMMITMENTS, ALL_SYNCED_PROJECTS, ProjectItem } from '../data/mockData';
 import { UserRole } from '../data/roleData';
 
 interface DisbursementScreenProps {
   currentRole?: UserRole;
   searchQuery?: string;
+  projects?: ProjectItem[];
   commitments?: CommitmentItem[];
   pendingApproved?: boolean;
   onNotifyAlert: () => void;
@@ -32,6 +33,7 @@ const getVisiblePages = (current: number, total: number): (number | string)[] =>
 export const DisbursementScreen = ({
   currentRole = 'budget_officer',
   searchQuery = '',
+  projects: propProjects,
   commitments: propCommitments,
   pendingApproved = false,
   onNotifyAlert,
@@ -71,9 +73,10 @@ export const DisbursementScreen = ({
     setCurrentPage(1);
   }, [departmentFilter, statusFilter, amountFilter]);
 
-  // Derive all 186 projects from the master Single Source of Truth
+  // Derive all 186 projects from the live Single Source of Truth
+  const sourceProjects = propProjects ?? ALL_SYNCED_PROJECTS;
   const projects = useMemo(() => {
-    return ALL_SYNCED_PROJECTS.map((p, idx) => {
+    return sourceProjects.map((p, idx) => {
       const deptCode = CATEGORY_TO_DEPT_CODE[p.category] || 'ACI';
       const remaining = p.allocated - p.spent;
 
@@ -123,7 +126,7 @@ export const DisbursementScreen = ({
         issue,
       };
     });
-  }, []);
+  }, [sourceProjects]);
 
   const filteredProjects = projects.filter(p => {
     let match = true;

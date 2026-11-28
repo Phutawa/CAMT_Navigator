@@ -1,10 +1,20 @@
 import { useState } from 'react';
-import { ProjectItem, StrategicCategory, QuarterType, INITIAL_DEPARTMENTS } from '../data/mockData';
+import {
+  ProjectItem,
+  StrategicCategory,
+  QuarterType,
+  DepartmentSummary,
+  INITIAL_DEPARTMENTS,
+  isProjectClosed,
+  isProjectOverdue,
+  deriveProjectEncumbered,
+} from '../data/mockData';
 import { BUDGET_TEAM_CONTACTS, BudgetRequestItem } from '../data/roleData';
 import { DeptBudgetBarChart, BudgetDonutChart, DisbursementTrendChart } from './BudgetCharts';
 
 interface OverviewScreenProps {
   categories: StrategicCategory[];
+  departments?: DepartmentSummary[];
   projects: ProjectItem[];
   requests?: BudgetRequestItem[];
   searchQuery: string;
@@ -36,6 +46,7 @@ const QUARTER_TARGET_PCT: Record<QuarterType, number> = {
 
 export const OverviewScreen = ({
   categories,
+  departments = INITIAL_DEPARTMENTS,
   projects,
   requests = [],
   searchQuery,
@@ -71,8 +82,8 @@ export const OverviewScreen = ({
 
     const matchesCategory = selectedCategoryId === 'all' || p.category === selectedCategoryId;
 
-    const isClosed = p.status === 'approved' && p.allocated === p.spent;
-    const isOverdue = !isClosed && p.quarter !== 'q1' && p.quarter !== 'q4' && p.completionPct < 55;
+    const isClosed = isProjectClosed(p);
+    const isOverdue = isProjectOverdue(p);
     let matchesStatus = true;
     if (statusFilter === 'closed') matchesStatus = isClosed;
     if (statusFilter === 'overdue') matchesStatus = isOverdue;
@@ -81,18 +92,13 @@ export const OverviewScreen = ({
     return matchesSearch && matchesCategory && matchesStatus;
   });
 
-  // Calculate active totals directly from projects
+  // Calculate active totals directly from projects (Single Source of Truth)
   const isAllFilter =
     selectedQuarter === 'all' && selectedCategoryId === 'all' && statusFilter === 'all';
   const projectsAllocated = filteredProjects.reduce((s, p) => s + p.allocated, 0);
   const activeAllocated = isAllFilter ? totalAllocated : projectsAllocated;
   const activeSpent = filteredProjects.reduce((s, p) => s + p.spent, 0);
-  const activeEncumbered = filteredProjects.reduce((s, p) => {
-    if ((p.status === 'approved' && p.allocated === p.spent) || p.quarter === 'q1' || p.quarter === 'q4') {
-      return s;
-    }
-    return s + Math.round(Math.max(0, p.allocated - p.spent) * 0.35);
-  }, 0);
+  const activeEncumbered = filteredProjects.reduce((s, p) => s + deriveProjectEncumbered(p), 0);
   const activeAvailable = Math.max(0, activeAllocated - activeSpent - activeEncumbered);
   const activeSpentPct =
     projectsAllocated > 0 ? Number(((activeSpent / projectsAllocated) * 100).toFixed(1)) : 0;
@@ -437,7 +443,7 @@ export const OverviewScreen = ({
         <div className="grid grid-cols-1 xl:grid-cols-5 gap-4 items-stretch">
           <div className="xl:col-span-3 flex flex-col h-full">
             <DeptBudgetBarChart
-              departments={INITIAL_DEPARTMENTS}
+              departments={departments}
               projects={filteredProjects}
               selectedQuarter={selectedQuarter}
               selectedCategoryId={selectedCategoryId}
@@ -499,12 +505,26 @@ export const OverviewScreen = ({
         {/* Project Card Items */}
         <div className="space-y-3">
           {filteredProjects.length === 0 ? (
-            <div className="text-center py-10 bg-[#f8fafc] rounded-xl text-xs text-[#79564b]">
-              ไม่พบโครงการตามเงื่อนไขที่เลือกในไตรมาสนี้
-            </div>
+            selectedQuarter === 'q4' ? (
+              <div className="py-10 px-6 text-center bg-[#f8fafc] rounded-2xl border border-dashed border-[#ddc1b2] space-y-2">
+                <span className="w-11 h-11 rounded-2xl bg-[#ebeef3] text-[#79564b] inline-flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[24px]">event_upcoming</span>
+                </span>
+                <p className="text-sm font-extrabold text-[#181c20]">
+                  ยังไม่ถึงช่วงเวลาดำเนินงานของไตรมาส 4 (ก.ค. – ก.ย. 2569)
+                </p>
+                <p className="text-xs text-[#79564b]">
+                  ปัจจุบันอยู่ในไตรมาส 3 จึงยังไม่มีโครงการหรือ Process การเบิกจ่ายที่เปิดในไตรมาส 4
+                </p>
+              </div>
+            ) : (
+              <div className="text-center py-10 bg-[#f8fafc] rounded-xl text-xs text-[#79564b]">
+                ไม่พบโครงการตามเงื่อนไขที่เลือกในไตรมาสนี้
+              </div>
+            )
           ) : (
             filteredProjects.map((prj) => {
-              const isClosed = prj.status === 'approved' && prj.allocated === prj.spent;
+              const isClosed = isProjectClosed(prj);
               return (
                 <div
                   key={prj.id}

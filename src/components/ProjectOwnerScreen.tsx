@@ -1,6 +1,18 @@
 import { useMemo, useState } from 'react';
-import { CommitmentItem, ProjectItem, QuarterType } from '../data/mockData';
-import { BUDGET_TEAM_CONTACTS, BudgetRequestItem, WORKFLOW_STAGES } from '../data/roleData';
+import {
+  CommitmentItem,
+  ProjectItem,
+  QuarterType,
+  isProjectClosed,
+  isProjectOverdue,
+  deriveProjectEncumbered,
+} from '../data/mockData';
+import {
+  BUDGET_TEAM_CONTACTS,
+  BudgetRequestItem,
+  isProjectOwnedByCurrentOwner,
+  WORKFLOW_STAGES,
+} from '../data/roleData';
 import { WorkflowPipeline } from './WorkflowPipeline';
 
 interface ProjectOwnerScreenProps {
@@ -35,12 +47,6 @@ const QUARTER_LABELS: Record<QuarterType, string> = {
   q2: 'ไตรมาส 2 (ม.ค. - มี.ค. 69)',
   q3: 'ไตรมาส 3 (เม.ย. - มิ.ย. 69)',
   q4: 'ไตรมาส 4 (ก.ค. - ก.ย. 69)',
-};
-
-const deriveEncumbered = (prj: ProjectItem): number => {
-  if (prj.status === 'approved' && prj.allocated === prj.spent) return 0;
-  if (prj.quarter === 'q1' || prj.quarter === 'q4') return 0;
-  return Math.round(Math.max(0, prj.allocated - prj.spent) * 0.35);
 };
 
 export function ProjectOwnerScreen({
@@ -91,15 +97,9 @@ export function ProjectOwnerScreen({
     },
   ]);
 
-  // Projects assigned to this Project Owner (BSC-SE + flagship collaborative projects)
+  // Projects assigned to this Project Owner (Single Source of Truth shared across tabs)
   const ownerAllProjects = useMemo(() => {
-    const owned = projects.filter(
-      (p) =>
-        p.dept.includes('(BSC-SE)') ||
-        p.code === 'PRJ-2569-DII02' ||
-        p.code === 'PRJ-2569-STU01' ||
-        p.code === '2569-DG-P1-001'
-    );
+    const owned = projects.filter((p) => isProjectOwnedByCurrentOwner(p));
     return owned.length > 0 ? owned : projects.slice(0, 8);
   }, [projects]);
 
@@ -109,10 +109,10 @@ export function ProjectOwnerScreen({
     return ownerAllProjects
       .filter((p) => (selectedQuarter === 'all' ? true : p.quarter === selectedQuarter))
       .map((prj) => {
-        const encumbered = deriveEncumbered(prj);
+        const encumbered = deriveProjectEncumbered(prj);
         const available = Math.max(0, prj.allocated - prj.spent - encumbered);
-        const isClosed = prj.status === 'approved' && prj.allocated === prj.spent;
-        const isOverdue = !isClosed && prj.quarter !== 'q1' && prj.quarter !== 'q4' && prj.completionPct < 55;
+        const isClosed = isProjectClosed(prj);
+        const isOverdue = isProjectOverdue(prj);
         return { prj, encumbered, available, isClosed, isOverdue };
       });
   }, [ownerAllProjects, selectedQuarter]);
@@ -141,10 +141,29 @@ export function ProjectOwnerScreen({
     return { allocated, spent, encumbered, available, spentPct, overdueCount };
   }, [filteredProjects]);
 
-  const actionNeededRequests = requests.filter((r) => r.statusBadge === 'ขอเอกสารเพิ่มเติม');
+  // Requests belonging ONLY to this Project Owner's projects (Single Source of Truth)
+  const ownerProjectCodes = useMemo(
+    () => new Set(ownerAllProjects.map((p) => p.code)),
+    [ownerAllProjects]
+  );
+
+  const ownerRequests = useMemo(() => {
+    return requests.filter((r) => {
+      const isOwned =
+        ownerProjectCodes.has(r.projectCode) || isProjectOwnedByCurrentOwner(r);
+      if (!isOwned) return false;
+      if (selectedQuarter !== 'all') {
+        const reqQuarter = r.quarter || 'q3';
+        if (reqQuarter !== selectedQuarter) return false;
+      }
+      return true;
+    });
+  }, [requests, ownerProjectCodes, selectedQuarter]);
+
+  const actionNeededRequests = ownerRequests.filter((r) => r.statusBadge === 'ขอเอกสารเพิ่มเติม');
 
   const filteredRequests = useMemo(() => {
-    return requests.filter((req) => {
+    return ownerRequests.filter((req) => {
       if (requestFilter === 'action_needed' && req.statusBadge !== 'ขอเอกสารเพิ่มเติม') return false;
       if (
         requestFilter === 'in_progress' &&
@@ -158,7 +177,7 @@ export function ProjectOwnerScreen({
       }
       return true;
     });
-  }, [requests, requestFilter, effectiveSearch]);
+  }, [ownerRequests, requestFilter, effectiveSearch]);
 
   const openCreateModalForProject = (projectId?: string) => {
     if (projectId) setSelectedProjectId(projectId);
@@ -187,6 +206,7 @@ export function ProjectOwnerScreen({
       daysPending: 0,
       updatedAt: 'เพิ่งส่งคำขอเมื่อสักครู่',
       sourceSystem: 'ระบบคำขอ CAMT Navigator · ส่งถึงเจ้าหน้าที่งบ',
+      quarter: chosenProject?.quarter || (selectedQuarter === 'all' ? 'q3' : selectedQuarter),
       fund3D: chosenProject?.fund3D || '0201001',
       officerNote: 'ส่งคำขอเข้าคิวตรวจสอบของเจ้าหน้าที่งบประมาณแล้ว',
     };
@@ -296,7 +316,7 @@ export function ProjectOwnerScreen({
               badge:
                 actionNeededRequests.length > 0
                   ? `${actionNeededRequests.length} ต้องแนบเพิ่ม`
-                  : `${requests.length} คำขอ`,
+                  : `${ownerRequests.length} คำขอ`,
               highlight: actionNeededRequests.length > 0,
             },
             {
@@ -540,9 +560,23 @@ export function ProjectOwnerScreen({
 
           {/* Project Cards */}
           {filteredProjects.length === 0 ? (
-            <div className="py-12 text-center bg-[#f7f9ff] rounded-xl text-xs text-[#79564b]">
-              ไม่พบโครงการที่ตรงกับเงื่อนไขในไตรมาสที่เลือก
-            </div>
+            selectedQuarter === 'q4' ? (
+              <div className="py-12 px-6 text-center bg-[#f7f9ff] rounded-2xl border border-dashed border-[#ddc1b2] space-y-2">
+                <span className="w-11 h-11 rounded-2xl bg-[#ebeef3] text-[#79564b] inline-flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[24px]">event_upcoming</span>
+                </span>
+                <p className="text-sm font-extrabold text-[#181c20]">
+                  ยังไม่ถึงช่วงเวลาดำเนินงานของไตรมาส 4 (ก.ค. – ก.ย. 2569)
+                </p>
+                <p className="text-xs text-[#79564b]">
+                  ปัจจุบันอยู่ในไตรมาส 3 จึงยังไม่มีโครงการหรือ Process การเบิกจ่ายในไตรมาส 4
+                </p>
+              </div>
+            ) : (
+              <div className="py-12 text-center bg-[#f7f9ff] rounded-xl text-xs text-[#79564b]">
+                ไม่พบโครงการที่ตรงกับเงื่อนไขในไตรมาสที่เลือก
+              </div>
+            )
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {filteredProjects.map(({ prj, encumbered, available, isClosed, isOverdue }) => {
@@ -661,19 +695,57 @@ export function ProjectOwnerScreen({
       {activeSubTab === 'tracking' && (
         <div className="space-y-6">
           <section className="bg-white rounded-2xl border border-[#ddc1b2]/40 shadow-xs overflow-hidden">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#ebeef3] px-6 py-4">
-              <div>
-                <h2 className="text-base sm:text-lg font-extrabold text-[#181c20] flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[#e87722]">timeline</span>
-                  ติดตามสถานะคำขอของฉัน ({filteredRequests.length} รายการ)
-                </h2>
-                <p className="text-xs text-[#564337] mt-0.5">
-                  แสดงครบทั้ง 5 ขั้นตอน: ส่งคำขอ → เจ้าหน้าที่งบตรวจงบ → พัสดุ/บัญชี → ผู้บริหารอนุมัติ → ลง CMU ERP
-                </p>
+            <div className="flex flex-col gap-3 border-b border-[#ebeef3] px-6 py-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base sm:text-lg font-extrabold text-[#181c20] flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[#e87722]">timeline</span>
+                    ติดตามสถานะคำขอของฉัน ({filteredRequests.length} รายการ • {QUARTER_LABELS[selectedQuarter]})
+                  </h2>
+                  <p className="text-xs text-[#564337] mt-0.5">
+                    {selectedQuarter === 'q1' || selectedQuarter === 'q2'
+                      ? 'ไตรมาสที่ผ่านมาแล้ว: ทุกโครงการดำเนินการเสร็จสิ้นครบสมบูรณ์ทั้ง 5 ขั้นตอน (บันทึก CMU ERP แล้ว)'
+                      : selectedQuarter === 'q4'
+                        ? 'ไตรมาสที่ 4 ยังไม่ถึงช่วงเวลาดำเนินงาน จึงยังไม่มีโครงการหรือ Process คำขอในไตรมาสนี้'
+                        : 'แสดงครบทั้ง 5 ขั้นตอน: ส่งคำขอ → เจ้าหน้าที่งบตรวจงบ → พัสดุ/บัญชี → ผู้บริหารอนุมัติ → ลง CMU ERP'}
+                  </p>
+                </div>
+
+                {/* Quarter Filter inside Tracking Card */}
+                <div className="inline-flex p-1 bg-[#ebeef3] rounded-xl shadow-xs text-xs font-bold overflow-x-auto max-w-full">
+                  {(['all', 'q1', 'q2', 'q3', 'q4'] as const).map((q) => {
+                    const label =
+                      q === 'all'
+                        ? 'ทุกไตรมาส'
+                        : q === 'q1'
+                          ? 'ไตรมาส 1'
+                          : q === 'q2'
+                            ? 'ไตรมาส 2'
+                            : q === 'q3'
+                              ? 'ไตรมาส 3'
+                              : 'ไตรมาส 4';
+                    const isActive = selectedQuarter === q;
+                    return (
+                      <button
+                        key={q}
+                        onClick={() => onChangeQuarter(q)}
+                        className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center whitespace-nowrap gap-1 ${
+                          isActive
+                            ? 'bg-white text-[#994700] font-extrabold shadow-xs'
+                            : 'text-[#564337] hover:text-[#181c20]'
+                        }`}
+                      >
+                        <span>{label}</span>
+                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#e87722]"></span>}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  { id: 'all', label: `ทั้งหมด (${requests.length})` },
+                  { id: 'all', label: `ทั้งหมด (${ownerRequests.length})` },
                   {
                     id: 'action_needed',
                     label: `ต้องแนบเพิ่ม (${actionNeededRequests.length})`,
@@ -681,7 +753,7 @@ export function ProjectOwnerScreen({
                   {
                     id: 'in_progress',
                     label: `กำลังดำเนินการ (${
-                      requests.filter(
+                      ownerRequests.filter(
                         (r) =>
                           r.currentStage !== 'erp_cleared' &&
                           r.statusBadge !== 'ขอเอกสารเพิ่มเติม'
@@ -691,7 +763,7 @@ export function ProjectOwnerScreen({
                   {
                     id: 'completed',
                     label: `เข้า ERP แล้ว (${
-                      requests.filter((r) => r.currentStage === 'erp_cleared').length
+                      ownerRequests.filter((r) => r.currentStage === 'erp_cleared').length
                     })`,
                   },
                 ].map((chip) => (
@@ -710,6 +782,41 @@ export function ProjectOwnerScreen({
               </div>
             </div>
 
+            {filteredRequests.length === 0 ? (
+              selectedQuarter === 'q4' ? (
+                <div className="p-10 text-center bg-[#f7f9ff]/60 space-y-3">
+                  <span className="w-12 h-12 rounded-2xl bg-[#ebeef3] text-[#79564b] inline-flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[26px]">event_upcoming</span>
+                  </span>
+                  <div className="space-y-1">
+                    <p className="text-sm font-extrabold text-[#181c20]">
+                      ยังไม่ถึงช่วงเวลาดำเนินงานของไตรมาส 4 (ก.ค. – ก.ย. 2569)
+                    </p>
+                    <p className="text-xs text-[#564337] max-w-md mx-auto">
+                      ปัจจุบันอยู่ในไตรมาส 3 จึงยังไม่มีโครงการหรือขั้นตอนการดำเนินงาน (Process) ในไตรมาส 4
+                    </p>
+                  </div>
+                  <div className="pt-1 flex items-center justify-center gap-2">
+                    <button
+                      onClick={() => onChangeQuarter('q3')}
+                      className="px-3.5 py-2 rounded-xl bg-[#e87722] text-white text-xs font-bold hover:bg-[#994700] transition-colors cursor-pointer"
+                    >
+                      สลับไปดูไตรมาส 3 (ปัจจุบัน)
+                    </button>
+                    <button
+                      onClick={() => onChangeQuarter('all')}
+                      className="px-3.5 py-2 rounded-xl bg-white border border-[#ddc1b2]/60 text-[#564337] text-xs font-bold hover:bg-[#ebeef3] transition-colors cursor-pointer"
+                    >
+                      ดูทุกไตรมาส
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-10 text-center text-xs text-[#564337]">
+                  ไม่พบรายการคำขอที่ตรงกับตัวกรองที่เลือกในไตรมาสนี้
+                </div>
+              )
+            ) : (
             <div className="divide-y divide-[#ebeef3]">
               {filteredRequests.map((req) => {
                 const stageMeta = WORKFLOW_STAGES.find((s) => s.id === req.currentStage);
@@ -732,6 +839,11 @@ export function ProjectOwnerScreen({
                           <span className="text-[11px] font-bold text-[#743400] bg-[#ffdbc8] px-2 py-0.5 rounded-full">
                             {req.projectCode}
                           </span>
+                          {req.quarter && (
+                            <span className="text-[11px] font-bold text-slate-700 bg-slate-200 px-2 py-0.5 rounded-full">
+                              ไตรมาส {req.quarter.slice(1)}
+                            </span>
+                          )}
                           {req.daysPending > 0 && req.currentStage !== 'erp_cleared' && (
                             <span className="text-[11px] font-bold text-[#79564b]">
                               · อยู่ในขั้นนี้ {req.daysPending} วัน
@@ -873,6 +985,7 @@ export function ProjectOwnerScreen({
                 );
               })}
             </div>
+            )}
           </section>
         </div>
       )}

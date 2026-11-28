@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { DepartmentSummary, INITIAL_CATEGORIES, INITIAL_PROJECTS } from '../data/mockData';
+import { DepartmentSummary, INITIAL_CATEGORIES, INITIAL_PROJECTS, ProjectItem } from '../data/mockData';
 
 
 interface AllocationScreenProps {
   departments: DepartmentSummary[];
+  projects?: ProjectItem[];
   searchQuery?: string;
   onCommitSuccess?: () => void;
   onOpenEditModal: () => void;
@@ -13,6 +14,7 @@ interface AllocationScreenProps {
 
 export const AllocationScreen = ({
   departments,
+  projects = INITIAL_PROJECTS,
   searchQuery = '',
   onCommitSuccess,
   onOpenEditModal,
@@ -34,10 +36,10 @@ export const AllocationScreen = ({
   const isAll = selectedCategory === 'all';
   const activeStrategicGroup = !isAll ? INITIAL_CATEGORIES.find(g => g.id === selectedCategory) || null : null;
 
-  // Filter projects matching selectedCategory
+  // Filter projects matching selectedCategory from live Single Source of Truth
   const categoryProjects = isAll
-    ? INITIAL_PROJECTS
-    : INITIAL_PROJECTS.filter(p => p.category === selectedCategory);
+    ? projects
+    : projects.filter(p => p.category === selectedCategory);
 
   const categoryAllocated = isAll
     ? FACULTY_PROJECTS_TOTAL

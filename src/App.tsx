@@ -28,6 +28,7 @@ import {
 import {
   BudgetRequestItem,
   INITIAL_BUDGET_REQUESTS,
+  isProjectOwnedByCurrentOwner,
   ROLE_PROFILES,
   UserRole,
 } from './data/roleData';
@@ -135,22 +136,50 @@ export default function App() {
     setIsReduceModalOpen(true);
   };
 
-  // Handle Budget Reduction Confirm
+  // Handle Budget Reduction Confirm (Synced across projects, requests, departments, and centralReserve)
   const handleConfirmReduce = (projectId: string, reduceAmount: number, reason: string) => {
+    const targetProject = projects.find((p) => p.id === projectId);
+
     setProjects((prev) =>
       prev.map((p) => {
         if (p.id === projectId) {
-          const newAllocated = p.allocated - reduceAmount;
-          const newPct = Number(((p.spent / newAllocated) * 100).toFixed(1));
+          const newAllocated = Math.max(p.spent, p.allocated - reduceAmount);
+          const newPct = newAllocated > 0 ? Number(((p.spent / newAllocated) * 100).toFixed(1)) : 100;
+          const isNowClosed = p.spent >= newAllocated;
           return {
             ...p,
             allocated: newAllocated,
+            status: isNowClosed ? 'approved' : p.status,
             completionPct: Math.min(100, newPct),
           };
         }
         return p;
       })
     );
+
+    if (targetProject) {
+      const deptCodeMatch = targetProject.dept.match(/\(([^)]+)\)/);
+      const deptCode = deptCodeMatch ? deptCodeMatch[1] : '';
+      if (deptCode) {
+        setDepartments((prev) =>
+          prev.map((d) =>
+            d.code === deptCode ? { ...d, amount: Math.max(d.spent, d.amount - reduceAmount) } : d
+          )
+        );
+      }
+
+      setRequests((prev) =>
+        prev.map((r) =>
+          r.projectCode === targetProject.code
+            ? {
+                ...r,
+                updatedAt: 'เพิ่งปรับลดกรอบงบเมื่อสักครู่',
+                officerNote: `ปรับลดงบ ฿${reduceAmount.toLocaleString()} คืนกองทุนสำรองส่วนกลาง (${reason})`,
+              }
+            : r
+        )
+      );
+    }
 
     setCentralReserve((prev) => prev + reduceAmount);
 
@@ -167,10 +196,10 @@ export default function App() {
     setIsCloseModalOpen(true);
   };
 
-  // Handle Close Project Confirm
+  // Handle Close Project Confirm (Synced across projects, requests, departments, and centralReserve)
   const handleConfirmCloseProject = () => {
     if (!projectToClose) return;
-    const refund = projectToClose.allocated - projectToClose.spent;
+    const refund = Math.max(0, projectToClose.allocated - projectToClose.spent);
 
     setProjects((prev) =>
       prev.map((p) => {
@@ -186,8 +215,33 @@ export default function App() {
       })
     );
 
+    setRequests((prev) =>
+      prev.map((r) =>
+        r.projectCode === projectToClose.code
+          ? {
+              ...r,
+              currentStage: 'erp_cleared',
+              statusBadge: 'บันทึก CMU ERP สำเร็จ',
+              needsActionFrom: 'project_owner',
+              daysPending: 0,
+              updatedAt: 'เพิ่งปิดโครงการเมื่อสักครู่',
+              officerNote: `ปิดโครงการสมบูรณ์และโอนคืนงบคงเหลือ ฿${refund.toLocaleString()} สู่คลังกลาง`,
+            }
+          : r
+      )
+    );
+
     if (refund > 0) {
       setCentralReserve((prev) => prev + refund);
+      const deptCodeMatch = projectToClose.dept.match(/\(([^)]+)\)/);
+      const deptCode = deptCodeMatch ? deptCodeMatch[1] : '';
+      if (deptCode) {
+        setDepartments((prev) =>
+          prev.map((d) =>
+            d.code === deptCode ? { ...d, amount: Math.max(d.spent, d.amount - refund) } : d
+          )
+        );
+      }
     }
 
     setIsCloseModalOpen(false);
@@ -198,12 +252,14 @@ export default function App() {
     );
   };
 
-  // Dynamic Pending PO & Role Queue counts
+  // Dynamic Pending PO & Role Queue counts (Single Source of Truth)
   const pendingCommitmentsCount = commitments.filter((c) => !c.status.includes('อนุมัติ')).length;
   const officerQueueCount =
     requests.filter((r) => r.needsActionFrom === 'budget_officer' && r.currentStage !== 'erp_cleared').length +
     pendingCommitmentsCount;
-  const ownerActionCount = requests.filter((r) => r.statusBadge === 'ขอเอกสารเพิ่มเติม').length;
+  const ownerActionCount = requests.filter(
+    (r) => isProjectOwnedByCurrentOwner(r) && r.statusBadge === 'ขอเอกสารเพิ่มเติม'
+  ).length;
 
   // Handle individual PO approval
   const handleApprovePO = (poNo: string) => {
@@ -240,23 +296,58 @@ export default function App() {
     }
   };
 
-  // Shared request workflow handlers (sync between ProjectOwner and BudgetOfficer)
+  // Shared request workflow handlers (Single Source of Truth synced across Executive, BudgetOfficer, and ProjectOwner)
   const handleUpdateRequest = (
     requestId: string,
     updates: Partial<BudgetRequestItem>,
     toastTitle: string,
     toastDesc: string
   ) => {
+    const targetReq = requests.find((r) => r.id === requestId);
     setRequests((prev) => prev.map((r) => (r.id === requestId ? { ...r, ...updates } : r)));
+
+    if (targetReq && updates.currentStage) {
+      if (updates.currentStage === 'erp_cleared') {
+        setProjects((prev) =>
+          prev.map((p) => {
+            if (p.code === targetReq.projectCode) {
+              const addedSpent =
+                targetReq.requestType === 'ขอเบิกจ่าย / ตรวจรับงวดงาน' && targetReq.amount > 0
+                  ? Math.min(p.allocated, p.spent + targetReq.amount)
+                  : p.allocated;
+              return {
+                ...p,
+                spent: addedSpent,
+                status: 'approved',
+                completionPct: 100,
+              };
+            }
+            return p;
+          })
+        );
+      } else {
+        setProjects((prev) =>
+          prev.map((p) =>
+            p.code === targetReq.projectCode ? { ...p, status: 'active' } : p
+          )
+        );
+      }
+    }
+
     addToast('success', toastTitle, toastDesc);
   };
 
   const handleCreateRequest = (newReq: BudgetRequestItem) => {
     setRequests((prev) => [newReq, ...prev]);
+    setProjects((prev) =>
+      prev.map((p) =>
+        p.code === newReq.projectCode ? { ...p, status: 'active' } : p
+      )
+    );
     addToast(
       'success',
       `ส่งคำขอ ${newReq.id} สำเร็จ`,
-      'คำขอถูกส่งเข้าคิวตรวจสอบของเจ้าหน้าที่งบเรียบร้อย'
+      'คำขอถูกส่งเข้าคิวตรวจสอบของเจ้าหน้าที่งบและซิงก์ไปยังผู้บริหารเรียบร้อย'
     );
   };
 
@@ -393,6 +484,7 @@ export default function App() {
           {currentTab === 'overview' && (
             <OverviewScreen
               categories={INITIAL_CATEGORIES}
+              departments={departments}
               projects={projects}
               requests={requests}
               searchQuery={searchQuery}
@@ -450,12 +542,54 @@ export default function App() {
           )}
 
           {currentTab === 'exec_requests' && (
-            <ExecutiveRequestsScreen requests={requests} searchQuery={searchQuery} />
+            <ExecutiveRequestsScreen
+              requests={requests}
+              selectedQuarter={selectedQuarter}
+              onChangeQuarter={(q) => {
+                setSelectedQuarter(q);
+                addToast(
+                  'info',
+                  `สลับมุมมอง ${q === 'all' ? 'ทุกไตรมาส' : `ไตรมาส ${q.slice(1)}`}`,
+                  `แสดงขั้นตอนโครงการประจำ ${quarterLabels[q]}`
+                );
+              }}
+              onApproveRequest={(requestId) =>
+                handleUpdateRequest(
+                  requestId,
+                  {
+                    currentStage: 'erp_cleared',
+                    statusBadge: 'บันทึก CMU ERP สำเร็จ',
+                    needsActionFrom: 'project_owner',
+                    daysPending: 0,
+                    updatedAt: 'ผู้บริหารลงนามอนุมัติเมื่อสักครู่',
+                    officerNote: 'คณบดีลงนามอนุมัติเรียบร้อย และบันทึกเข้าระบบ CMU ERP แล้ว',
+                  },
+                  'ลงนามอนุมัติคำขอสำเร็จ',
+                  `${requestId} ได้รับการอนุมัติจากผู้บริหารและซิงก์เข้า CMU ERP เรียบร้อย`
+                )
+              }
+              onReturnRequestToOfficer={(requestId) =>
+                handleUpdateRequest(
+                  requestId,
+                  {
+                    currentStage: 'budget_review',
+                    statusBadge: 'รอตรวจงบประมาณ',
+                    needsActionFrom: 'budget_officer',
+                    updatedAt: 'ผู้บริหารส่งกลับทบทวนเมื่อสักครู่',
+                    officerNote: 'ผู้บริหารส่งกลับให้เจ้าหน้าที่งบตรวจสอบข้อมูลเพิ่มเติมก่อนลงนาม',
+                  },
+                  'ส่งกลับเจ้าหน้าที่งบทบทวน',
+                  `ส่ง ${requestId} กลับไปยังคิวตรวจสอบของเจ้าหน้าที่งบประมาณแล้ว`
+                )
+              }
+              searchQuery={searchQuery}
+            />
           )}
 
           {currentTab === 'allocation' && (
             <AllocationScreen
               departments={departments}
+              projects={projects}
               searchQuery={searchQuery}
               onCommitSuccess={() => {
                 addToast('success', 'ลงนามอนุมัติการจัดสรรงบประมาณสำเร็จ', 'บันทึกผ่านระบบ CMU SSO เรียบร้อย');
@@ -470,6 +604,7 @@ export default function App() {
             <DisbursementScreen
               currentRole={currentRole}
               searchQuery={searchQuery}
+              projects={projects}
               commitments={commitments}
               pendingApproved={pendingCommitmentsCount === 0}
               onNotifyAlert={() => {
