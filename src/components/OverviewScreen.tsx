@@ -172,7 +172,7 @@ export const OverviewScreen = ({
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#fff3e6] text-[#994700] text-xs font-bold border border-[#e87722]/40 hover:bg-[#ffdbc8] transition-colors cursor-pointer whitespace-nowrap"
           >
             <span className="material-symbols-outlined text-[17px]">support_agent</span>
-            <span>ติดต่อทีมพี่น้ำมน</span>
+            <span>ติดต่อเจ้าหน้าที่</span>
           </button>
 
           <button
@@ -737,7 +737,7 @@ export const OverviewScreen = ({
             <div className="px-6 py-4 border-b border-[#ebeef3] flex items-center justify-between bg-[#FFF7F0]">
               <div>
                 <h3 className="text-base font-extrabold text-[#181c20]">
-                  ติดต่อทีมพี่น้ำมน & งานการเงิน CAMT
+                  ติดต่อเจ้าหน้าที่ & งานการเงิน CAMT
                 </h3>
                 <p className="text-xs text-[#564337]">
                   สั่งการหรือสอบถามรายละเอียดงบประมาณและเอกสารประกอบการอนุมัติ

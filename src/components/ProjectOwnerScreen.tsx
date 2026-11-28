@@ -224,7 +224,7 @@ export function ProjectOwnerScreen({
               โครงการและคำขอของฉัน
             </h1>
             <p className="text-xs sm:text-sm text-[#564337]">
-              เช็กเงินคงเหลือใช้ได้จริง ติดตามสถานะคำขอและ PO ทีละขั้นตอน และติดต่อทีมพี่น้ำมนได้ทันที
+              เช็กเงินคงเหลือใช้ได้จริง ติดตามสถานะคำขอและ PO ทีละขั้นตอน และติดต่อเจ้าหน้าที่ได้ทันที
             </p>
           </div>
 
@@ -292,7 +292,7 @@ export function ProjectOwnerScreen({
             },
             {
               id: 'contacts' as const,
-              label: '3. ติดต่อทีมพี่น้ำมน & งานพัสดุ/บัญชี',
+              label: '3. ติดต่อเจ้าหน้าที่ & งานพัสดุ/บัญชี',
               icon: 'support_agent',
               badge: 'ตอบกลับใน 1 วัน',
             },
@@ -940,7 +940,7 @@ export function ProjectOwnerScreen({
             <div className="pb-3 border-b border-[#ebeef3]">
               <h2 className="text-base sm:text-lg font-extrabold text-[#181c20] flex items-center gap-2">
                 <span className="material-symbols-outlined text-[#e87722]">support_agent</span>
-                ติดต่อทีมพี่น้ำมน & หน่วยงานสนับสนุนของคณะ
+                ติดต่อเจ้าหน้าที่ & หน่วยงานสนับสนุนของคณะ
               </h2>
               <p className="text-xs text-[#564337] mt-0.5">
                 เลือกติดต่อตรงตามเรื่องที่ต้องการประสานงาน เพื่อให้คำขอและเอกสารเดินต่อได้เร็วที่สุด

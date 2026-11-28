@@ -63,7 +63,7 @@ export const ROLE_PROFILES: Record<UserRole, RoleProfile> = {
     accentText: 'text-[#1e40af]',
     accentBorder: 'border-[#3b82f6]/40',
     dotColor: 'bg-[#2563eb]',
-    description: 'ติดตามงบโครงการของตนเอง ดูสถานะคำขอแต่ละขั้น และติดต่อทีมพี่น้ำมน',
+    description: 'ติดตามงบโครงการของตนเอง ดูสถานะคำขอแต่ละขั้น และติดต่อเจ้าหน้าที่',
     capabilities: [
       'ดูยอดงบได้รับ ใช้จริง ผูกพัน PO และคงเหลือใช้ได้',
       'ติดตามคำขอแบบ Step-by-Step ว่าอยู่กับใคร ขั้นไหนแล้ว',

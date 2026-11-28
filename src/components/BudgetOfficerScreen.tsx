@@ -38,7 +38,7 @@ interface BudgetOfficerScreenProps {
   onExportReport?: (customProjects?: ProjectItem[]) => void;
 }
 
-type OfficerSubTab = 'control' | 'requests' | 'contacts';
+type OfficerSubTab = 'control' | 'requests' | 'contacts' | 'po';
 type BudgetHealthFilter = 'all' | 'overdue' | 'high_remaining' | 'near_limit' | 'closed';
 
 const REQUEST_STATUS_STYLES: Record<BudgetRequestItem['statusBadge'], string> = {
@@ -444,9 +444,17 @@ export const BudgetOfficerScreen = ({
             },
             {
               id: 'contacts' as const,
-              label: '3. ติดต่อทีมพี่น้ำมน & ผู้ประสานงานหน่วยงาน',
+              label: '3. ติดต่อเจ้าหน้าที่ & ผู้ประสานงานหน่วยงาน',
               icon: 'support_agent',
               badge: `${departments.length} ส่วนงาน`,
+            },
+            {
+              id: 'po' as const,
+              label: '4. ยืนยัน PO & ตัดจ่าย ERP',
+              icon: 'receipt_long',
+              badge: `${commitments.filter((c) => !c.status.includes('อนุมัติ')).length} รอยืนยัน`,
+              highlight: commitments.filter((c) => !c.status.includes('อนุมัติ')).length > 0,
+              isNew: true,
             },
           ].map((tab) => {
             const active = activeSubTab === tab.id;
@@ -473,6 +481,11 @@ export const BudgetOfficerScreen = ({
                 >
                   {tab.badge}
                 </span>
+                {'isNew' in tab && tab.isNew && (
+                  <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${active ? 'bg-white/30 text-white' : 'bg-amber-100 text-amber-700'}`}>
+                    NEW
+                  </span>
+                )}
               </button>
             );
           })}
@@ -1417,7 +1430,7 @@ export const BudgetOfficerScreen = ({
             <div className="pb-3 border-b border-[#ebeef3]">
               <h2 className="text-base sm:text-lg font-extrabold text-[#181c20] flex items-center gap-2">
                 <span className="material-symbols-outlined text-[#e87722]">support_agent</span>
-                ช่องทางติดต่อทีมพี่น้ำมน · งานการเงิน พัสดุ และงบประมาณ CAMT
+                ช่องทางติดต่อเจ้าหน้าที่ · งานการเงิน พัสดุ และงบประมาณ CAMT
               </h2>
               <p className="text-xs text-[#564337] mt-0.5">
                 ศูนย์ประสานงานกลางสำหรับผู้บริหาร เจ้าหน้าที่งบ และเจ้าของโครงการทุกหลักสูตร/หน่วยงาน
@@ -1604,6 +1617,119 @@ export const BudgetOfficerScreen = ({
           </div>
         </div>
       )}
+
+      {/* ==================== TAB 4: PO CONFIRMATION & ERP POSTING ==================== */}
+      {activeSubTab === 'po' && (
+        <div className="space-y-6">
+          {/* Notice Banner */}
+          <div className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200">
+            <span className="material-symbols-outlined text-amber-500 mt-0.5">construction</span>
+            <div>
+              <p className="text-sm font-bold text-amber-800">ฟีเจอร์อยู่ระหว่างพัฒนา (Sprint 1)</p>
+              <p className="text-xs text-amber-700 mt-0.5">
+                ในระบบจริงจะผูกกับ CMU ERP โดยตรง — ปัจจุบันการตัดจ่าย PO ต้องทำในระบบพัสดุแยกต่างหาก
+              </p>
+            </div>
+          </div>
+
+          {/* Summary KPIs */}
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              { label: 'รายการ PO รอยืนยันตัดจ่าย', value: commitments.filter((c) => !c.status.includes('อนุมัติ')).length.toString(), icon: 'pending_actions', color: 'text-[#994700]', bg: 'bg-[#FFF7F0] border-[#e87722]' },
+              { label: 'รายการ PO ตัดจ่ายแล้ว (ERP)', value: commitments.filter((c) => c.status.includes('อนุมัติ')).length.toString(), icon: 'check_circle', color: 'text-[#366847]', bg: 'bg-[#eef6f0] border-[#366847]/30' },
+              { label: 'มูลค่า PO คงค้างรวม', value: `฿${commitments.filter((c) => !c.status.includes('อนุมัติ')).reduce((s, c) => s + c.amount, 0).toLocaleString()}`, icon: 'account_balance', color: 'text-[#181c20]', bg: 'bg-white border-[#ddc1b2]/40' },
+            ].map((kpi) => (
+              <div key={kpi.label} className={`rounded-2xl p-5 shadow-xs border-2 flex items-center gap-4 ${kpi.bg}`}>
+                <span className={`material-symbols-outlined text-[32px] ${kpi.color}`}>{kpi.icon}</span>
+                <div>
+                  <div className={`text-2xl font-black ${kpi.color}`}>{kpi.value}</div>
+                  <div className="text-xs font-semibold text-[#564337] mt-0.5">{kpi.label}</div>
+                </div>
+              </div>
+            ))}
+          </section>
+
+          {/* PO List */}
+          <section className="bg-white rounded-2xl shadow-xs border border-[#ddc1b2]/30 p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-[#181c20] flex items-center gap-2">
+                <span className="material-symbols-outlined text-[#e87722]">receipt_long</span>
+                รายการผูกพัน PO รอพัสดุตรวจรับและยืนยันตัดจ่าย
+              </h3>
+              <span className="text-xs text-[#79564b]">แหล่งข้อมูล: CMU e-Procurement (Mock)</span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="bg-[#f7f9ff] rounded-xl">
+                    <th className="text-left p-3 font-bold text-[#564337] rounded-l-xl">เลข PO</th>
+                    <th className="text-left p-3 font-bold text-[#564337]">โครงการ</th>
+                    <th className="text-left p-3 font-bold text-[#564337]">ผู้ขาย</th>
+                    <th className="text-right p-3 font-bold text-[#564337]">มูลค่า (บาท)</th>
+                    <th className="text-center p-3 font-bold text-[#564337]">สถานะ</th>
+                    <th className="text-center p-3 font-bold text-[#564337] rounded-r-xl">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#ebeef3]">
+                  {commitments.map((c) => {
+                    const isApproved = c.status.includes('อนุมัติ');
+                    return (
+                      <tr key={c.id} className={`hover:bg-[#f7f9ff] ${isApproved ? 'opacity-60' : ''}`}>
+                        <td className="p-3 font-mono font-bold text-[#e87722]">{c.poNumber}</td>
+                        <td className="p-3">
+                          <div className="font-semibold text-[#181c20] max-w-[200px] truncate">{c.projectTitle}</div>
+                          <div className="text-[10px] text-[#79564b]">{c.projectCode}</div>
+                        </td>
+                        <td className="p-3 text-[#564337]">{c.vendor}</td>
+                        <td className="p-3 text-right font-bold tabular-nums text-[#181c20]">
+                          {c.amount.toLocaleString()}
+                        </td>
+                        <td className="p-3 text-center">
+                          <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold ${isApproved ? 'bg-[#eef6f0] text-[#1d5031]' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
+                            <span className="material-symbols-outlined text-[11px]">{isApproved ? 'check_circle' : 'pending'}</span>
+                            {c.status}
+                          </span>
+                        </td>
+                        <td className="p-3 text-center">
+                          {!isApproved ? (
+                            <button
+                              onClick={() => onApprovePO(c.poNumber)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#366847] text-white text-[11px] font-bold hover:bg-[#1d5031] cursor-pointer transition-colors"
+                            >
+                              <span className="material-symbols-outlined text-[13px]">verified</span>
+                              ยืนยันตัดจ่าย ERP
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-[#366847] font-bold flex items-center justify-center gap-1">
+                              <span className="material-symbols-outlined text-[13px]">task_alt</span>
+                              บันทึก ERP แล้ว
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {commitments.length === 0 && (
+                <div className="text-center py-10 text-[#79564b] text-sm">
+                  ไม่มีรายการ PO ในขณะนี้
+                </div>
+              )}
+            </div>
+
+            <div className="pt-3 border-t border-[#ebeef3] flex items-center justify-between text-xs text-[#79564b]">
+              <span>หลังกดยืนยัน ระบบจริงจะ POST รายการเข้า CMU ERP FM Module และอัปเดตยอดเบิกจ่ายจริงในทุก Dashboard</span>
+              <span className="font-bold text-amber-600 flex items-center gap-1">
+                <span className="material-symbols-outlined text-[13px]">construction</span>
+                Integration ระยะ Sprint 1
+              </span>
+            </div>
+          </section>
+        </div>
+      )}
+
     </div>
   );
 };

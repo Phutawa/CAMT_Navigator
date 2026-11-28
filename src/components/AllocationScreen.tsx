@@ -19,7 +19,7 @@ export const AllocationScreen = ({
   onExportReport,
   onOpenProjectModal
 }: AllocationScreenProps) => {
-  const [activeTab, setActiveTab] = useState<'summary' | 'departments' | 'conditions'>('summary');
+  const [activeTab, setActiveTab] = useState<'summary' | 'conditions'>('summary');
   const [deptStatuses, setDeptStatuses] = useState<Record<string, 'approved' | 'rejected'>>({});
   const [rejectingDept, setRejectingDept] = useState<{ code: string, name: string } | null>(null);
   const [currentReason, setCurrentReason] = useState('');
@@ -165,9 +165,8 @@ export const AllocationScreen = ({
           {/* Navigation Tabs */}
           <div className="px-4 sm:px-6 bg-[#f1f4f9] border-b border-[#e5e8ee] flex flex-wrap items-center gap-1.5 sm:gap-2 py-2">
             {[
-              { id: 'summary', label: 'สรุปการจัดสรรภาพรวม (Overall Summary)', icon: 'query_stats' },
-              { id: 'departments', label: `แจกแจง 5 กลุ่ม/ส่วนงาน`, icon: 'apartment', badge: String(effectiveDepartments.length) },
-              { id: 'conditions', label: 'บันทึกเงื่อนไขและข้อกำหนด', icon: 'rule' },
+              { id: 'summary', label: 'ภาพรวมการจัดสรร', icon: 'query_stats', badge: String(effectiveDepartments.length) },
+              { id: 'conditions', label: 'เงื่อนไขและข้อกำหนด', icon: 'rule' },
             ].map((t) => (
               <button
                 key={t.id}
@@ -430,167 +429,105 @@ export const AllocationScreen = ({
                 )}
               </div>
 
-              {/* Departments Breakdown Table */}
-              <div className="bg-white rounded-xl border border-[#ddc1b2]/30 overflow-x-auto shadow-xs">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="bg-[#f1f4f9] text-[#79564b] uppercase font-bold border-b border-[#e5e8ee]">
-                      <th className="py-3 px-4">หน่วยงาน / สาขาวิชา</th>
-                      <th className="py-3 px-3">จำนวนโครงการ</th>
-                      <th className="py-3 px-3 text-right">สัดส่วน</th>
-                      <th className="py-3 px-4 text-right">วงเงินจัดสรร</th>
-                      <th className="py-3 px-3 text-center">พิจารณาแผน</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#ebeef3]">
-                    {filteredDepartments.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="py-8 text-center text-sm text-[#79564b]">
-                          ไม่พบข้อมูลหน่วยงานที่ค้นหา
-                        </td>
-                      </tr>
-                    ) : (
-                      effectiveDepartments.map((u) => {
-                        const share = u.share;
-                        return (
-                          <tr key={u.code} className="hover:bg-[#FFF7F0]/30 transition-colors">
-                            <td className="py-3.5 px-4">
-                              <div className="font-bold text-[#181c20]">
-                                {u.name} ({u.code})
-                              </div>
-                              <div className="text-[11px] text-[#79564b]">{u.en}</div>
-                            </td>
-                            <td className="py-3.5 px-3 font-semibold text-[#181c20]">{u.prjCount} โครงการ</td>
-                            <td className="py-3.5 px-3 text-right font-bold tabular-nums text-[#564337]">
-                              {share}
-                            </td>
-                            <td className="py-3.5 px-4 text-right font-black text-[#181c20] tabular-nums">
-                              ฿{u.amount.toLocaleString()}
-                            </td>
-                            <td className="py-3.5 px-3 text-center">
-                              <div className="flex items-center justify-center gap-1.5">
-                                {!deptStatuses[u.code] ? (
-                                  <>
-                                    <button onClick={() => handleDeptAction(u.code, 'approve')} className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#e5f8ec] text-[#1d5031] hover:bg-[#b8f0c5] transition-colors border border-[#b8f0c5]">
-                                      <span className="material-symbols-outlined text-[14px]">check</span>
-                                      <span className="text-[11px] font-bold">อนุมัติ</span>
-                                    </button>
-                                    <button onClick={() => handleRejectClick(u)} className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#fff0f1] text-[#8c000b] hover:bg-[#fbd0d4] transition-colors border border-[#fbd0d4]">
-                                      <span className="material-symbols-outlined text-[14px]">close</span>
-                                      <span className="text-[11px] font-bold">ตีกลับ</span>
-                                    </button>
-                                  </>
-                                ) : (
-                                  <div className="flex items-center gap-2">
-                                    {deptStatuses[u.code] === 'approved' && (
-                                      <span className="px-2.5 py-1 rounded-full bg-[#b8f0c5] text-[#1d5031] font-bold text-[11px] flex items-center gap-1">
-                                        <span className="material-symbols-outlined text-[12px]">verified</span>
-                                        อนุมัติแล้ว
-                                      </span>
-                                    )}
-                                    {deptStatuses[u.code] === 'rejected' && (
-                                      <div className="flex flex-col items-end gap-0.5">
-                                        <span className="px-2.5 py-1 rounded-full bg-[#fbd0d4] text-[#8c000b] font-bold text-[11px] flex items-center gap-1" title={rejectReasons[u.code]}>
-                                          <span className="material-symbols-outlined text-[12px]">edit_note</span>
-                                          ส่งกลับแก้ไข
-                                        </span>
-                                      </div>
-                                    )}
-                                    <button onClick={() => handleDeptAction(u.code, 'pending')} className="p-1 rounded text-[#79564b] hover:bg-[#ebeef3] transition-colors" title="ยกเลิก">
-                                      <span className="material-symbols-outlined text-[16px]">undo</span>
-                                    </button>
+              {/* Departments Breakdown Cards */}
+              {filteredDepartments.length === 0 ? (
+                <div className="bg-white rounded-xl border border-[#ddc1b2]/30 py-8 text-center text-sm text-[#79564b] shadow-xs">
+                  ไม่พบข้อมูลหน่วยงานที่ค้นหา
+                </div>
+              ) : (
+                <div className="columns-1 md:columns-2 gap-4">
+                  {effectiveDepartments.map((u) => {
+                    const share = u.share;
+                    const status = deptStatuses[u.code];
+                    return (
+                      <div
+                        key={u.code}
+                        className={`break-inside-avoid mb-4 inline-block w-full p-5 rounded-2xl border shadow-xs space-y-3 transition-all duration-300 ${
+                          status === 'approved'
+                            ? 'bg-[#f2fbf5] border-[#366847]/40 ring-1 ring-[#366847]/15'
+                            : status === 'rejected'
+                            ? 'bg-[#fff8f8] border-[#fbd0d4]'
+                            : 'bg-white border-[#ddc1b2]/30 hover:border-[#e87722]/40'
+                        }`}
+                      >
+                        <div className="flex justify-between items-start">
+                          <div className="min-w-0 pr-2">
+                            <h4 className="font-extrabold text-sm text-[#181c20]">{u.name}</h4>
+                            <div className="text-xs text-[#79564b] mt-0.5 leading-snug">
+                              <span>{u.en}</span> <span className="mx-0.5">•</span> <span>{u.prjCount} โครงการ</span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              onClick={() => setModalDeptCode(u.code)}
+                              className="flex items-center px-3 py-1 rounded-full bg-[#fff5ef] text-[#e87722] hover:bg-[#ffdbc8] border border-[#e87722]/30 transition-colors cursor-pointer"
+                            >
+                              <span className="text-[11px] font-bold">เพิ่มเติม</span>
+                            </button>
+                            {!deptStatuses[u.code] ? (
+                              <>
+                                <button onClick={() => handleDeptAction(u.code, 'approve')} className="flex items-center gap-1 px-3 py-1 rounded-full bg-[#e5f8ec] text-[#1d5031] hover:bg-[#b8f0c5] transition-colors border border-[#b8f0c5] cursor-pointer">
+                                  <span className="material-symbols-outlined text-[14px]">check</span>
+                                  <span className="text-[11px] font-bold">อนุมัติ</span>
+                                </button>
+                                <button onClick={() => handleRejectClick(u)} className="flex items-center gap-1 px-3 py-1 rounded-full bg-[#fff0f1] text-[#8c000b] hover:bg-[#fbd0d4] transition-colors border border-[#fbd0d4] cursor-pointer">
+                                  <span className="material-symbols-outlined text-[14px]">close</span>
+                                  <span className="text-[11px] font-bold">ตีกลับ</span>
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                {deptStatuses[u.code] === 'approved' && (
+                                  <span className="px-2.5 py-1 rounded-full bg-[#b8f0c5] text-[#1d5031] font-bold text-[11px] flex items-center gap-1">
+                                    <span className="material-symbols-outlined text-[12px]">verified</span>
+                                    อนุมัติแล้ว
+                                  </span>
+                                )}
+                                {deptStatuses[u.code] === 'rejected' && (
+                                  <div className="flex flex-col items-end gap-1">
+                                    <span className="px-2.5 py-1 rounded-full bg-[#fbd0d4] text-[#8c000b] font-bold text-[11px] flex items-center gap-1">
+                                      <span className="material-symbols-outlined text-[12px]">edit_note</span>
+                                      ส่งกลับแก้ไข
+                                    </span>
                                   </div>
                                 )}
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      }))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'departments' && (
-            <div className="columns-1 md:columns-2 gap-4">
-              {effectiveDepartments.map((u) => {
-                const share = u.share;
-                return (
-                  <div
-                    key={u.code}
-                    className="break-inside-avoid mb-4 inline-block w-full p-5 rounded-2xl border shadow-xs space-y-3 transition-all duration-300 bg-white border-[#ddc1b2]/30 hover:border-[#e87722]/40"
-                  >
-                    <div className="flex justify-between items-start">
-                      <div className="min-w-0 pr-2">
-                        <h4 className="font-extrabold text-sm text-[#181c20]">{u.name}</h4>
-                        <div className="text-xs text-[#79564b] mt-0.5 leading-snug">
-                          <span>{u.en}</span> <span className="mx-0.5">•</span> <span>{u.prjCount} โครงการ</span>
+                                <button onClick={() => handleDeptAction(u.code, 'pending')} className="p-1 rounded text-[#79564b] hover:bg-[#ebeef3] transition-colors" title="ยกเลิก">
+                                  <span className="material-symbols-outlined text-[16px]">undo</span>
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        {deptStatuses[u.code] === 'rejected' && rejectReasons[u.code] && (
+                          <div className="bg-[#fff0f1] border border-[#fbd0d4] rounded-lg p-2.5 text-xs text-[#8c000b] flex gap-2 items-start mt-[-4px] mb-2">
+                            <span className="material-symbols-outlined text-[16px] shrink-0 mt-0.5">feedback</span>
+                            <p><strong>หมายเหตุ:</strong> {rejectReasons[u.code]}</p>
+                          </div>
+                        )}
+                        <div className={`p-3 rounded-xl flex justify-between items-center text-xs ${
+                          status === 'approved'
+                            ? 'bg-white/85 border border-[#366847]/15'
+                            : 'bg-[#f1f4f9]'
+                        }`}>
+                          <span className="text-[#564337] font-semibold">วงเงินจัดสรรตามกลุ่มที่เลือก:</span>
+                          <span className={`text-base font-black tabular-nums ${
+                            status === 'approved' ? 'text-[#1d5031]' : 'text-[#e87722]'
+                          }`}>
+                            ฿{u.amount.toLocaleString()} ({share})
+                          </span>
+                        </div>
+                        <div className="pt-2 border-t border-[#ebeef3] text-xs text-[#79564b] flex justify-between items-center">
+                          <span>หัวหน้าส่วนงาน: <strong className="text-[#181c20]">{u.head}</strong></span>
+                          <span className="text-[#366847] font-bold flex items-center gap-1">
+                            <span className="material-symbols-outlined text-[16px]">verified</span>
+                            ตรวจสอบแล้ว
+                          </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          onClick={() => setModalDeptCode(u.code)}
-                          className="flex items-center px-3 py-1 rounded-full bg-[#fff5ef] text-[#e87722] hover:bg-[#ffdbc8] border border-[#e87722]/30 transition-colors cursor-pointer"
-                        >
-                          <span className="text-[11px] font-bold">เพิ่มเติม</span>
-                        </button>
-                        {!deptStatuses[u.code] ? (
-                          <>
-                            <button onClick={() => handleDeptAction(u.code, 'approve')} className="flex items-center gap-1 px-3 py-1 rounded-full bg-[#e5f8ec] text-[#1d5031] hover:bg-[#b8f0c5] transition-colors border border-[#b8f0c5] cursor-pointer">
-                              <span className="material-symbols-outlined text-[14px]">check</span>
-                              <span className="text-[11px] font-bold">อนุมัติ</span>
-                            </button>
-                            <button onClick={() => handleRejectClick(u)} className="flex items-center gap-1 px-3 py-1 rounded-full bg-[#fff0f1] text-[#8c000b] hover:bg-[#fbd0d4] transition-colors border border-[#fbd0d4] cursor-pointer">
-                              <span className="material-symbols-outlined text-[14px]">close</span>
-                              <span className="text-[11px] font-bold">ตีกลับ</span>
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            {deptStatuses[u.code] === 'approved' && (
-                              <span className="px-2.5 py-1 rounded-full bg-[#b8f0c5] text-[#1d5031] font-bold text-[11px] flex items-center gap-1">
-                                <span className="material-symbols-outlined text-[12px]">verified</span>
-                                อนุมัติแล้ว
-                              </span>
-                            )}
-                            {deptStatuses[u.code] === 'rejected' && (
-                              <div className="flex flex-col items-end gap-1">
-                                <span className="px-2.5 py-1 rounded-full bg-[#fbd0d4] text-[#8c000b] font-bold text-[11px] flex items-center gap-1">
-                                  <span className="material-symbols-outlined text-[12px]">edit_note</span>
-                                  ส่งกลับแก้ไข
-                                </span>
-                              </div>
-                            )}
-                            <button onClick={() => handleDeptAction(u.code, 'pending')} className="p-1 rounded text-[#79564b] hover:bg-[#ebeef3] transition-colors" title="ยกเลิก">
-                              <span className="material-symbols-outlined text-[16px]">undo</span>
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    {deptStatuses[u.code] === 'rejected' && rejectReasons[u.code] && (
-                      <div className="bg-[#fff0f1] border border-[#fbd0d4] rounded-lg p-2.5 text-xs text-[#8c000b] flex gap-2 items-start mt-[-4px] mb-2">
-                        <span className="material-symbols-outlined text-[16px] shrink-0 mt-0.5">feedback</span>
-                        <p><strong>หมายเหตุ:</strong> {rejectReasons[u.code]}</p>
-                      </div>
-                    )}
-                    <div className="bg-[#f1f4f9] p-3 rounded-xl flex justify-between items-center text-xs">
-                      <span className="text-[#564337] font-semibold">วงเงินจัดสรรตามกลุ่มที่เลือก:</span>
-                      <span className="text-base font-black text-[#e87722] tabular-nums">
-                        ฿{u.amount.toLocaleString()} ({share})
-                      </span>
-                    </div>
-                    <div className="pt-2 border-t border-[#ebeef3] text-xs text-[#79564b] flex justify-between items-center">
-                      <span>หัวหน้าส่วนงาน: <strong className="text-[#181c20]">{u.head}</strong></span>
-                      <span className="text-[#366847] font-bold flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[16px]">verified</span>
-                        ตรวจสอบแล้ว
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
