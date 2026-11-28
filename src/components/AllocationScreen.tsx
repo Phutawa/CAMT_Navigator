@@ -192,17 +192,17 @@ export const AllocationScreen = ({
 
           {/* Strategic Filters - Hidden on conditions tab as requested */}
           {activeTab !== 'conditions' && (
-            <div className="px-6 py-2.5 bg-white border-b border-[#e5e8ee]">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <label htmlFor="strategic-group-select" className="text-lg font-bold text-[#181c20] shrink-0">
+            <div className="px-6 py-5 bg-white border-b border-[#e5e8ee]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <label htmlFor="strategic-group-select" className="text-2xl font-bold text-[#181c20] shrink-0">
                   การกระจายวงเงินตาม 5 กลุ่มหลักของวิทยาลัย
                 </label>
-                <div className="flex items-center gap-2 w-full sm:w-auto sm:min-w-[320px]">
+                <div className="flex items-center gap-4 w-full sm:w-auto sm:min-w-[400px]">
                   <select
                     id="strategic-group-select"
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="w-full rounded-xl border border-[#ddc1b2]/60 bg-[#f1f4f9] px-3 py-2 text-md font-bold text-[#181c20] focus:outline-none focus:ring-2 focus:ring-[#e87722]/30 focus:border-[#e87722] cursor-pointer"
+                    className="w-full rounded-xl border border-[#ddc1b2]/60 bg-[#f1f4f9] px-5 py-4 text-xl font-bold text-[#181c20] focus:outline-none focus:ring-2 focus:ring-[#e87722]/30 focus:border-[#e87722] cursor-pointer"
                   >
                     <option value="all">-- เลือกกลุ่มหลักของวิทยาลัย (แสดงทั้งหมด) --</option>
                     {INITIAL_CATEGORIES.map((st) => (
@@ -214,7 +214,7 @@ export const AllocationScreen = ({
                   {selectedCategory !== 'all' && (
                     <button
                       onClick={() => setSelectedCategory('all')}
-                      className="text-[15px] text-[#e87722] hover:underline font-bold cursor-pointer whitespace-nowrap shrink-0 ml-3"
+                      className="text-2xl text-[#e87722] hover:underline font-bold cursor-pointer whitespace-nowrap shrink-0 ml-3"
                     >
                       ดูทั้งหมด
                     </button>
@@ -225,24 +225,24 @@ export const AllocationScreen = ({
               {activeStrategicGroup && (() => {
                 const sharePct = ((activeStrategicGroup.budget / FACULTY_PROJECTS_TOTAL) * 100).toFixed(1) + '%';
                 return (
-                  <div className="mt-2.5 p-3.5 rounded-xl bg-[#fff5ef] border border-[#e87722] shadow-sm space-y-2">
-                    <div className="flex justify-between items-center font-bold text-[#181c20] text-sm sm:text-[15px] leading-snug">
-                      <span className="truncate pr-3" title={activeStrategicGroup.title}>
+                  <div className="mt-4 p-6 rounded-xl bg-[#fff5ef] border border-[#e87722] shadow-sm space-y-3">
+                    <div className="flex justify-between items-center font-bold text-[#181c20] text-base sm:text-lg leading-snug">
+                      <span className="truncate pr-4" title={activeStrategicGroup.title}>
                         {activeStrategicGroup.title}
                       </span>
-                      <span className="text-[11px] text-[#79564b] shrink-0 font-mono font-bold bg-white/80 border border-[#e87722]/20 px-2 py-0.5 rounded-md">
+                      <span className="text-sm sm:text-base text-[#79564b] shrink-0 font-mono font-bold bg-white/80 border border-[#e87722]/20 px-2.5 py-1 rounded-md">
                         {activeStrategicGroup.code}
                       </span>
                     </div>
                     <div className="flex justify-between font-bold items-end">
-                      <span className="tabular-nums text-[#e87722] text-lg sm:text-xl font-extrabold leading-none">
+                      <span className="tabular-nums text-[#e87722] text-2xl sm:text-3xl font-extrabold leading-none">
                         ฿{activeStrategicGroup.budget.toLocaleString()}
                       </span>
-                      <span className="tabular-nums text-[#79564b] text-xs leading-none bg-white px-2 py-0.5 rounded-md shadow-xs">
+                      <span className="tabular-nums text-[#79564b] text-sm sm:text-base leading-none bg-white px-2.5 py-1 rounded-md shadow-xs">
                         {sharePct}
                       </span>
                     </div>
-                    <div className="w-full bg-[#ebeef3] h-2 rounded-full overflow-hidden shadow-inner">
+                    <div className="w-full bg-[#ebeef3] h-3 rounded-full overflow-hidden shadow-inner">
                       <div
                         className="h-full rounded-full transition-all duration-500 shadow-2xs"
                         style={{

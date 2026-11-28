@@ -131,7 +131,7 @@ export interface CommitmentItem {
 }
 
 export const INITIAL_COMMITMENTS: CommitmentItem[] = [
-  { no: 'PO-2569-DG01', title: 'ค่าพาหนะและที่พักศึกษาดูงานดิจิทัลเกม (2569-DG-P1-001)', vendor: 'บจก. ทราเวล คอนเน็คชั่น แอนด์ ทรานสปอร์ต', amt: '฿310,440', amountNumber: 310440, status: 'ตรวจรับแล้ว รอเบิกจ่าย' },
+  { no: 'PO-2569-DG01', title: 'ค่าพาหนะและที่พักศึกษาดูงานดิจิทัลเกม (2569-DG-P1-001)', vendor: 'บจก. ทราเวล คอนเน็คชั่น แอนด์ ทรานสปอร์ต', amt: '฿310,440', amountNumber: 310440, status: 'อนุมัติเบิกจ่ายเรียบร้อย (ERP Cleared)' },
   { no: 'PO-2569-041', title: 'ชุดเซิร์ฟเวอร์ Cloud Lab SE', vendor: 'บจก. สยามเน็ตเวิร์ก โซลูชั่นส์', amt: '฿680,000', amountNumber: 680000, status: 'รอตรวจรับ (ส่งมอบ 80%)' },
   { no: 'PO-2569-038', title: 'ลิขสิทธิ์ซอฟต์แวร์แอนิเมชัน ANIM', vendor: 'บจก. ดิจิทัล ซิสเต็มส์ คอนซัลติ้ง', amt: '฿520,000', amountNumber: 520000, status: 'ตรวจรับแล้ว รอเบิกจ่าย' },
   { no: 'PO-2569-035', title: 'จ้างพัฒนาระบบ Hybrid Learning DTM', vendor: 'บจก. อินโนเวทีฟ เอ็ดดูเทค', amt: '฿380,000', amountNumber: 380000, status: 'ดำเนินงานงวด 2' },
@@ -158,7 +158,7 @@ export const INITIAL_CATEGORIES: StrategicCategory[] = [
 
 export const INITIAL_DEPARTMENTS: DepartmentSummary[] = [
   { code: 'EDU-01', name: 'หน่วยบริหารการศึกษา', en: 'Education Administration Unit', prjCount: 2, share: '3.6%', amount: 783750, spent: 359887, head: 'ผู้รับผิดชอบ (รอระบุ)' },
-  { code: 'EDU-02', name: 'หน่วยกิจการนักศึกษา & INTER UNIT', en: 'Student Affairs & Inter Unit', prjCount: 1, share: '1.2%', amount: 268125, spent: 182800, head: 'ผู้รับผิดชอบ (รอระบุ)' },
+  { code: 'EDU-02', name: 'หน่วยกิจการนักศึกษา & INTER UNIT', en: 'Student Affairs & Inter Unit', prjCount: 1, share: '1.2%', amount: 268125, spent: 182800, head: 'ดร. นันทกร พรพิมล' },
   { code: 'EDU-03', name: 'หน่วยประชาสัมพันธ์ PR & Marketing', en: 'PR & Marketing Unit', prjCount: 5, share: '1.4%', amount: 296875, spent: 206301, head: 'ผู้รับผิดชอบ (รอระบุ)' },
   { code: 'EDU-04', name: 'ศูนย์ WIL & BRIDGE', en: 'WIL & BRIDGE Center', prjCount: 4, share: '2.5%', amount: 534375, spent: 208882, head: 'ผู้รับผิดชอบ (รอระบุ)' },
   { code: 'EDU-05', name: 'ห้องสร้างสรรค์', en: 'Creative Room', prjCount: 4, share: '2.4%', amount: 515625, spent: 424378, head: 'ผู้รับผิดชอบ (รอระบุ)' },
@@ -167,9 +167,9 @@ export const INITIAL_DEPARTMENTS: DepartmentSummary[] = [
   { code: 'ADM-03', name: 'หน่วยคอมพิวเตอร์และพัฒนาระบบ', en: 'IT & System Development Unit', prjCount: 10, share: '3.0%', amount: 242553, spent: 242553, head: 'ผู้รับผิดชอบ (รอระบุ)' },
   { code: 'ADM-04', name: 'หน่วยอาคารและสถานที่', en: 'Building & Facility Unit', prjCount: 1, share: '1.9%', amount: 151596, spent: 128913, head: 'ผู้รับผิดชอบ (รอระบุ)' },
   { code: 'PLN-01', name: 'หน่วยนโยบายและแผนฯ', en: 'Policy & Planning Unit', prjCount: 6, share: '2.5%', amount: 204654, spent: 92595, head: 'ผู้รับผิดชอบ (รอระบุ)' },
-  { code: 'RES-01', name: 'หน่วยวิจัย', en: 'Research Unit', prjCount: 6, share: '1.5%', amount: 506667, spent: 205932, head: 'ผู้รับผิดชอบ (รอระบุ)' },
-  { code: 'RES-02', name: 'หน่วยวิเทศสัมพันธ์', en: 'International Relations Unit', prjCount: 2, share: '3.0%', amount: 1013333, spent: 984889, head: 'ผู้รับผิดชอบ (รอระบุ)' },
-  { code: 'FIN-01', name: 'หน่วยการเงินและบัญชี', en: 'Finance & Accounting Unit', prjCount: 10, share: '2.4%', amount: 197074, spent: 183335, head: 'ผู้รับผิดชอบ (รอระบุ)' },
+  { code: 'RES-01', name: 'หน่วยวิจัย', en: 'Research Unit', prjCount: 6, share: '1.5%', amount: 506667, spent: 205932, head: 'ศ.ดร. สมชาย มงคลศิลป์' },
+  { code: 'RES-02', name: 'หน่วยวิเทศสัมพันธ์', en: 'International Relations Unit', prjCount: 2, share: '3.0%', amount: 1013333, spent: 984889, head: 'ผศ.ดร. นันทกร อินเตอร์' },
+  { code: 'FIN-01', name: 'หน่วยการเงินและบัญชี', en: 'Finance & Accounting Unit', prjCount: 10, share: '2.4%', amount: 197074, spent: 183335, head: 'เจ้าหน้าที่งบ (หัวหน้าทีมงบประมาณ)' },
   { code: 'FIN-02', name: 'หน่วยพัสดุ', en: 'Procurement Unit', prjCount: 8, share: '4.1%', amount: 333511, spent: 143399, head: 'ผู้รับผิดชอบ (รอระบุ)' },
   { code: 'DITC', name: 'ศูนย์ DITC', en: 'DITC Center', prjCount: 7, share: '1.4%', amount: 475000, spent: 353036, head: 'ผู้รับผิดชอบ (รอระบุ)' },
   { code: 'CEN', name: 'ส่วนกลางวิทยาลัย (งบสำรองจ่าย/กองทุนพัฒนา)', en: 'Central Fund & Development', prjCount: 10, share: '3.1%', amount: 127193, spent: 96895, head: 'ผู้รับผิดชอบ (รอระบุ)' },
@@ -188,11 +188,11 @@ export const INITIAL_DEPARTMENTS: DepartmentSummary[] = [
   { code: 'MST-DTM-TOU', name: 'ป.โท DTM : เทคโนโลยีการท่องเที่ยว', en: 'M.Sc. DTM - Tourism Technology', prjCount: 6, share: '2.2%', amount: 88650, spent: 72609, head: 'ผู้รับผิดชอบ (รอระบุ)' },
   { code: 'MST-DTM-LAB', name: 'ป.โท DTM : แลปวิจัยนักศึกษา', en: 'M.Sc. DTM - Student Research Lab', prjCount: 7, share: '3.7%', amount: 150319, spent: 66621, head: 'ผู้รับผิดชอบ (รอระบุ)' },
   { code: 'MST-DTM-CEN', name: 'ป.โท DTM (งบประมาณกลาง)', en: 'M.Sc. DTM - Central Budget', prjCount: 3, share: '2.4%', amount: 96358, spent: 85250, head: 'ผู้รับผิดชอบ (รอระบุ)' },
-  { code: 'BSC-SE', name: 'ป.ตรี หลักสูตรวิศวกรรมซอฟต์แวร์ (นานาชาติ)', en: 'B.Sc. Software Engineering (Intl)', prjCount: 9, share: '2.4%', amount: 100213, spent: 88809, head: 'ผู้รับผิดชอบ (รอระบุ)' },
-  { code: 'BSC-ANI', name: 'ป.ตรี หลักสูตรแอนิเมชันและวิชวลเอฟเฟกต์', en: 'B.Sc. Animation & Visual Effects', prjCount: 7, share: '4.4%', amount: 181153, spent: 114363, head: 'ผู้รับผิดชอบ (รอระบุ)' },
+  { code: 'BSC-SE', name: 'ป.ตรี หลักสูตรวิศวกรรมซอฟต์แวร์ (นานาชาติ)', en: 'B.Sc. Software Engineering (Intl)', prjCount: 9, share: '2.4%', amount: 100213, spent: 88809, head: 'รศ.ดร. อนันต์ วรคุณากร' },
+  { code: 'BSC-ANI', name: 'ป.ตรี หลักสูตรแอนิเมชันและวิชวลเอฟเฟกต์', en: 'B.Sc. Animation & Visual Effects', prjCount: 7, share: '4.4%', amount: 181153, spent: 114363, head: 'ผศ. ศุภลักษณ์ กิจสุวรรณ' },
   { code: 'BSC-MMIT', name: 'ป.ตรี หลักสูตรการจัดการสมัยใหม่ฯ', en: 'B.Sc. Modern Management & IT', prjCount: 4, share: '1.7%', amount: 69378, spent: 49402, head: 'ผู้รับผิดชอบ (รอระบุ)' },
-  { code: 'BSC-DG', name: 'ป.ตรี หลักสูตรดิจิทัลเกม', en: 'B.Sc. Digital Games', prjCount: 2, share: '1.2%', amount: 50106, spent: 48596, head: 'ผู้รับผิดชอบ (รอระบุ)' },
-  { code: 'BSC-DII', name: 'ป.ตรี หลักสูตรบูรณาการอุตสาหกรรมดิจิทัล', en: 'B.Sc. Digital Industry Integration', prjCount: 3, share: '4.7%', amount: 192716, spent: 87830, head: 'ผู้รับผิดชอบ (รอระบุ)' },
+  { code: 'BSC-DG', name: 'ป.ตรี หลักสูตรดิจิทัลเกม', en: 'B.Sc. Digital Games', prjCount: 2, share: '1.2%', amount: 50106, spent: 48596, head: 'ผศ.ดร. ธีรวัฒน์ กำเนิดศิริ' },
+  { code: 'BSC-DII', name: 'ป.ตรี หลักสูตรบูรณาการอุตสาหกรรมดิจิทัล', en: 'B.Sc. Digital Industry Integration', prjCount: 3, share: '4.7%', amount: 192716, spent: 87830, head: 'อ.ดร. ธีรภัทร์ ภัทรชัย' },
   { code: 'BSC-DF', name: 'ป.ตรี หลักสูตรภาพยนตร์ดิจิตอล', en: 'B.Sc. Digital Film', prjCount: 7, share: '4.5%', amount: 185007, spent: 71232, head: 'ผู้รับผิดชอบ (รอระบุ)' },
 ];
 
