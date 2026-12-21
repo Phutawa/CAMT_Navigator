@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { CommitmentItem, INITIAL_COMMITMENTS, ALL_SYNCED_PROJECTS, ProjectItem } from '../data/mockData';
+import { CommitmentItem, INITIAL_COMMITMENTS, ALL_SYNCED_PROJECTS, ProjectItem, isProjectClosed, isProjectOverdue, deriveProjectEncumbered } from '../data/mockData';
 import { UserRole } from '../data/roleData';
+import { formatMoney } from '../utils/formatters';
 
 interface DisbursementScreenProps {
   currentRole?: UserRole;
@@ -78,39 +79,28 @@ export const DisbursementScreen = ({
   const projects = useMemo(() => {
     return sourceProjects.map((p, idx) => {
       const deptCode = CATEGORY_TO_DEPT_CODE[p.category] || 'ACI';
-      const remaining = p.allocated - p.spent;
+      const remaining = Math.max(0, p.allocated - p.spent);
+      const po = deriveProjectEncumbered(p);
 
       let status: 'due' | 'overdue' | 'upcoming' = 'due';
-      let statusText = 'เบิกจ่ายครบตามแผน 100%';
-      let po = 0;
+      let statusText = 'เบิกจ่ายครบตามแผน 100.00%';
       let deadline: string | undefined;
       let issue: string | undefined;
 
       if (p.quarter === 'q4') {
         status = 'upcoming';
         statusText = 'ยังไม่ถึงกำหนด (รอเปิดรอบไตรมาส 4)';
-        po = 0;
-      } else if (p.quarter === 'q1') {
+      } else if (isProjectClosed(p) || remaining <= 0) {
         status = 'due';
-        statusText = 'เบิกจ่ายครบตามแผน 100%';
-        po = 0;
+        statusText = 'เบิกจ่ายครบตามแผน 100.00%';
+      } else if (isProjectOverdue(p)) {
+        status = 'overdue';
+        statusText = `เลยกำหนด (${(idx % 12) + 5} วัน)`;
+        deadline = `${(idx % 18) + 2} มิ.ย. 2569`;
+        issue = idx % 2 === 0 ? 'รอตรวจรับงวดงาน' : 'ขาดเอกสารรายงานเบิกจ่าย';
       } else {
-        // Q2 and Q3 projects: Flag 7 projects as overdue with specific deadlines for governance tracking
-        if (idx === 1 || idx === 5 || idx === 11 || idx === 17 || idx === 23 || idx === 31 || idx === 45) {
-          status = 'overdue';
-          statusText = `เลยกำหนด (${(idx % 15) + 5} วัน)`;
-          deadline = `${(idx % 20) + 1} มิ.ย. 2569`;
-          issue = idx % 2 === 0 ? 'รอตรวจรับงวดงาน' : 'ขาดเอกสารรายงานเบิกจ่าย';
-          po = Math.round(remaining * 0.45);
-        } else if (p.spent >= p.allocated) {
-          status = 'due';
-          statusText = 'เบิกจ่ายครบตามแผน 100%';
-          po = 0;
-        } else {
-          status = idx % 2 === 0 ? 'due' : 'upcoming';
-          statusText = status === 'upcoming' ? 'ยังไม่ถึงกำหนด' : 'ครบกำหนดสัปดาห์นี้';
-          po = Math.round(remaining * 0.35);
-        }
+        status = idx % 2 === 0 ? 'due' : 'upcoming';
+        statusText = status === 'upcoming' ? 'อยู่ระหว่างดำเนินการ Q3' : 'ครบกำหนดเบิกจ่ายสัปดาห์นี้';
       }
 
       return {
@@ -314,34 +304,34 @@ export const DisbursementScreen = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-white p-4 rounded-xl border border-[#ddc1b2]/30 shadow-xs">
                   <span className="text-xs text-[#79564b] font-bold">งบจัดสรรรวม</span>
-                  <div className="text-2xl font-black text-[#181c20] mt-2 tabular-nums">
-                    ฿12,000,000
+                  <div className="text-xl font-black text-[#181c20] mt-2 tabular-nums">
+                    {formatMoney(12000000)}
                   </div>
-                  <div className="text-xs text-[#564337] mt-1">100% กรอบงบประจำปี</div>
+                  <div className="text-xs text-[#564337] mt-1">100.00% กรอบงบประจำปี</div>
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border border-[#366847]/40 shadow-xs">
                   <span className="text-xs text-[#366847] font-bold">ยอดเบิกจ่ายจริงสะสม</span>
-                  <div className="text-2xl font-black text-[#366847] mt-2 tabular-nums">
-                    ฿5,820,000
+                  <div className="text-xl font-black text-[#366847] mt-2 tabular-nums">
+                    {formatMoney(5820000)}
                   </div>
                   <div className="text-xs text-[#366847] font-semibold mt-1">
-                    68.1% ของงบจัดสรร (บรรลุเป้าหมายตามแผนงาน)
+                    68.07% ของงบจัดสรรหน่วยงาน (บรรลุเป้าหมายตามแผน)
                   </div>
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border-2 border-[#e87722] shadow-xs">
                   <span className="text-xs text-[#e87722] font-bold">รอเบิกจ่ายผูกพัน (PO)</span>
-                  <div className="text-2xl font-black text-[#994700] mt-2 tabular-nums">
-                    ฿2,730,000
+                  <div className="text-xl font-black text-[#994700] mt-2 tabular-nums">
+                    {formatMoney(2730000)}
                   </div>
                   <div className="text-xs text-[#564337] mt-1">22.75% อยู่ระหว่างส่งมอบ/ตรวจรับ</div>
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border border-[#ddc1b2]/30 shadow-xs">
                   <span className="text-xs text-[#79564b] font-bold">คงเหลือวางแผนเบิกจ่าย</span>
-                  <div className="text-2xl font-black text-[#181c20] mt-2 tabular-nums">
-                    ฿3,450,000
+                  <div className="text-xl font-black text-[#181c20] mt-2 tabular-nums">
+                    {formatMoney(3450000)}
                   </div>
                   <div className="text-xs text-[#79564b] mt-1">28.75% สำรองในไตรมาส 4</div>
                 </div>
@@ -355,30 +345,30 @@ export const DisbursementScreen = ({
                     <span className="text-[#181c20]">ความคืบหน้าเทียบเป้าหมายไตรมาส 3 (Fiscal Run-Rate)</span>
                   </div>
                   <span className="text-[#1d5031] bg-[#b8f0c5]/60 px-2.5 py-0.5 rounded-full border border-[#366847]/20 w-fit text-[11px] font-bold">
-                    ทำได้ 48.5% (เป้าหมาย 45%)
+                    ทำได้ 48.50% (เป้าหมาย 45.00%)
                   </span>
                 </div>
 
                 {/* Capsule Bar with Layered Overlapping Pills & Gradients */}
                 <div className="relative w-full h-6 sm:h-7 rounded-full bg-[#ebeef3] border border-[#ddc1b2]/30 shadow-inner flex items-center overflow-hidden">
-                  {/* Layer 1: Orange Bar (ผูกพัน PO + เบิกจ่ายจริง = 71.25%) ทรงแคปซูลมนๆ ไล่สีส้ม */}
+                  {/* Layer 1: Orange Bar (ผูกพัน PO + เบิกจ่ายจริง = 71.25%) */}
                   <div
                     className="absolute left-0 top-0 bottom-0 rounded-full transition-all duration-500 shadow-2xs"
                     style={{
                       width: '71.25%',
                       background: 'linear-gradient(90deg, #9a4306 0%, #c25e10 35%, #e87722 75%, #f9852c 100%)',
                     }}
-                    title="เบิกจ่ายจริง + ผูกพัน PO: 71.25% (฿8,550,000)"
+                    title={`เบิกจ่ายจริง + ผูกพัน PO: 71.25% (${formatMoney(8550000)})`}
                   />
 
-                  {/* Layer 2: Green Bar (เบิกจ่ายจริง = 48.5%) ซ้อนทับด้านหน้า ทรงแคปซูลมนๆ ไล่สีเขียว */}
+                  {/* Layer 2: Green Bar (เบิกจ่ายจริง = 48.50%) */}
                   <div
                     className="absolute left-0 top-0 bottom-0 rounded-full transition-all duration-500 z-10 shadow-xs"
                     style={{
                       width: '48.5%',
                       background: 'linear-gradient(90deg, #164e22 0%, #246d33 35%, #2e7d32 75%, #3fa64d 100%)',
                     }}
-                    title="เบิกจ่ายจริง: 48.5% (฿5,820,000)"
+                    title={`เบิกจ่ายจริง: 48.50% (${formatMoney(5820000)})`}
                   />
 
                   {/* Text Label 1: เบิกจ่ายจริง (ในแถบเขียว) */}
@@ -386,7 +376,7 @@ export const DisbursementScreen = ({
                     className="absolute left-0 top-0 bottom-0 z-20 flex items-center justify-center text-[10px] sm:text-[11px] text-white font-bold tracking-wide drop-shadow-xs px-2 truncate pointer-events-none"
                     style={{ width: '48.5%' }}
                   >
-                    เบิกจ่ายจริง 48.5%
+                    เบิกจ่ายจริง 48.50%
                   </div>
 
                   {/* Text Label 2: ผูกพัน PO (ในแถบส้ม) */}
@@ -397,7 +387,7 @@ export const DisbursementScreen = ({
                     ผูกพัน PO 22.75%
                   </div>
 
-                  {/* Text Label 3: คงเหลือ (ในแถบพื้นหลังสีเทาอ่อน) */}
+                  {/* Text Label 3: คงเหลือ */}
                   <div
                     className="absolute top-0 bottom-0 z-10 flex items-center justify-center text-[10px] sm:text-[11px] text-[#564337] font-bold tracking-wide px-1 truncate pointer-events-none"
                     style={{ left: '71.25%', width: '28.75%' }}
@@ -414,18 +404,18 @@ export const DisbursementScreen = ({
                         className="w-3.5 h-2 rounded-full inline-block shadow-2xs"
                         style={{ background: 'linear-gradient(90deg, #164e22 0%, #3fa64d 100%)' }}
                       />
-                      <span className="text-[11px] font-semibold">เบิกจ่ายจริง: ฿5,820,000 (48.5%)</span>
+                      <span className="text-[11px] font-semibold tabular-nums">เบิกจ่ายจริง: {formatMoney(5820000)} (48.50%)</span>
                     </span>
                     <span className="flex items-center gap-1.5">
                       <span
                         className="w-3.5 h-2 rounded-full inline-block shadow-2xs"
                         style={{ background: 'linear-gradient(90deg, #9a4306 0%, #f9852c 100%)' }}
                       />
-                      <span className="text-[11px] font-semibold">ผูกพัน PO: ฿2,730,000 (22.75%)</span>
+                      <span className="text-[11px] font-semibold tabular-nums">ผูกพัน PO: {formatMoney(2730000)} (22.75%)</span>
                     </span>
                     <span className="flex items-center gap-1.5">
                       <span className="w-3.5 h-2 rounded-full inline-block bg-[#d7dadf]" />
-                      <span className="text-[11px] font-semibold">คงเหลือสำรอง: ฿3,450,000 (28.75%)</span>
+                      <span className="text-[11px] font-semibold tabular-nums">คงเหลือสำรอง: {formatMoney(3450000)} (28.75%)</span>
                     </span>
                   </div>
                 </div>
@@ -460,9 +450,9 @@ export const DisbursementScreen = ({
                       onChange={(e) => setAmountFilter(e.target.value)}
                     >
                       <option value="All">ทุกระดับวงเงิน</option>
-                      <option value="low">ต่ำกว่า ฿100,000</option>
-                      <option value="mid">฿100,000 - ฿300,000</option>
-                      <option value="high">มากกว่า ฿300,000</option>
+                      <option value="low">ต่ำกว่า 100,000.00 บาท</option>
+                      <option value="mid">100,000.00 - 300,000.00 บาท</option>
+                      <option value="high">มากกว่า 300,000.00 บาท</option>
                     </select>
                     <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-[16px] text-[#79564b] pointer-events-none">expand_more</span>
                   </div>
@@ -490,9 +480,9 @@ export const DisbursementScreen = ({
                       <tr className="bg-white uppercase text-[#79564b] font-bold border-b border-[#e5e8ee]">
                         <th className="py-3 px-4">รหัส / ชื่อโครงการ</th>
                         <th className="py-3 px-4">กลุ่มงบประมาณ</th>
-                        <th className="py-3 px-3 text-right">วงเงินจัดสรร</th>
-                        <th className="py-3 px-3 text-right">เบิกจ่ายจริง</th>
-                        <th className="py-3 px-3 text-right">ภาระผูกพัน PO</th>
+                        <th className="py-3 px-3 text-right">วงเงินจัดสรร (บาท)</th>
+                        <th className="py-3 px-3 text-right">เบิกจ่ายจริง (บาท)</th>
+                        <th className="py-3 px-3 text-right">ภาระผูกพัน PO (บาท)</th>
                         <th className="py-3 px-3 text-center whitespace-nowrap min-w-[140px]">สถานะเบิกจ่าย</th>
                       </tr>
                     </thead>
@@ -517,12 +507,12 @@ export const DisbursementScreen = ({
                                     d.dept === 'RGI' ? 'ส่งเสริมการวิจัยและนวัตกรรม' :
                                       d.dept === 'ASC' ? 'บริการวิชาการแก่สังคม' : 'บริหารจัดการและพัฒนาองค์กร'}
                               </td>
-                              <td className="py-3.5 px-3 text-right tabular-nums text-[#564337] whitespace-nowrap">฿{d.bud.toLocaleString()}</td>
+                              <td className="py-3.5 px-3 text-right tabular-nums text-[#564337] whitespace-nowrap">{formatMoney(d.bud, false)}</td>
                               <td className="py-3.5 px-3 text-right text-[#366847] font-bold tabular-nums whitespace-nowrap">
-                                ฿{d.act.toLocaleString()}
+                                {formatMoney(d.act, false)}
                               </td>
                               <td className="py-3.5 px-3 text-right text-[#994700] font-bold tabular-nums whitespace-nowrap">
-                                ฿{d.po.toLocaleString()}
+                                {formatMoney(d.po, false)}
                               </td>
                               <td className="py-3.5 px-3 text-center whitespace-nowrap">
                                 <span className={`inline-flex items-center justify-center whitespace-nowrap px-3 py-1 rounded-full font-bold text-[10.5px] ${d.status === 'overdue' ? 'bg-[#ffdad6] text-[#ba1a1a]' :
@@ -648,8 +638,8 @@ export const DisbursementScreen = ({
                             </td>
                             <td className="py-3 px-4 text-[#564337] whitespace-nowrap">{deptText}</td>
                             <td className="py-3 px-4 text-right whitespace-nowrap">
-                              <div className="font-bold text-[#994700]">฿{remaining.toLocaleString()}</div>
-                              <div className="text-[10px] text-[#79564b]">จากงบ ฿{op.bud.toLocaleString()} (เบิกแล้ว ฿{op.act.toLocaleString()})</div>
+                              <div className="font-bold text-[#994700] tabular-nums">{formatMoney(remaining)}</div>
+                              <div className="text-[10px] text-[#79564b] tabular-nums">จากงบ {formatMoney(op.bud)} (เบิกแล้ว {formatMoney(op.act)})</div>
                             </td>
                             <td className="py-3 px-5 text-right font-semibold text-[#b45309] whitespace-nowrap">{op.deadline} <span className="text-[10px] font-normal">({daysLate})</span></td>
                             <td className="py-3 px-5 text-center whitespace-nowrap">
@@ -789,11 +779,11 @@ export const DisbursementScreen = ({
                 <div className="flex flex-col mt-4">
                   <span className="font-bold text-[#79564b] mb-1">ข้อความที่จะส่ง:</span>
                   <div className="bg-white p-3 border border-[#ddc1b2] rounded-lg text-xs leading-relaxed italic text-[#181c20]">
-                    "เรียน ท่านหัวหน้าโครงการ/หัวหน้าส่วนงาน<br /><br />
-                    ระบบขอแจ้งเตือนเร่งรัดการเบิกจ่ายงบประมาณไตรมาส 3 เนื่องจากยอดเบิกจ่ายของท่านปัจจุบันต่ำกว่าเป้าหมาย (Fiscal Run-Rate ต่ำกว่า 45%)<br />
-                    กรุณาเร่งดำเนินการจัดซื้อจัดจ้าง หรือนำส่งใบสำคัญ/ใบเสร็จ เพื่อเบิกจ่ายงบประมาณภายในวันที่ 30 มิถุนายน 2569<br /><br />
-                    หากมีข้อสงสัย กรุณาติดต่อหน่วยการเงินและบัญชี CAMT"<br /><br />
-                    <span className="text-[#79564b] text-[10px]">-- ส่งโดยระบบ CAMT Budget Dashboard อัตโนมัติ --</span>
+                    "เรียน หัวหน้าโครงการ/หัวหน้าส่วนงาน<br /><br />
+                    ระบบขอแจ้งเตือนเร่งรัดการเบิกจ่ายงบประมาณไตรมาส 3 เนื่องจากยอดเบิกจ่ายปัจจุบันต่ำกว่าเกณฑ์เป้าหมาย (ร้อยละ 45.00)<br />
+                    ในการนี้ ขอความอนุเคราะห์เร่งรัดการจัดซื้อจัดจ้าง หรือนำส่งใบสำคัญเบิกจ่ายภายในวันที่ 30 มิถุนายน 2569<br /><br />
+                    หากมีข้อสงสัยประการใด โปรดติดต่อหน่วยการเงินและบัญชี CAMT"<br /><br />
+                    <span className="text-[#79564b] text-[10px]">-- แจ้งเตือนอัตโนมัติจากระบบ CAMT Navigator --</span>
                   </div>
                 </div>
               </div>

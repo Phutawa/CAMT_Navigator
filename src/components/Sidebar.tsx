@@ -4,6 +4,8 @@ import { ROLE_PROFILES, UserRole } from '../data/roleData';
 
 export type NavTab =
   | 'overview'
+  | 'vice_dean_portfolio'
+  | 'unit_dashboard'
   | 'exec_requests'
   | 'allocation'
   | 'disbursement'
@@ -54,20 +56,30 @@ export const Sidebar = ({
   }, [showRoleMenu]);
 
   const roleProfile = ROLE_PROFILES[currentRole];
-  const roleOrder: UserRole[] = ['budget_officer', 'executive', 'project_owner'];
+  const roleOrder: UserRole[] = ['executive', 'vice_dean', 'unit_head', 'budget_officer', 'project_owner'];
 
   const navItemsByRole: Record<UserRole, { id: NavTab; label: string; icon: string; badge?: number }[]> = {
+    executive: [
+      { id: 'overview', label: 'ภาพรวมทั้งคณะ (คณบดี)', icon: 'dashboard' },
+      { id: 'reports', label: 'รายงานและแนวโน้มสถิติ', icon: 'monitoring' },
+      { id: 'settings', label: 'ตั้งค่านโยบายระบบ', icon: 'settings' },
+    ],
+    vice_dean: [
+      { id: 'vice_dean_portfolio', label: 'หน่วยงานในกำกับ (รองคณบดี)', icon: 'supervised_user_circle' },
+      { id: 'overview', label: 'ภาพรวมงบทั้งคณะ', icon: 'dashboard' },
+      { id: 'reports', label: 'รายงานและสถิติ', icon: 'monitoring' },
+    ],
+    unit_head: [
+      { id: 'unit_dashboard', label: 'แดชบอร์ดหน่วยงาน', icon: 'corporate_fare' },
+      { id: 'overview', label: 'ภาพรวมเทียบทั้งคณะ', icon: 'dashboard' },
+      { id: 'reports', label: 'รายงานประจำหน่วยงาน', icon: 'monitoring' },
+    ],
     budget_officer: [
-      { id: 'budget_officer', label: 'หน้าหลักเจ้าหน้าที่งบ', icon: 'calculate', badge: officerQueueCount },
+      { id: 'budget_officer', label: 'หน้าหลักงานแผนและงบ', icon: 'calculate', badge: officerQueueCount },
+      { id: 'overview', label: 'ภาพรวม & Drill-Down', icon: 'dashboard' },
       { id: 'disbursement', label: 'PO & เบิกจ่าย', icon: 'receipt_long', badge: pendingCount },
       { id: 'allocation', label: 'จัดสรรงบประมาณ', icon: 'account_balance_wallet' },
-      { id: 'reports', label: 'รายงานงบประมาณ', icon: 'monitoring' },
-    ],
-    executive: [
-      { id: 'overview', label: 'ภาพรวมงบประมาณ', icon: 'dashboard' },
-      { id: 'exec_requests', label: 'ติดตามสถานะคำขอ', icon: 'fact_check' },
-      { id: 'reports', label: 'รายงานและสถิติ', icon: 'monitoring' },
-      { id: 'settings', label: 'ตั้งค่าระบบ', icon: 'settings' },
+      { id: 'reports', label: 'รายงานเลือกคอลัมน์เอง', icon: 'monitoring' },
     ],
     project_owner: [
       { id: 'project_owner', label: 'โครงการของฉัน', icon: 'assignment_ind', badge: ownerActionCount },

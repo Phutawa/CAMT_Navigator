@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { QuarterType } from '../data/mockData';
 import { BudgetRequestItem, WORKFLOW_STAGES } from '../data/roleData';
 import { WorkflowPipeline } from './WorkflowPipeline';
+import { formatMoney } from '../utils/formatters';
 
 interface ExecutiveRequestsScreenProps {
   requests: BudgetRequestItem[];
@@ -177,7 +178,7 @@ export const ExecutiveRequestsScreen = ({
           <div>
             <p className="text-xs font-bold text-[#994700]">กำลังดำเนินการตรวจสอบ</p>
             <p className="text-2xl font-black text-[#994700] mt-1 tabular-nums">{inProgressCount} โครงการ</p>
-            <p className="text-[11px] text-[#79564b] mt-0.5">อยู่ในขั้นตอนตรวจงบฯ / พัสดุ / รออนุมัติ ({execPendingCount} รายการรอผู้บริหาร)</p>
+            <p className="text-[11px] text-[#79564b] mt-0.5">อยู่ในขั้นตอนตรวจงบประมาณ พัสดุ และรออนุมัติ ({execPendingCount} รายการรอผู้บริหาร)</p>
           </div>
           <span className="w-11 h-11 rounded-xl bg-[#ffdbc8] text-[#994700] flex items-center justify-center">
             <span className="material-symbols-outlined text-[24px]">pending_actions</span>
@@ -299,7 +300,7 @@ export const ExecutiveRequestsScreen = ({
                           อยู่ขั้น: <strong className="text-[#181c20]">{stageMeta?.shortLabel}</strong>
                         </span>
                         <span className="text-sm font-black text-[#181c20] tabular-nums">
-                          {req.amount > 0 ? `฿${req.amount.toLocaleString()}` : 'ขยายระยะเวลา'}
+                          {req.amount > 0 ? formatMoney(req.amount) : 'ขยายระยะเวลา'}
                         </span>
                       </div>
                     </div>
@@ -318,7 +319,7 @@ export const ExecutiveRequestsScreen = ({
                         sticky_note_2
                       </span>
                       <span>
-                        <strong>บันทึกงานงบฯ:</strong> {req.officerNote || 'กำลังดำเนินการตามขั้นตอน'} ·{' '}
+                        <strong>บันทึกงานงบประมาณ:</strong> {req.officerNote || 'อยู่ระหว่างดำเนินการตามขั้นตอน'} ·{' '}
                         <span className="text-[#79564b]">อัปเดต {req.updatedAt}</span>
                       </span>
                     </div>

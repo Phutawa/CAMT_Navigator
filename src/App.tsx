@@ -9,6 +9,8 @@ import { ReportsScreen } from './components/ReportsScreen';
 import { SettingsScreen } from './components/SettingsScreen';
 import { BudgetOfficerScreen } from './components/BudgetOfficerScreen';
 import { ProjectOwnerScreen } from './components/ProjectOwnerScreen';
+import { ViceDeanDashboard, UnitHeadDashboard } from './components/RoleDashboards';
+import { formatMoney } from './utils/formatters';
 import { ProjectDetailModal } from './components/ProjectDetailModal';
 import { BudgetReductionModal } from './components/BudgetReductionModal';
 import { CloseProjectModal } from './components/CloseProjectModal';
@@ -41,8 +43,9 @@ interface ToastItem {
 }
 
 export default function App() {
-  const [currentRole, setCurrentRole] = useState<UserRole>('budget_officer');
-  const [currentTab, setCurrentTab] = useState<NavTab>('budget_officer');
+  const [currentRole, setCurrentRole] = useState<UserRole>('executive');
+  const [currentTab, setCurrentTab] = useState<NavTab>('overview');
+  const [isPresentationMode, setIsPresentationMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [syncTime, setSyncTime] = useState('5 นาทีที่แล้ว');
 
@@ -97,8 +100,10 @@ export default function App() {
   const handleChangeRole = (role: UserRole) => {
     setCurrentRole(role);
     const defaultTabByRole: Record<UserRole, NavTab> = {
-      budget_officer: 'budget_officer',
       executive: 'overview',
+      vice_dean: 'vice_dean_portfolio',
+      unit_head: 'unit_dashboard',
+      budget_officer: 'budget_officer',
       project_owner: 'project_owner',
     };
     setCurrentTab(defaultTabByRole[role]);
@@ -109,7 +114,7 @@ export default function App() {
   // Sync refresh
   const handleRefreshSync = () => {
     setSyncTime('เพิ่งอัปเดตเมื่อสักครู่');
-    addToast('info', 'ซิงก์ข้อมูล CMU ERP สำเร็จ', 'ระบบได้ทำการดึงยอดเงินและสถานะล่าสุดจากศูนย์ข้อมูล');
+    addToast('info', 'ปรับปรุงข้อมูล CMU ERP สำเร็จ', 'ระบบเชื่อมโยงยอดเงินและสถานะล่าสุดจากฐานข้อมูลแล้ว');
   };
 
   // Trigger preview for specific document types
@@ -144,7 +149,7 @@ export default function App() {
       prev.map((p) => {
         if (p.id === projectId) {
           const newAllocated = Math.max(p.spent, p.allocated - reduceAmount);
-          const newPct = newAllocated > 0 ? Number(((p.spent / newAllocated) * 100).toFixed(1)) : 100;
+          const newPct = newAllocated > 0 ? Number(((p.spent / newAllocated) * 100).toFixed(2)) : 100;
           const isNowClosed = p.spent >= newAllocated;
           return {
             ...p,
@@ -174,7 +179,7 @@ export default function App() {
             ? {
                 ...r,
                 updatedAt: 'เพิ่งปรับลดกรอบงบเมื่อสักครู่',
-                officerNote: `ปรับลดงบ ฿${reduceAmount.toLocaleString()} คืนกองทุนสำรองส่วนกลาง (${reason})`,
+                officerNote: `ปรับลดงบ ${formatMoney(reduceAmount)} คืนกองทุนสำรองส่วนกลาง (${reason})`,
               }
             : r
         )
@@ -186,7 +191,7 @@ export default function App() {
     addToast(
       'warning',
       'ปรับลดงบประมาณสำเร็จ',
-      `ปรับลดยอดเงิน ฿${reduceAmount.toLocaleString()} คืนกองทุนสำรองส่วนกลาง (${reason})`
+      `ปรับลดยอดเงิน ${formatMoney(reduceAmount)} คืนกองทุนสำรองส่วนกลาง (${reason})`
     );
   };
 
@@ -225,7 +230,7 @@ export default function App() {
               needsActionFrom: 'project_owner',
               daysPending: 0,
               updatedAt: 'เพิ่งปิดโครงการเมื่อสักครู่',
-              officerNote: `ปิดโครงการสมบูรณ์และโอนคืนงบคงเหลือ ฿${refund.toLocaleString()} สู่คลังกลาง`,
+              officerNote: `ปิดโครงการสมบูรณ์และโอนคืนงบคงเหลือ ${formatMoney(refund)} สู่คลังกลาง`,
             }
           : r
       )
@@ -248,7 +253,7 @@ export default function App() {
     addToast(
       'success',
       'ปิดโครงการสมบูรณ์',
-      `ปิดโครงการ "${projectToClose.title}" และโอนคืนเงินเหลือ ฿${refund.toLocaleString()} สู่คลังกลาง`
+      `ปิดโครงการ "${projectToClose.title}" และโอนคืนเงินเหลือ ${formatMoney(refund)} สู่คลังกลาง`
     );
   };
 
@@ -398,23 +403,25 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex bg-[#f7f9ff] text-[#181c20] w-full">
-      {/* Collapsible Sidebar Navigation */}
-      <Sidebar
-        currentTab={currentTab}
-        onSelectTab={(tab) => setCurrentTab(tab)}
-        currentRole={currentRole}
-        onChangeRole={handleChangeRole}
-        pendingCount={pendingCommitmentsCount}
-        officerQueueCount={officerQueueCount}
-        ownerActionCount={ownerActionCount}
-        isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-      />
+      {/* Collapsible Sidebar Navigation (Hidden in Presentation Mode) */}
+      {!isPresentationMode && (
+        <Sidebar
+          currentTab={currentTab}
+          onSelectTab={(tab) => setCurrentTab(tab)}
+          currentRole={currentRole}
+          onChangeRole={handleChangeRole}
+          pendingCount={pendingCommitmentsCount}
+          officerQueueCount={officerQueueCount}
+          ownerActionCount={ownerActionCount}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        />
+      )}
 
       {/* Main Content Area - shifts dynamically with sidebar width */}
       <div
         className={`flex-1 min-w-0 w-full transition-all duration-300 ease-in-out ${
-          isSidebarCollapsed ? 'pl-20' : 'pl-64'
+          isPresentationMode ? 'pl-0' : isSidebarCollapsed ? 'pl-20' : 'pl-64'
         }`}
       >
         <Header
@@ -428,6 +435,9 @@ export default function App() {
           projects={projects}
           onSelectProject={handleOpenDetailModal}
           currentRole={currentRole}
+          onChangeRole={handleChangeRole}
+          isPresentationMode={isPresentationMode}
+          onTogglePresentationMode={() => setIsPresentationMode((v) => !v)}
         />
 
         <main className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-22 pb-12 min-w-0">
@@ -475,6 +485,46 @@ export default function App() {
                 addToast('success', 'ส่งข้อความประสานงานแล้ว', `ส่งข้อความสอบถามถึง ${recipientName} เรียบร้อย`);
               }}
               onOpenProjectModal={handleOpenDetailModal}
+              onOpenCloseModal={handleOpenCloseModal}
+              onExportReport={(customProjects) =>
+                handleTriggerExportPreview('overview', undefined, customProjects)
+              }
+            />
+          )}
+
+          {currentTab === 'vice_dean_portfolio' && (
+            <ViceDeanDashboard
+              projects={projects}
+              departments={departments}
+              selectedQuarter={selectedQuarter}
+              onChangeQuarter={(q) => {
+                setSelectedQuarter(q);
+                addToast('info', `สลับมุมมอง ${q === 'all' ? 'ทุกไตรมาส' : `ไตรมาส ${q.slice(1)}`}`, `แสดงผลข้อมูลประจำ ${quarterLabels[q]}`);
+              }}
+              searchQuery={searchQuery}
+              onOpenProjectModal={handleOpenDetailModal}
+              onSendFollowUpNotice={(recipient, msg) => {
+                addToast('success', `ส่งข้อความสอบถามถึง ${recipient}`, msg);
+              }}
+              onExportReport={(customProjects) =>
+                handleTriggerExportPreview('overview', undefined, customProjects)
+              }
+            />
+          )}
+
+          {currentTab === 'unit_dashboard' && (
+            <UnitHeadDashboard
+              projects={projects}
+              selectedQuarter={selectedQuarter}
+              onChangeQuarter={(q) => {
+                setSelectedQuarter(q);
+                addToast('info', `สลับมุมมอง ${q === 'all' ? 'ทุกไตรมาส' : `ไตรมาส ${q.slice(1)}`}`, `แสดงผลข้อมูลประจำ ${quarterLabels[q]}`);
+              }}
+              searchQuery={searchQuery}
+              onOpenProjectModal={handleOpenDetailModal}
+              onSendFollowUpNotice={(recipient, msg) => {
+                addToast('success', `ส่งข้อความถึง ${recipient}`, msg);
+              }}
               onExportReport={(customProjects) =>
                 handleTriggerExportPreview('overview', undefined, customProjects)
               }
@@ -483,6 +533,7 @@ export default function App() {
 
           {currentTab === 'overview' && (
             <OverviewScreen
+              currentRole={currentRole}
               categories={INITIAL_CATEGORIES}
               departments={departments}
               projects={projects}
@@ -590,6 +641,7 @@ export default function App() {
             <AllocationScreen
               departments={departments}
               projects={projects}
+              centralReserve={centralReserve}
               searchQuery={searchQuery}
               onCommitSuccess={() => {
                 addToast('success', 'ลงนามอนุมัติการจัดสรรงบประมาณสำเร็จ', 'บันทึกผ่านระบบ CMU SSO เรียบร้อย');
@@ -619,8 +671,9 @@ export default function App() {
 
           {currentTab === 'reports' && (
             <ReportsScreen
+              currentRole={currentRole}
               projects={projects}
-              onExportReport={() => handleTriggerExportPreview('reports')}
+              onExportReport={(customProjects) => handleTriggerExportPreview('reports', undefined, customProjects)}
               onExportProjectReport={(prj) => handleTriggerExportPreview('project_detail', prj)}
               onSignedSuccess={() => {
                 addToast('success', 'รับรองรายงานสถิติแล้ว', 'ลงนามผ่านระบบ EdPEx เรียบร้อย');
@@ -671,6 +724,7 @@ export default function App() {
         isOpen={isCloseModalOpen}
         projectTitle={projectToClose ? projectToClose.title : ''}
         refundAmount={projectToClose ? projectToClose.allocated - projectToClose.spent : 0}
+        plannedPeriod={projectToClose?.periodLabel}
         onClose={() => setIsCloseModalOpen(false)}
         onConfirm={handleConfirmCloseProject}
       />

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { DepartmentSummary, INITIAL_CATEGORIES, INITIAL_PROJECTS, ProjectItem } from '../data/mockData';
-
+import { formatMoney, formatPercent, formatCount } from '../utils/formatters';
 
 interface AllocationScreenProps {
   departments: DepartmentSummary[];
   projects?: ProjectItem[];
+  centralReserve?: number;
   searchQuery?: string;
   onCommitSuccess?: () => void;
   onOpenEditModal: () => void;
@@ -15,6 +16,7 @@ interface AllocationScreenProps {
 export const AllocationScreen = ({
   departments,
   projects = INITIAL_PROJECTS,
+  centralReserve: propCentralReserve = 3450000,
   searchQuery = '',
   onCommitSuccess,
   onOpenEditModal,
@@ -29,9 +31,9 @@ export const AllocationScreen = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [modalDeptCode, setModalDeptCode] = useState<string | null>(null);
 
-  const FACULTY_GRAND_TOTAL = 12000000;
-  const FACULTY_CENTRAL_RESERVE = 3450000;
-  const FACULTY_PROJECTS_TOTAL = 8550000;
+  const FACULTY_CENTRAL_RESERVE = propCentralReserve;
+  const FACULTY_PROJECTS_TOTAL = projects.reduce((s, p) => s + p.allocated, 0);
+  const FACULTY_GRAND_TOTAL = FACULTY_PROJECTS_TOTAL + FACULTY_CENTRAL_RESERVE;
 
   const isAll = selectedCategory === 'all';
   const activeStrategicGroup = !isAll ? INITIAL_CATEGORIES.find(g => g.id === selectedCategory) || null : null;
@@ -43,18 +45,22 @@ export const AllocationScreen = ({
 
   const categoryAllocated = isAll
     ? FACULTY_PROJECTS_TOTAL
-    : (activeStrategicGroup?.budget ?? categoryProjects.reduce((s, p) => s + p.allocated, 0));
+    : categoryProjects.reduce((s, p) => s + p.allocated, 0);
 
   const categorySpent = isAll
-    ? INITIAL_CATEGORIES.reduce((s, c) => s + c.actual, 0)
-    : (activeStrategicGroup?.actual ?? categoryProjects.reduce((s, p) => s + p.spent, 0));
+    ? projects.reduce((s, p) => s + p.spent, 0)
+    : categoryProjects.reduce((s, p) => s + p.spent, 0);
 
-  const categoryRemaining = categoryAllocated - categorySpent;
-  const categorySpentPct = categoryAllocated > 0 ? ((categorySpent / categoryAllocated) * 100).toFixed(1) : '0';
-  const categoryRemainingPct = categoryAllocated > 0 ? (100 - parseFloat(categorySpentPct)).toFixed(1) : '0';
+  const categoryRemaining = Math.max(0, categoryAllocated - categorySpent);
+  const categorySpentNum = categoryAllocated > 0 ? (categorySpent / categoryAllocated) * 100 : 0;
+  const categoryRemainingNum = categoryAllocated > 0 ? Math.max(0, 100 - categorySpentNum) : 0;
+  const categorySpentPct = formatPercent(categorySpentNum, false);
+  const categoryRemainingPct = formatPercent(categoryRemainingNum, false);
 
-  // Share of faculty projects budget (฿8.55M)
-  const shareOfFaculty = isAll ? '100.0' : ((categoryAllocated / FACULTY_PROJECTS_TOTAL) * 100).toFixed(1);
+  // Share of faculty projects budget
+  const shareOfFaculty = isAll
+    ? '100.00'
+    : formatPercent(FACULTY_PROJECTS_TOTAL > 0 ? (categoryAllocated / FACULTY_PROJECTS_TOTAL) * 100 : 0, false);
 
   // Departments for this view derived from actual projects in category
   const activeDepartments = departments.map(d => {
@@ -66,7 +72,7 @@ export const AllocationScreen = ({
       prjCount: dProjects.length,
       amount: dAmount,
       spent: dSpent,
-      share: categoryAllocated > 0 ? ((dAmount / categoryAllocated) * 100).toFixed(1) + '%' : '0%',
+      share: categoryAllocated > 0 ? formatPercent((dAmount / categoryAllocated) * 100) : '0.00%',
     };
   }).filter(d => isAll ? true : d.prjCount > 0);
 
@@ -196,15 +202,15 @@ export const AllocationScreen = ({
           {activeTab !== 'conditions' && (
             <div className="px-6 py-5 bg-white border-b border-[#e5e8ee]">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <label htmlFor="strategic-group-select" className="text-2xl font-bold text-[#181c20] shrink-0">
-                  การกระจายวงเงินตาม 5 กลุ่มหลักของวิทยาลัย
+                <label htmlFor="strategic-group-select" className="text-base font-bold text-[#181c20] shrink-0">
+                  การกระจายวงเงินตาม 5 กลุ่มยุทธศาสตร์หลักของวิทยาลัย
                 </label>
-                <div className="flex items-center gap-4 w-full sm:w-auto sm:min-w-[400px]">
+                <div className="flex items-center gap-3 w-full sm:w-auto sm:min-w-[360px]">
                   <select
                     id="strategic-group-select"
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="w-full rounded-xl border border-[#ddc1b2]/60 bg-[#f1f4f9] px-5 py-4 text-xl font-bold text-[#181c20] focus:outline-none focus:ring-2 focus:ring-[#e87722]/30 focus:border-[#e87722] cursor-pointer"
+                    className="w-full rounded-xl border border-[#ddc1b2]/60 bg-[#f1f4f9] px-4 py-2.5 text-sm font-bold text-[#181c20] focus:outline-none focus:ring-2 focus:ring-[#e87722]/30 focus:border-[#e87722] cursor-pointer"
                   >
                     <option value="all">-- เลือกกลุ่มหลักของวิทยาลัย (แสดงทั้งหมด) --</option>
                     {INITIAL_CATEGORIES.map((st) => (
@@ -216,7 +222,7 @@ export const AllocationScreen = ({
                   {selectedCategory !== 'all' && (
                     <button
                       onClick={() => setSelectedCategory('all')}
-                      className="text-2xl text-[#e87722] hover:underline font-bold cursor-pointer whitespace-nowrap shrink-0 ml-3"
+                      className="text-xs text-[#e87722] hover:underline font-bold cursor-pointer whitespace-nowrap shrink-0 ml-1"
                     >
                       ดูทั้งหมด
                     </button>
@@ -225,22 +231,22 @@ export const AllocationScreen = ({
               </div>
 
               {activeStrategicGroup && (() => {
-                const sharePct = ((activeStrategicGroup.budget / FACULTY_PROJECTS_TOTAL) * 100).toFixed(1) + '%';
+                const sharePct = formatPercent(FACULTY_PROJECTS_TOTAL > 0 ? (activeStrategicGroup.budget / FACULTY_PROJECTS_TOTAL) * 100 : 0);
                 return (
-                  <div className="mt-4 p-6 rounded-xl bg-[#fff5ef] border border-[#e87722] shadow-sm space-y-3">
-                    <div className="flex justify-between items-center font-bold text-[#181c20] text-base sm:text-lg leading-snug">
+                  <div className="mt-4 p-5 rounded-xl bg-[#fff5ef] border border-[#e87722] shadow-sm space-y-3">
+                    <div className="flex justify-between items-center font-bold text-[#181c20] text-sm sm:text-base leading-snug">
                       <span className="truncate pr-4" title={activeStrategicGroup.title}>
                         {activeStrategicGroup.title}
                       </span>
-                      <span className="text-sm sm:text-base text-[#79564b] shrink-0 font-mono font-bold bg-white/80 border border-[#e87722]/20 px-2.5 py-1 rounded-md">
+                      <span className="text-xs text-[#79564b] shrink-0 font-mono font-bold bg-white/80 border border-[#e87722]/20 px-2.5 py-1 rounded-md">
                         {activeStrategicGroup.code}
                       </span>
                     </div>
                     <div className="flex justify-between font-bold items-end">
-                      <span className="tabular-nums text-[#e87722] text-2xl sm:text-3xl font-extrabold leading-none">
-                        ฿{activeStrategicGroup.budget.toLocaleString()}
+                      <span className="tabular-nums text-[#e87722] text-xl sm:text-2xl font-extrabold leading-none">
+                        {formatMoney(activeStrategicGroup.budget)}
                       </span>
-                      <span className="tabular-nums text-[#79564b] text-sm sm:text-base leading-none bg-white px-2.5 py-1 rounded-md shadow-xs">
+                      <span className="tabular-nums text-[#79564b] text-xs sm:text-sm leading-none bg-white px-2.5 py-1 rounded-md shadow-xs">
                         {sharePct}
                       </span>
                     </div>
@@ -270,23 +276,25 @@ export const AllocationScreen = ({
                   <span className="text-xs text-[#79564b] font-bold">
                     {isAll ? 'งบประมาณรวมทั้งสิ้น' : 'วงเงินจัดสรรตามกลุ่มยุทธศาสตร์'}
                   </span>
-                  <div className="text-2xl font-black text-[#181c20] mt-2 tabular-nums">
-                    ฿{(isAll ? FACULTY_GRAND_TOTAL : categoryAllocated).toLocaleString()}
+                  <div className="text-xl font-black text-[#181c20] mt-2 tabular-nums">
+                    {formatMoney(isAll ? FACULTY_GRAND_TOTAL : categoryAllocated)}
                   </div>
                   <div className="text-xs text-[#366847] font-semibold mt-1">
-                    {isAll ? '100% สภาวิทยาลัยฯ รับรอง' : `สัดส่วน ${shareOfFaculty}% ของงบโครงการคณะ`}
+                    {isAll ? '100.00% สภาวิทยาลัยรับรอง' : `สัดส่วน ${shareOfFaculty}% ของงบโครงการคณะ`}
                   </div>
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border border-[#ddc1b2]/30 shadow-xs">
                   <span className="text-xs text-[#79564b] font-bold">
-                    {isAll ? `วงเงินจัดสรรให้ ${effectiveDepartments.length} หน่วยงาน` : 'หน่วยงานที่ได้รับจัดสรร'}
+                    {isAll ? `วงเงินจัดสรรให้ ${formatCount(effectiveDepartments.length, 'หน่วยงาน')}` : 'หน่วยงานที่ได้รับจัดสรร'}
                   </span>
-                  <div className="text-2xl font-black text-[#366847] mt-2 tabular-nums">
-                    {isAll ? `฿${FACULTY_PROJECTS_TOTAL.toLocaleString()}` : `${effectiveDepartments.length} ส่วนงาน`}
+                  <div className="text-xl font-black text-[#366847] mt-2 tabular-nums">
+                    {isAll ? formatMoney(FACULTY_PROJECTS_TOTAL) : formatCount(effectiveDepartments.length, 'ส่วนงาน')}
                   </div>
-                  <div className="text-xs text-[#564337] mt-1">
-                    {isAll ? 'สัดส่วน 71.25% ของงบรวม' : `จากทั้งหมด ${departments.length} ส่วนงานของคณะ`}
+                  <div className="text-xs text-[#564337] mt-1 tabular-nums">
+                    {isAll
+                      ? `สัดส่วน ${formatPercent(FACULTY_GRAND_TOTAL > 0 ? (FACULTY_PROJECTS_TOTAL / FACULTY_GRAND_TOTAL) * 100 : 0)} ของงบรวม`
+                      : `จากทั้งหมด ${formatCount(departments.length, 'ส่วนงาน')} ของคณะ`}
                   </div>
                 </div>
 
@@ -294,11 +302,13 @@ export const AllocationScreen = ({
                   <span className={`text-xs font-bold ${isAll ? 'text-[#e87722]' : 'text-[#79564b]'}`}>
                     {isAll ? 'งบสำรองคลังกลางคงเหลือ' : 'ผลการเบิกจ่ายจริงสะสม'}
                   </span>
-                  <div className={`text-2xl font-black ${isAll ? 'text-[#994700]' : 'text-[#e87722]'} mt-2 tabular-nums`}>
-                    ฿{(isAll ? FACULTY_CENTRAL_RESERVE : categorySpent).toLocaleString()}
+                  <div className={`text-xl font-black ${isAll ? 'text-[#994700]' : 'text-[#e87722]'} mt-2 tabular-nums`}>
+                    {formatMoney(isAll ? FACULTY_CENTRAL_RESERVE : categorySpent)}
                   </div>
-                  <div className="text-xs text-[#564337] mt-1">
-                    {isAll ? 'สำรองเร่งด่วน 28.75%' : `เบิกจ่ายแล้ว ${categorySpentPct}% (คงเหลือ ฿${categoryRemaining.toLocaleString()})`}
+                  <div className="text-xs text-[#564337] mt-1 tabular-nums">
+                    {isAll
+                      ? `สำรองเร่งด่วน ${formatPercent(FACULTY_GRAND_TOTAL > 0 ? (FACULTY_CENTRAL_RESERVE / FACULTY_GRAND_TOTAL) * 100 : 0)}`
+                      : `เบิกจ่ายแล้ว ${categorySpentPct}% (คงเหลือ ${formatMoney(categoryRemaining)})`}
                   </div>
                 </div>
 
@@ -306,11 +316,11 @@ export const AllocationScreen = ({
                   <span className="text-xs text-[#79564b] font-bold">
                     {isAll ? 'จำนวนโครงการครอบคลุม' : 'จำนวนโครงการในกลุ่มนี้'}
                   </span>
-                  <div className="text-2xl font-black text-[#181c20] mt-2 tabular-nums">
-                    {categoryProjects.length} โครงการ
+                  <div className="text-xl font-black text-[#181c20] mt-2 tabular-nums">
+                    {formatCount(categoryProjects.length, 'โครงการ')}
                   </div>
                   <div className="text-xs text-[#564337] mt-1">
-                    {isAll ? `ครบทั้ง ${effectiveDepartments.length} ส่วนงาน` : 'อนุมัติแล้วตามแผนยุทธศาสตร์'}
+                    {isAll ? `ครบทั้ง ${formatCount(effectiveDepartments.length, 'ส่วนงาน')}` : 'อนุมัติแล้วตามแผนยุทธศาสตร์'}
                   </div>
                 </div>
               </div>
@@ -333,53 +343,51 @@ export const AllocationScreen = ({
                   </div>
                   <span className="text-[#1d5031] bg-[#b8f0c5]/60 px-2.5 py-0.5 rounded-full border border-[#366847]/20 font-bold text-[11px] w-fit sm:w-auto">
                     {isAll
-                      ? 'ผ่านเกณฑ์ธรรมาภิบาล (จัดสรร 71.25% : สำรอง 28.75%)'
-                      : `คิดเป็นสัดส่วน ${shareOfFaculty}% ของงบโครงการคณะ (฿8.55M)`}
+                      ? `ผ่านเกณฑ์ธรรมาภิบาล (จัดสรร ${formatPercent((FACULTY_PROJECTS_TOTAL / FACULTY_GRAND_TOTAL) * 100)} : สำรอง ${formatPercent((FACULTY_CENTRAL_RESERVE / FACULTY_GRAND_TOTAL) * 100)})`
+                      : `คิดเป็นสัดส่วน ${shareOfFaculty}% ของงบโครงการคณะ (${formatMoney(FACULTY_PROJECTS_TOTAL)})`}
                   </span>
                 </div>
 
-                {/* Main Dynamic Proportion Bar (Capsule Overlapping Pills with Gradients) */}
+                {/* Main Dynamic Proportion Bar */}
                 <div className="relative w-full h-7 sm:h-8 rounded-full bg-[#ebeef3] border border-[#ddc1b2]/30 shadow-inner flex items-center overflow-hidden">
-                  {/* Layer 1: Orange Base Bar (100% full width) ทรงแคปซูลมนๆ ไล่สีส้ม */}
                   <div
                     className="absolute left-0 top-0 bottom-0 w-full rounded-full transition-all duration-500 shadow-2xs"
                     style={{
                       background: 'linear-gradient(90deg, #9a4306 0%, #c25e10 35%, #e87722 75%, #f9852c 100%)',
                     }}
-                    title={isAll ? 'สำรองคลังกลาง: 28.75% (฿3.45M)' : `คงเหลือตามแผน: ${categoryRemainingPct}%`}
+                    title={isAll ? `สำรองคลังกลาง: ${formatMoney(FACULTY_CENTRAL_RESERVE)}` : `คงเหลือตามแผน: ${categoryRemainingPct}%`}
                   />
 
-                  {/* Layer 2: Green Foreground Bar ซ้อนทับด้านหน้า ทรงแคปซูลมนๆ ปลายโค้งมนตัดเข้ากับสีส้ม */}
                   <div
                     className="absolute left-0 top-0 bottom-0 rounded-full transition-all duration-500 z-10 shadow-xs"
                     style={{
-                      width: isAll ? '71.25%' : `${categorySpentPct}%`,
+                      width: isAll ? `${(FACULTY_PROJECTS_TOTAL / FACULTY_GRAND_TOTAL) * 100}%` : `${categorySpentNum}%`,
                       background: 'linear-gradient(90deg, #164e22 0%, #246d33 35%, #2e7d32 75%, #3fa64d 100%)',
                     }}
-                    title={isAll ? 'จัดสรรให้ 37 หน่วยงาน: 71.25% (฿8.55M)' : `เบิกจ่ายจริงแล้ว: ${categorySpentPct}%`}
+                    title={isAll ? `จัดสรรให้หน่วยงาน: ${formatMoney(FACULTY_PROJECTS_TOTAL)}` : `เบิกจ่ายจริงแล้ว: ${categorySpentPct}%`}
                   />
 
                   {/* Text Label: ฝั่งสีเขียว */}
                   <div
                     className="absolute left-0 top-0 bottom-0 z-20 flex items-center justify-center text-[10px] sm:text-[11px] text-white font-bold tracking-wide drop-shadow-xs px-2 truncate pointer-events-none"
-                    style={{ width: isAll ? '71.25%' : `${categorySpentPct}%` }}
+                    style={{ width: isAll ? `${(FACULTY_PROJECTS_TOTAL / FACULTY_GRAND_TOTAL) * 100}%` : `${categorySpentNum}%` }}
                   >
                     {isAll
-                      ? `จัดสรรให้ ${effectiveDepartments.length} หน่วยงาน 71.25% (฿8.55M)`
-                      : `เบิกจ่ายจริงแล้ว ${categorySpentPct}% (฿${(categorySpent / 1000000).toFixed(2)}M)`}
+                      ? `จัดสรรให้ ${effectiveDepartments.length} หน่วยงาน ${formatPercent((FACULTY_PROJECTS_TOTAL / FACULTY_GRAND_TOTAL) * 100)} (${formatMoney(FACULTY_PROJECTS_TOTAL)})`
+                      : `เบิกจ่ายจริงแล้ว ${categorySpentPct}% (${formatMoney(categorySpent)})`}
                   </div>
 
                   {/* Text Label: ฝั่งสีส้ม */}
                   <div
                     className="absolute top-0 bottom-0 z-10 flex items-center justify-center text-[10px] sm:text-[11px] text-white font-bold tracking-wide drop-shadow-xs px-2 truncate pointer-events-none"
                     style={{
-                      left: isAll ? '71.25%' : `${categorySpentPct}%`,
-                      width: isAll ? '28.75%' : `${categoryRemainingPct}%`,
+                      left: isAll ? `${(FACULTY_PROJECTS_TOTAL / FACULTY_GRAND_TOTAL) * 100}%` : `${categorySpentNum}%`,
+                      width: isAll ? `${(FACULTY_CENTRAL_RESERVE / FACULTY_GRAND_TOTAL) * 100}%` : `${categoryRemainingNum}%`,
                     }}
                   >
                     {isAll
-                      ? 'สำรองคลังกลาง 28.75% (฿3.45M)'
-                      : `คงเหลือตามแผน ${categoryRemainingPct}% (฿${(categoryRemaining / 1000000).toFixed(2)}M)`}
+                      ? `สำรองคลังกลาง ${formatPercent((FACULTY_CENTRAL_RESERVE / FACULTY_GRAND_TOTAL) * 100)}`
+                      : `คงเหลือ ${categoryRemainingPct}%`}
                   </div>
                 </div>
 
@@ -391,10 +399,10 @@ export const AllocationScreen = ({
                         className="w-3.5 h-2 rounded-full inline-block shadow-2xs"
                         style={{ background: 'linear-gradient(90deg, #164e22 0%, #3fa64d 100%)' }}
                       />
-                      <span className="text-[11px] font-semibold">
+                      <span className="text-[11px] font-semibold tabular-nums">
                         {isAll
-                          ? 'จัดสรรให้หน่วยงาน: ฿8,550,000 (71.25%)'
-                          : `เบิกจ่ายจริง: ฿${(categorySpent / 1000000).toFixed(2)}M (${categorySpentPct}%)`}
+                          ? `จัดสรรให้หน่วยงาน: ${formatMoney(FACULTY_PROJECTS_TOTAL)} (${formatPercent((FACULTY_PROJECTS_TOTAL / FACULTY_GRAND_TOTAL) * 100)})`
+                          : `เบิกจ่ายจริง: ${formatMoney(categorySpent)} (${categorySpentPct}%)`}
                       </span>
                     </span>
                     <span className="flex items-center gap-1.5">
@@ -402,10 +410,10 @@ export const AllocationScreen = ({
                         className="w-3.5 h-2 rounded-full inline-block shadow-2xs"
                         style={{ background: 'linear-gradient(90deg, #9a4306 0%, #f9852c 100%)' }}
                       />
-                      <span className="text-[11px] font-semibold">
+                      <span className="text-[11px] font-semibold tabular-nums">
                         {isAll
-                          ? 'สำรองคลังกลาง: ฿3,450,000 (28.75%)'
-                          : `คงเหลือตามแผน: ฿${(categoryRemaining / 1000000).toFixed(2)}M (${categoryRemainingPct}%)`}
+                          ? `สำรองคลังกลาง: ${formatMoney(FACULTY_CENTRAL_RESERVE)} (${formatPercent((FACULTY_CENTRAL_RESERVE / FACULTY_GRAND_TOTAL) * 100)})`
+                          : `คงเหลือตามแผน: ${formatMoney(categoryRemaining)} (${categoryRemainingPct}%)`}
                       </span>
                     </span>
                   </div>
@@ -417,15 +425,15 @@ export const AllocationScreen = ({
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span>สัดส่วนในงบจัดสรรโครงการคณะ:</span>
                       <span className="font-bold text-[#181c20]">{shareOfFaculty}%</span>
-                      <span className="text-[#79564b]">(฿{(categoryAllocated / 1000000).toFixed(2)}M จาก ฿8.55M)</span>
+                      <span className="text-[#79564b] tabular-nums">({formatMoney(categoryAllocated)} จาก {formatMoney(FACULTY_PROJECTS_TOTAL)})</span>
                       <span className="mx-1">•</span>
                       <span>ครอบคลุม:</span>
-                      <span className="font-bold text-[#181c20]">{effectiveDepartments.length} ส่วนงาน</span>
-                      <span className="text-[#79564b]">({categoryProjects.length} โครงการ)</span>
+                      <span className="font-bold text-[#181c20]">{formatCount(effectiveDepartments.length, 'ส่วนงาน')}</span>
+                      <span className="text-[#79564b]">({formatCount(categoryProjects.length, 'โครงการ')})</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <span>คงเหลือพร้อมเบิก:</span>
-                      <strong className="text-[#e87722] font-black tabular-nums">฿{categoryRemaining.toLocaleString()}</strong>
+                      <strong className="text-[#e87722] font-black tabular-nums">{formatMoney(categoryRemaining)}</strong>
                     </div>
                   </div>
                 )}
@@ -493,10 +501,10 @@ export const AllocationScreen = ({
                             : 'bg-[#f1f4f9]'
                         }`}>
                           <span className="text-[#564337] font-semibold">วงเงินจัดสรรตามกลุ่มที่เลือก:</span>
-                          <span className={`text-base font-black tabular-nums ${
+                          <span className={`text-sm font-black tabular-nums ${
                             status === 'approved' ? 'text-[#1d5031]' : 'text-[#e87722]'
                           }`}>
-                            ฿{u.amount.toLocaleString()} ({share})
+                            {formatMoney(u.amount)} ({share})
                           </span>
                         </div>
                         <div className="pt-2 border-t border-[#ebeef3] text-xs text-[#79564b] flex justify-between items-center">
@@ -532,7 +540,7 @@ export const AllocationScreen = ({
                   2. เกณฑ์การปรับเกลี่ยงบประมาณ
                 </strong>
                 <p className="text-[#564337] leading-relaxed">
-                  อนุญาตให้หัวหน้าภาควิชาปรับเกลี่ยงบข้ามหมวดภายในหน่วยงานได้ไม่เกิน ฿200,000 ต่อปีงบประมาณ
+                  อนุญาตให้หัวหน้าภาควิชาปรับเกลี่ยงบข้ามหมวดภายในหน่วยงานได้ไม่เกิน {formatMoney(200000)} ต่อปีงบประมาณ
                   โดยแจ้งฝ่ายการคลังเพื่อบันทึกประวัติเข้าระบบ
                 </p>
               </div>
@@ -549,7 +557,7 @@ export const AllocationScreen = ({
 
               <div className="bg-white p-5 rounded-2xl border-l-4 border-l-[#994700] border border-[#ddc1b2]/30 space-y-2">
                 <strong className="block font-bold text-sm text-[#181c20]">
-                  4. กองทุนสำรองฉุกเฉินคณะ (฿3.5M)
+                  4. กองทุนสำรองฉุกเฉินคณะ ({formatMoney(FACULTY_CENTRAL_RESERVE)})
                 </strong>
                 <p className="text-[#564337] leading-relaxed">
                   การกันงบสำรองคลังกลาง มีวัตถุประสงค์เพื่อรองรับกรณีฉุกเฉิน
@@ -614,7 +622,7 @@ export const AllocationScreen = ({
                 <textarea
                   value={currentReason}
                   onChange={(e) => setCurrentReason(e.target.value)}
-                  placeholder="เช่น โปรดปรับลดงบประมาณหมวดค่าวัสดุลง 10% หรือ ชี้แจงความจำเป็นของโครงการที่ 3 เพิ่มเติม..."
+                  placeholder="เช่น ขอปรับลดงบประมาณหมวดค่าวัสดุร้อยละ 10 หรือขอชี้แจงความจำเป็นของโครงการที่ 3 เพิ่มเติม"
                   className="w-full h-32 p-3 rounded-xl border border-[#ddc1b2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#e87722]/50 focus:border-[#e87722] resize-none"
                   autoFocus
                 ></textarea>
@@ -668,8 +676,8 @@ export const AllocationScreen = ({
 
               <div className="px-6 py-3 bg-[#f1f4f9] border-b border-[#e5e8ee] flex justify-between items-center text-xs">
                 <span className="text-[#564337] font-semibold">วงเงินจัดสรรตามกลุ่มที่เลือก:</span>
-                <span className="text-base font-black text-[#e87722] tabular-nums">
-                  ฿{modalDept.amount.toLocaleString()} ({modalDept.share})
+                <span className="text-sm font-black text-[#e87722] tabular-nums">
+                  {formatMoney(modalDept.amount)} ({modalDept.share})
                 </span>
               </div>
 
@@ -694,7 +702,7 @@ export const AllocationScreen = ({
                     </div>
                     <div className="flex justify-between items-center text-xs">
                       <span className="text-[#79564b] truncate">{p.head}</span>
-                      <span className="font-bold text-[#e87722] tabular-nums">฿{p.allocated.toLocaleString()}</span>
+                      <span className="font-bold text-[#e87722] tabular-nums">{formatMoney(p.allocated)}</span>
                     </div>
                   </div>
                 ))}

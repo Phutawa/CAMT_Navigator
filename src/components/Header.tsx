@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { AVATAR_IMG, ProjectItem } from '../data/mockData';
-import { UserRole } from '../data/roleData';
+import { ROLE_PROFILES, UserRole } from '../data/roleData';
 import { NavTab } from './Sidebar';
 
 interface HeaderProps {
@@ -14,6 +14,9 @@ interface HeaderProps {
   projects?: ProjectItem[];
   onSelectProject?: (project: ProjectItem) => void;
   currentRole: UserRole;
+  onChangeRole?: (role: UserRole) => void;
+  isPresentationMode?: boolean;
+  onTogglePresentationMode?: () => void;
 }
 
 export const Header = ({
@@ -26,6 +29,9 @@ export const Header = ({
   projects = [],
   onSelectProject,
   currentRole,
+  onChangeRole,
+  isPresentationMode = false,
+  onTogglePresentationMode,
 }: HeaderProps) => {
   const [showNotif, setShowNotif] = useState(false);
   const [localSearch, setLocalSearch] = useState(searchQuery);
@@ -74,8 +80,8 @@ export const Header = ({
 
   return (
     <header
-      className={`fixed top-0 right-0 h-20 bg-[#f7f9ff]/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.03)] z-40 border-b border-[#ddc1b2]/30 transition-all duration-300 ease-in-out ${
-        isCollapsed ? 'left-20' : 'left-64'
+      className={`fixed top-0 right-0 h-20 bg-[#f7f9ff]/95 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.03)] z-40 border-b border-[#ddc1b2]/30 transition-all duration-300 ease-in-out ${
+        isPresentationMode ? 'left-0' : isCollapsed ? 'left-20' : 'left-64'
       }`}
     >
       <div className="h-20 w-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
@@ -96,8 +102,8 @@ export const Header = ({
               }}
               onFocus={() => setShowSuggestions(true)}
               onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-              className="w-full pl-11 pr-[96px] py-2 rounded-xl bg-white text-[#181c20] placeholder:text-[#8a7265] text-[0.875rem] outline-none shadow-xs border border-[#ddc1b2]/50 focus:border-[#e87722] focus:ring-2 focus:ring-[#e87722]/20 transition-all"
-              placeholder="ค้นหาโครงการ, หมวดงบประมาณ, รหัสกิจกรรม..."
+              className="w-full min-w-[190px] pl-10 pr-[84px] py-2 rounded-xl bg-white text-[#181c20] placeholder:text-[#8a7265] text-[0.8125rem] outline-none shadow-xs border border-[#ddc1b2]/50 focus:border-[#e87722] focus:ring-2 focus:ring-[#e87722]/20 transition-all"
+              placeholder="ค้นหาโครงการ / หน่วยงาน..."
               type="text"
             />
             <div className="absolute right-2 flex items-center gap-1">
@@ -149,33 +155,57 @@ export const Header = ({
           </div>
         </div>
 
-        {/* Right Info & Actions */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          {/* Fiscal Year Date Range */}
-          <div className="hidden xl:flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-[#ddc1b2]/50 shadow-xs">
-            <span className="material-symbols-outlined text-[#e87722] text-[18px]">date_range</span>
-            <div className="flex flex-col text-left">
-              <span className="text-[10px] text-[#79564b] leading-tight font-bold">
-                ปีงบประมาณ 2569 (CAMT)
-              </span>
-              <span className="text-[0.72rem] text-[#181c20] font-bold">
-                01 ต.ค. 2568 - 30 ก.ย. 2569
-              </span>
+        {/* Right Info & Actions (No Clutter / No Return-Fund button in top navbar) */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {/* Quick Role Switcher Pills (Module 4: 4 tiers + Owner) */}
+          {onChangeRole && (
+            <div className="hidden lg:flex items-center gap-1 bg-white p-1 rounded-xl border border-[#ddc1b2]/50 shadow-xs">
+              {(['executive', 'vice_dean', 'unit_head', 'budget_officer', 'project_owner'] as UserRole[]).map(
+                (r) => {
+                  const prof = ROLE_PROFILES[r];
+                  const active = currentRole === r;
+                  return (
+                    <button
+                      key={r}
+                      onClick={() => onChangeRole(r)}
+                      className={`px-2 py-1 rounded-lg text-[10.5px] font-bold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap ${
+                        active
+                          ? 'bg-[#e87722] text-white shadow-xs'
+                          : 'text-[#564337] hover:bg-[#f1f4f9]'
+                      }`}
+                      title={prof.label}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : prof.dotColor}`} />
+                      <span>{prof.shortLabel}</span>
+                    </button>
+                  );
+                }
+              )}
             </div>
-          </div>
+          )}
 
-          {/* Auto Sync Pill */}
-          <div className="hidden 2xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#366847]/10 border border-[#366847]/30">
-            <span className="w-2 h-2 rounded-full bg-[#366847] animate-pulse"></span>
-            <span className="text-[0.6875rem] text-[#366847] font-extrabold uppercase">
-              CMU ERP Synced
-            </span>
-          </div>
+          {/* Presentation Mode Toggle */}
+          {onTogglePresentationMode && (
+            <button
+              onClick={onTogglePresentationMode}
+              className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border shadow-xs text-[0.75rem] font-bold transition-colors cursor-pointer ${
+                isPresentationMode
+                  ? 'bg-[#181c20] text-white border-[#181c20]'
+                  : 'bg-white border-[#ddc1b2]/50 text-[#564337] hover:bg-[#ebeef3]'
+              }`}
+              data-tooltip="สลับโหมดนำเสนอ (ซ่อนแถบเมนูด้านข้างเพื่อโฟกัสกราฟเต็มจอ)"
+            >
+              <span className="material-symbols-outlined text-[16px]">
+                {isPresentationMode ? 'fullscreen_exit' : 'co_present'}
+              </span>
+              <span>{isPresentationMode ? 'ออกจากนำเสนอ' : 'โหมดนำเสนอ'}</span>
+            </button>
+          )}
 
           {/* Refresh sync */}
           <button
             onClick={onRefreshSync}
-            className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#ddc1b2]/50 shadow-xs text-[0.75rem] text-[#564337] hover:bg-[#ebeef3] transition-colors cursor-pointer"
+            className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#ddc1b2]/50 shadow-xs text-[0.75rem] text-[#564337] hover:bg-[#ebeef3] transition-colors cursor-pointer"
             data-tooltip="กดเพื่ออัปเดตข้อมูลล่าสุด"
           >
             <span className="material-symbols-outlined text-[16px] text-[#e87722]">sync</span>
@@ -219,7 +249,7 @@ export const Header = ({
                         มีคำขอโอนงบ REQ-2569-014 รอตรวจสอบ
                       </p>
                       <p className="text-[11px] text-[#564337] mt-1">
-                        ที่มา: ระบบคำขอ CAMT Navigator • อยู่ขั้นเจ้าหน้าที่งบตรวจเช็กรหัส 3D
+                        ที่มา: ระบบคำขอ CAMT Navigator • อยู่ระหว่างเจ้าหน้าที่ตรวจสอบรหัส 3 มิติ
                       </p>
                       <p className="text-[10px] text-[#79564b] mt-1.5">10 นาทีที่แล้ว</p>
                     </div>

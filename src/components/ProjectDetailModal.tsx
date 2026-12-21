@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { LAB_IMG, ProjectItem } from '../data/mockData';
 import { OfficialProjectReportDocument } from './OfficialProjectReportDocument';
 import { UserRole } from '../data/roleData';
+import { formatMoney, formatPercent } from '../utils/formatters';
+import { getCarryOverMeta, getProjectExpenseBreakdown } from '../data/module4Data';
 
 interface ProjectDetailModalProps {
   isOpen: boolean;
@@ -106,9 +108,9 @@ export const ProjectDetailModal = ({
                 หัวหน้าโครงการ: <strong className="text-[#181c20]">{currentProject.head}</strong>
               </span>
               <span>•</span>
-              <span className="text-[#366847] font-bold flex items-center gap-1">
+              <span className="text-[#366847] font-bold flex items-center gap-1 tabular-nums">
                 <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                เบิกจ่ายแล้ว {currentProject.completionPct}% (฿{currentProject.spent.toLocaleString()})
+                เบิกจ่ายแล้ว {formatPercent(currentProject.allocated > 0 ? (currentProject.spent / currentProject.allocated) * 100 : currentProject.completionPct)} ({formatMoney(currentProject.spent)})
               </span>
             </div>
           </div>
@@ -152,94 +154,106 @@ export const ProjectDetailModal = ({
         <div className="flex-1 overflow-y-auto p-6 bg-[#f7f9ff] space-y-6">
           {activeTab === 1 && (
             <div className="space-y-6">
+              {/* Carry-over Notice if applicable */}
+              {(() => {
+                const carryOver = getCarryOverMeta(currentProject);
+                if (!carryOver) return null;
+                return (
+                  <div className="p-4 rounded-xl bg-[#f5f3ff] border border-[#8b5cf6]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-2.5 text-xs">
+                      <span className="material-symbols-outlined text-[20px] text-[#6d28d9] shrink-0 mt-0.5">event_repeat</span>
+                      <div>
+                        <div className="font-bold text-[#4c1d95]">
+                          สถานะงบเหลื่อมปี: {carryOver.approvalStatus} ({carryOver.targetQuarter})
+                        </div>
+                        <p className="text-[#5b21b6] mt-0.5">{carryOver.reason}</p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="text-[10px] font-bold text-[#6d28d9] block">ยอดขอเหลื่อมปี</span>
+                      <span className="text-base font-black text-[#4c1d95] tabular-nums">
+                        {formatMoney(carryOver.carryOverAmount)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* Financial Metrics Cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="bg-white p-4 rounded-xl shadow-xs border border-[#ddc1b2]/30">
                   <div className="text-xs text-[#79564b] uppercase font-bold tracking-wider">
                     งบประมาณจัดสรรอนุมัติ
                   </div>
-                  <div className="text-2xl font-black text-[#181c20] my-2 tabular-nums">
-                    ฿{currentProject.allocated.toLocaleString()}
+                  <div className="text-xl font-black text-[#181c20] my-2 tabular-nums">
+                    {formatMoney(currentProject.allocated)}
                   </div>
-                  <div className="text-xs text-[#79564b]">แหล่งทุน: งบดำเนินการคณะฯ 2569</div>
+                  <div className="text-xs text-[#79564b]">แหล่งทุน: งบดำเนินการวิทยาลัย 2569</div>
                 </div>
                 <div className="bg-white p-4 rounded-xl shadow-xs border-2 border-[#e87722]">
                   <div className="text-xs text-[#e87722] uppercase font-bold flex justify-between">
                     <span>เบิกจ่ายจริงสะสม</span>
-                    <span className="text-[#366847]">{currentProject.completionPct}%</span>
+                    <span className="text-[#366847] tabular-nums">
+                      {formatPercent(currentProject.allocated > 0 ? (currentProject.spent / currentProject.allocated) * 100 : currentProject.completionPct)}
+                    </span>
                   </div>
-                  <div className="text-2xl font-black text-[#e87722] my-2 tabular-nums">
-                    ฿{currentProject.spent.toLocaleString()}
+                  <div className="text-xl font-black text-[#e87722] my-2 tabular-nums">
+                    {formatMoney(currentProject.spent)}
                   </div>
-                  <div className="text-xs text-[#366847] font-semibold">ก้าวหน้าเร็วกว่าแผน +4.2%</div>
+                  <div className="text-xs text-[#366847] font-semibold">เชื่อมโยงยอดจริง CMU ERP</div>
                 </div>
                 <div className="bg-white p-4 rounded-xl shadow-xs border border-[#366847]/40">
                   <div className="text-xs text-[#366847] uppercase font-bold">คงเหลือเบิกจ่ายได้อีก</div>
-                  <div className="text-2xl font-black text-[#366847] my-2 tabular-nums">
-                    ฿{remaining.toLocaleString()}
+                  <div className="text-xl font-black text-[#366847] my-2 tabular-nums">
+                    {formatMoney(remaining)}
                   </div>
-                  <div className="text-xs text-[#564337]">
-                    คงเหลือ {((remaining / currentProject.allocated) * 100).toFixed(1)}%
+                  <div className="text-xs text-[#564337] tabular-nums">
+                    คงเหลือ {formatPercent(currentProject.allocated > 0 ? (remaining / currentProject.allocated) * 100 : 0)}
                   </div>
                 </div>
               </div>
 
-              {/* Items Breakdown Table */}
+              {/* Items Breakdown Table (Standardized Thai Expense Sub-categories) */}
               <div className="bg-white p-5 rounded-xl shadow-xs border border-[#ddc1b2]/30 overflow-x-auto">
                 <h3 className="text-sm font-bold text-[#181c20] mb-3 flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[18px] text-[#e87722]">list_alt</span>
-                  การจัดสรรงบประมาณรายหมวด (Line Items Breakdown)
+                  การจัดสรรงบประมาณรายหมวดรายจ่ายมาตรฐาน (Line Items Breakdown)
                 </h3>
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="bg-[#f1f4f9] text-[#79564b] uppercase font-bold">
-                      <th className="py-2.5 px-3 rounded-l-lg">รายการ</th>
-                      <th className="py-2.5 px-3 text-right">งบจัดสรร</th>
-                      <th className="py-2.5 px-3 text-right">เบิกจ่ายแล้ว</th>
+                      <th className="py-2.5 px-3 rounded-l-lg">หมวดรายจ่าย / รายการ</th>
+                      <th className="py-2.5 px-3 text-right">งบจัดสรร (บาท)</th>
+                      <th className="py-2.5 px-3 text-right">เบิกจ่ายแล้ว (บาท)</th>
                       <th className="py-2.5 px-3 text-center rounded-r-lg">สถานะ</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#ebeef3]">
-                    <tr>
-                      <td className="py-3 px-3 font-semibold text-[#181c20]">
-                        จัดซื้อ Server Workstation AI Training (NVIDIA GPU x4)
-                      </td>
-                      <td className="py-3 px-3 text-right font-medium tabular-nums">฿380,000</td>
-                      <td className="py-3 px-3 text-right text-[#e87722] font-bold tabular-nums">
-                        ฿380,000
-                      </td>
-                      <td className="py-3 px-3 text-center">
-                        <span className="px-2.5 py-1 rounded-full bg-[#b8f0c5] text-[#1d5031] font-bold">
-                          ตรวจรับแล้ว
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-3 px-3 font-semibold text-[#181c20]">
-                        ปรับปรุงเครือข่ายความเร็วสูง 10Gbps &amp; Interactive Display
-                      </td>
-                      <td className="py-3 px-3 text-right font-medium tabular-nums">฿156,250</td>
-                      <td className="py-3 px-3 text-right text-[#e87722] font-bold tabular-nums">
-                        ฿156,250
-                      </td>
-                      <td className="py-3 px-3 text-center">
-                        <span className="px-2.5 py-1 rounded-full bg-[#b8f0c5] text-[#1d5031] font-bold">
-                          ตรวจรับแล้ว
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-3 px-3 font-semibold text-[#181c20]">
-                        ซอฟต์แวร์ License &amp; Cloud Credits (AWS/Azure for Architecture)
-                      </td>
-                      <td className="py-3 px-3 text-right font-medium tabular-nums">฿113,750</td>
-                      <td className="py-3 px-3 text-right text-[#79564b] font-bold tabular-nums">฿0</td>
-                      <td className="py-3 px-3 text-center">
-                        <span className="px-2.5 py-1 rounded-full bg-[#ffdbc8] text-[#743400] font-bold">
-                          รอลงนามจัดซื้อ
-                        </span>
-                      </td>
-                    </tr>
+                    {getProjectExpenseBreakdown(currentProject).map((line) => (
+                      <tr key={line.exCode + line.subCategory}>
+                        <td className="py-3 px-3">
+                          <div className="font-semibold text-[#181c20]">{line.subCategory}</div>
+                          <div className="text-[11px] text-[#79564b]">{line.expenseGroup} • รหัส {line.exCode}</div>
+                        </td>
+                        <td className="py-3 px-3 text-right font-medium tabular-nums">
+                          {formatMoney(line.allocatedAmount, false)}
+                        </td>
+                        <td className="py-3 px-3 text-right text-[#e87722] font-bold tabular-nums">
+                          {formatMoney(line.spentAmount, false)}
+                        </td>
+                        <td className="py-3 px-3 text-center">
+                          <span
+                            className={`px-2.5 py-1 rounded-full font-bold text-[11px] ${
+                              line.spentAmount >= line.allocatedAmount
+                                ? 'bg-[#b8f0c5] text-[#1d5031]'
+                                : 'bg-[#ffdbc8] text-[#743400]'
+                            }`}
+                          >
+                            {line.spentAmount >= line.allocatedAmount ? 'เบิกจ่ายครบ' : 'ระหว่างดำเนินการ'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -321,7 +335,7 @@ export const ProjectDetailModal = ({
                       อนุมัติเบิกจ่ายงวดที่ 2 (ตรวจรับงานเรียบร้อย)
                     </strong>
                     <div className="text-[#79564b]">
-                      ยอดเงิน ฿156,250 (เลขที่ ตร-69/410 • CMU ERP #GL-9921)
+                      ยอดเงิน {formatMoney(156250)} (เลขที่ ตร-69/410 • CMU ERP #GL-9921)
                     </div>
                   </div>
                   <span className="text-[#366847] font-bold bg-[#b8f0c5] px-2.5 py-1 rounded-full">
@@ -334,7 +348,7 @@ export const ProjectDetailModal = ({
                       อนุมัติเบิกจ่ายงวดที่ 1 (จัดซื้อจัดจ้างงวดแรก)
                     </strong>
                     <div className="text-[#79564b]">
-                      ยอดเงิน ฿380,000 (เลขที่ ตร-69/302 • CMU ERP #GL-9214)
+                      ยอดเงิน {formatMoney(380000)} (เลขที่ ตร-69/302 • CMU ERP #GL-9214)
                     </div>
                   </div>
                   <span className="text-[#366847] font-bold bg-[#b8f0c5] px-2.5 py-1 rounded-full">
@@ -345,7 +359,7 @@ export const ProjectDetailModal = ({
                   <div>
                     <strong className="text-[#181c20]">อนุมัติจัดสรรงบประมาณโครงการ</strong>
                     <div className="text-[#79564b]">
-                      กรอบวงเงินอนุมัติ ฿{currentProject.allocated.toLocaleString()} (มติที่ประชุมสภาวิทยาลัยฯ)
+                      กรอบวงเงินอนุมัติ {formatMoney(currentProject.allocated)} (มติที่ประชุมสภาวิทยาลัย)
                     </div>
                   </div>
                   <span className="text-[#e87722] font-bold bg-[#ffdbc8] px-2.5 py-1 rounded-full">

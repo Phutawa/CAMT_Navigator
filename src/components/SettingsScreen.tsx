@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatMoney, formatPercent } from '../utils/formatters';
 
 interface SettingsScreenProps {
   onCommitSuccess?: () => void;
@@ -111,24 +112,24 @@ export const SettingsScreen = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-white p-4 rounded-xl border border-[#ddc1b2]/30 shadow-xs">
                   <span className="text-xs text-[#79564b] font-bold">เพดานงบประมาณจัดสรรสูงสุด</span>
-                  <div className="text-2xl font-black text-[#181c20] mt-2 tabular-nums">
-                    ฿12,000,000
+                  <div className="text-xl font-black text-[#181c20] mt-2 tabular-nums">
+                    {formatMoney(12000000)}
                   </div>
-                  <div className="text-xs text-[#366847] font-semibold mt-1">100% มติสภาวิทยาลัยฯ</div>
+                  <div className="text-xs text-[#366847] font-semibold mt-1">100.00% มติสภาวิทยาลัย</div>
                 </div>
 
                 <div className="bg-[#FFF7F0] p-4 rounded-xl border-2 border-[#e87722] shadow-xs">
                   <span className="text-xs font-bold text-[#e87722]">สำรองงบกลางขั้นต่ำ</span>
-                  <div className="text-2xl font-black text-[#994700] mt-2 tabular-nums">
-                    {centralReserveMin}%
+                  <div className="text-xl font-black text-[#994700] mt-2 tabular-nums">
+                    {formatPercent(centralReserveMin)}
                   </div>
-                  <div className="text-xs text-[#564337] mt-1">เป้าหมายตามเกณฑ์ 25% - 30%</div>
+                  <div className="text-xs text-[#564337] mt-1">เป้าหมายตามเกณฑ์ 25.00% - 30.00%</div>
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border border-[#ddc1b2]/30 shadow-xs">
                   <span className="text-xs text-[#79564b] font-bold">เพดานปรับเกลี่ยงบ</span>
-                  <div className="text-2xl font-black text-[#181c20] mt-2 tabular-nums">
-                    ฿{reallocationLimit.toLocaleString()}
+                  <div className="text-xl font-black text-[#181c20] mt-2 tabular-nums">
+                    {formatMoney(reallocationLimit)}
                   </div>
                   <div className="text-xs text-[#564337] mt-1">อำนาจคณบดีต่อครั้ง</div>
                 </div>
@@ -169,12 +170,12 @@ export const SettingsScreen = ({
                       className="w-full accent-[#e87722]"
                     />
                     <div className="flex justify-between font-bold text-xs text-[#79564b]">
-                      <span>20%</span>
-                      <span className="text-[#e87722] text-sm">{centralReserveMin}%</span>
-                      <span>35%</span>
+                      <span>20.00%</span>
+                      <span className="text-[#e87722] text-sm">{formatPercent(centralReserveMin)}</span>
+                      <span>35.00%</span>
                     </div>
-                    <p className="text-[10.5px] text-[#564337]">
-                      คำนวณเป็นวงเงินสำรอง: ฿{((12000000 * centralReserveMin) / 100).toLocaleString()} บ.
+                    <p className="text-[10.5px] text-[#564337] tabular-nums">
+                      คำนวณเป็นวงเงินสำรอง: {formatMoney((12000000 * centralReserveMin) / 100)}
                     </p>
                   </div>
 
@@ -187,10 +188,10 @@ export const SettingsScreen = ({
                       onChange={(e) => setReallocationLimit(Number(e.target.value))}
                       className="w-full p-2.5 rounded-lg border border-[#ddc1b2]/60 font-bold bg-white text-[#181c20] outline-none cursor-pointer focus:border-[#e87722]"
                     >
-                      <option value={100000}>฿100,000 ต่อครั้ง</option>
-                      <option value={200000}>฿200,000 ต่อครั้ง (มาตรฐานสภาวิทยาลัยฯ)</option>
-                      <option value={300000}>฿300,000 ต่อครั้ง</option>
-                      <option value={500000}>฿500,000 ต่อครั้ง (วงเงินพิเศษ)</option>
+                      <option value={100000}>100,000.00 บาท ต่อครั้ง</option>
+                      <option value={200000}>200,000.00 บาท ต่อครั้ง (มาตรฐานสภาวิทยาลัย)</option>
+                      <option value={300000}>300,000.00 บาท ต่อครั้ง</option>
+                      <option value={500000}>500,000.00 บาท ต่อครั้ง (วงเงินพิเศษ)</option>
                     </select>
                     <p className="text-[10.5px] text-[#564337]">
                       กรณีเกินเพดานนี้ ต้องเสนอขอความเห็นชอบจากคณะกรรมการบริหารวิทยาลัย
@@ -224,7 +225,7 @@ export const SettingsScreen = ({
                   <div className="p-3.5 bg-[#f8fafc] rounded-xl border border-slate-100 space-y-1">
                     <span className="font-bold text-[#181c20] block">กรอบงบประมาณรวม</span>
                     <p className="text-[11px] text-[#564337] leading-relaxed">
-                      วงเงินรวม ฿12.0M ได้รับการอนุมัติจากสภาวิทยาลัยฯ แบ่งเป็นงบจัดสรร 37 ส่วนงาน ฿8.55M และงบสำรองส่วนกลาง ฿3.45M
+                      วงเงินรวม {formatMoney(12000000)} ได้รับการอนุมัติจากสภาวิทยาลัย แบ่งเป็นงบจัดสรร 37 ส่วนงาน {formatMoney(8550000)} และงบสำรองส่วนกลาง {formatMoney(3450000)}
                     </p>
                   </div>
                   <div className="p-3.5 bg-[#f8fafc] rounded-xl border border-slate-100 space-y-1">
@@ -281,7 +282,7 @@ export const SettingsScreen = ({
                           คณบดี (Dean)
                         </td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-[#564337] font-medium">รศ.ดร. นพดล ผู้บริหาร</td>
-                        <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-black text-[#e87722] tabular-nums whitespace-nowrap">&gt; ฿500,000 (ไม่จำกัดวงเงิน)</td>
+                        <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-black text-[#e87722] tabular-nums whitespace-nowrap">&gt; 500,000.00 บาท (ไม่จำกัดวงเงิน)</td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-[#366847] font-bold flex items-center gap-1 whitespace-nowrap">
                           <span className="material-symbols-outlined text-[15px]">verified</span>
                           CMU OTP + 2FA Hardware Key
@@ -296,7 +297,7 @@ export const SettingsScreen = ({
                           รองคณบดีฝ่ายบริหารและการคลัง
                         </td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-[#564337] font-medium">ผศ. สุรชัย วัฒนา</td>
-                        <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] tabular-nums whitespace-nowrap">฿100,001 - ฿500,000</td>
+                        <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] tabular-nums whitespace-nowrap">100,001.00 - 500,000.00 บาท</td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-[#366847] font-semibold flex items-center gap-1 whitespace-nowrap">
                           <span className="material-symbols-outlined text-[15px]">security</span>
                           CMU SSO + Mobile OTP
@@ -310,8 +311,8 @@ export const SettingsScreen = ({
                           <span className="w-2 h-2 rounded-full bg-[#366847]"></span>
                           รองคณบดีฝ่ายวิชาการและวิจัย
                         </td>
-                        <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-[#564337] font-medium">ผศ.ดร. อรัญญา ปัญญาวงศ์</td>
-                        <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] tabular-nums whitespace-nowrap">฿50,001 - ฿200,000</td>
+                        <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-[#564337] font-medium">ผศ.ดร. รัศมิ์ลภัส สุตีคา</td>
+                        <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] tabular-nums whitespace-nowrap">50,001.00 - 200,000.00 บาท</td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-[#564337] font-medium whitespace-nowrap">CMU SSO + Mobile OTP</td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-center">
                           <span className="px-2 py-0.5 rounded-full bg-[#b8f0c5] text-[#1d5031] text-[10px] font-bold">Active</span>
@@ -323,7 +324,7 @@ export const SettingsScreen = ({
                           หัวหน้าสำนักวิชา / ผู้อำนวยการศูนย์
                         </td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-[#564337] font-medium">ผศ.ดร. วิเชียร นันตา</td>
-                        <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] tabular-nums whitespace-nowrap">฿50,001 - ฿100,000</td>
+                        <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] tabular-nums whitespace-nowrap">50,001.00 - 100,000.00 บาท</td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-[#564337] whitespace-nowrap">CMU SSO</td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-center">
                           <span className="px-2 py-0.5 rounded-full bg-[#b8f0c5] text-[#1d5031] text-[10px] font-bold">Active</span>
@@ -332,10 +333,10 @@ export const SettingsScreen = ({
                       <tr className="hover:bg-[#f8fafc] transition-colors">
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] flex items-center gap-1.5 whitespace-nowrap">
                           <span className="w-2 h-2 rounded-full bg-[#79564b]"></span>
-                          หัวหน้าสาขาวิชา (SE, DII, ANI, ฯลฯ)
+                          หัวหน้าสาขาวิชา (เช่น SE, DII และ ANI)
                         </td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-[#564337] font-medium">หัวหน้าภาควิชาและหลักสูตรทั้ง 6</td>
-                        <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] tabular-nums whitespace-nowrap">ไม่เกิน ฿50,000</td>
+                        <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] tabular-nums whitespace-nowrap">ไม่เกิน 50,000.00 บาท</td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-[#564337] whitespace-nowrap">CMU SSO</td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-center">
                           <span className="px-2 py-0.5 rounded-full bg-[#b8f0c5] text-[#1d5031] text-[10px] font-bold">Active</span>
@@ -347,7 +348,7 @@ export const SettingsScreen = ({
                           หัวหน้าโครงการวิจัยและบริการวิชาการ
                         </td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-[#564337] font-medium">อาจารย์และนักวิจัยหัวหน้าโครงการ</td>
-                        <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] tabular-nums whitespace-nowrap">ไม่เกิน ฿30,000 (ตามกรอบแผน)</td>
+                        <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] tabular-nums whitespace-nowrap">ไม่เกิน 30,000.00 บาท (ตามกรอบแผน)</td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-[#564337] whitespace-nowrap">CMU SSO</td>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-center">
                           <span className="px-2 py-0.5 rounded-full bg-[#b8f0c5] text-[#1d5031] text-[10px] font-bold">Active</span>
@@ -494,7 +495,7 @@ export const SettingsScreen = ({
 
               <div className="p-3.5 bg-[#f8fafc] rounded-xl space-y-1 border border-slate-100">
                 <div className="flex justify-between font-bold flex-wrap gap-1">
-                  <span className="text-[#e87722]">ปรับปรุงเพดานงบประมาณรองคณบดี (฿500,000)</span>
+                  <span className="text-[#e87722]">ปรับปรุงเพดานงบประมาณรองคณบดี (500,000.00 บาท)</span>
                   <span className="text-[#79564b]">18 พ.ค. 2569 • 11:24 น.</span>
                 </div>
                 <p className="text-[#564337]">
@@ -536,7 +537,7 @@ export const SettingsScreen = ({
                   <span className="text-[#79564b]">12 พ.ค. 2569 • 16:00 น.</span>
                 </div>
                 <p className="text-[#564337]">
-                  โดย นางสาวสมใจ รักษ์คลัง (งานการเงินและพัสดุ) • Session #CAMT-SEC-87980 • วงเงิน ฿150,000
+                  โดย นางสาวสมใจ รักษ์คลัง (งานการเงินและพัสดุ) • Session #CAMT-SEC-87980 • วงเงิน 150,000.00 บาท
                 </p>
               </div>
             </div>

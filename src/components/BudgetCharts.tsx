@@ -1,21 +1,44 @@
 import React, { useState } from 'react';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LabelList,
-  AreaChart, Area, ReferenceLine,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  ReferenceLine,
+  ComposedChart,
+  Line,
 } from 'recharts';
-import { DepartmentSummary, ProjectItem, StrategicCategory, QuarterType, INITIAL_CATEGORIES } from '../data/mockData';
-import { MONTHLY_DISBURSEMENT_TREND, BUDGET_BY_TYPE } from '../data/chartData';
+import {
+  DepartmentSummary,
+  ProjectItem,
+  StrategicCategory,
+  QuarterType,
+  INITIAL_CATEGORIES,
+} from '../data/mockData';
+import {
+  MONTHLY_DISBURSEMENT_TREND,
+  HISTORICAL_YEARS_DATA,
+  QUARTERLY_YOY_COMPARISON,
+} from '../data/chartData';
+import { formatMoney, formatPercent, formatCount } from '../utils/formatters';
 
 // ===================== Shared Helpers =====================
 
-const formatCurrency = (value: number): string => {
-  if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`;
+const formatAxisMillions = (value: number): string => {
+  if (value >= 1000000) return `${(value / 1000000).toFixed(2)} ลบ.`;
   if (value >= 1000) return `${(value / 1000).toFixed(0)}K`;
-  return value.toString();
+  return value.toFixed(0);
 };
 
+const formatCompactBaht = (value: number): string => formatMoney(value, false);
+
 const CustomTooltipStyle: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.96)',
+  background: 'rgba(255,255,255,0.97)',
   border: '1px solid #ddc1b2',
   borderRadius: '12px',
   padding: '10px 14px',
@@ -30,6 +53,8 @@ interface DeptBarChartProps {
   projects: ProjectItem[];
   selectedQuarter: QuarterType;
   selectedCategoryId?: string;
+  selectedDeptCode?: string | null;
+  onSelectDept?: (deptCode: string) => void;
 }
 
 export const DeptBudgetBarChart = ({
@@ -37,13 +62,14 @@ export const DeptBudgetBarChart = ({
   projects,
   selectedQuarter,
   selectedCategoryId = 'all',
+  selectedDeptCode = null,
+  onSelectDept,
 }: DeptBarChartProps) => {
   const [viewCount, setViewCount] = useState<8 | 15 | 'all'>(8);
   const [sortMode, setSortMode] = useState<'allocated_desc' | 'pct_desc' | 'pct_asc'>('allocated_desc');
 
   const rawData = departments
     .map((d) => {
-      // Find all projects belonging to this department in the current filtered projects view
       const deptProjects = projects.filter((p) => p.dept.includes(`(${d.code})`));
       const allocated = deptProjects.reduce((sum, p) => sum + p.allocated, 0);
       const spent = deptProjects.reduce((sum, p) => sum + p.spent, 0);
@@ -60,80 +86,87 @@ export const DeptBudgetBarChart = ({
         เบิกจ่าย: safeSpent,
         remaining: Math.max(0, allocated - safeSpent),
         pct,
-        pctFormatted: pct.toFixed(1) + '%',
+        pctFormatted: formatPercent(pct),
       };
     })
     .filter((d) => d.จัดสรร > 0 || d.เบิกจ่าย > 0);
 
-  // Sorting
   const sortedData = [...rawData].sort((a, b) => {
-    if (sortMode === 'allocated_desc') {
-      return b.จัดสรร - a.จัดสรร;
-    }
-    if (sortMode === 'pct_desc') {
-      return b.pct - a.pct;
-    }
-    if (sortMode === 'pct_asc') {
-      return a.pct - b.pct;
-    }
-    return 0;
+    if (sortMode === 'allocated_desc') return b.จัดสรร - a.จัดสรร;
+    if (sortMode === 'pct_desc') return b.pct - a.pct;
+    return a.pct - b.pct;
   });
 
   const displayData = viewCount === 'all' ? sortedData : sortedData.slice(0, viewCount);
-  const maxAllocated = Math.max(...rawData.map((d) => Math.max(d.จัดสรร, d.เบิกจ่าย)), 1);
+  const maxAllocated = Math.max(...sortedData.map((d) => d.จัดสรร), 1);
+
+  const selectedCat =
+    selectedCategoryId !== 'all'
+      ? INITIAL_CATEGORIES.find((c) => c.id === selectedCategoryId)
+      : null;
 
   return (
     <div
       className="bg-white rounded-xl p-6 shadow-[0_1px_3px_rgba(0,0,0,0.04)] border border-slate-200/80 flex flex-col justify-between h-full"
       style={{ fontFamily: "'Sarabun', 'Plus Jakarta Sans', sans-serif" }}
     >
-      {/* Header & 2 Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+      {/* Header Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-2 border-b border-slate-100">
         <div>
-          <h3 className="text-base font-bold text-[#181c20]">
-            งบจัดสรร vs เบิกจ่ายจริง รายหน่วยงาน
+          <h3 className="text-base font-bold text-[#181c20] flex items-center gap-2 flex-wrap">
+            <span>งบจัดสรรเทียบเบิกจ่ายจริง รายหน่วยงาน</span>
+            {selectedCat && (
+              <span className="text-xs font-normal text-slate-500">({selectedCat.title})</span>
+            )}
           </h3>
-          <div className="flex items-center gap-4 mt-1.5 text-xs text-slate-500">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-slate-200 inline-block" />
-              งบจัดสรร
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[#e87722] inline-block" />
-              เบิกจ่ายจริง
-            </span>
-          </div>
+          <p className="text-[11px] text-[#79564b] mt-0.5">
+            {onSelectDept
+              ? 'คลิกที่แถวหน่วยงานเพื่อเจาะลึก Layer 2 รายโครงการ (หน่วย: บาท • ทศนิยม 2 ตำแหน่ง)'
+              : 'หน่วย: บาท (ทศนิยม 2 ตำแหน่ง)'}{' '}
+            •{' '}
+            {selectedQuarter === 'all'
+              ? 'ทุกไตรมาส'
+              : `ไตรมาส ${selectedQuarter.slice(1)}`}{' '}
+            ({formatCount(rawData.length, 'หน่วยงาน')})
+          </p>
         </div>
 
-        {/* 2 Filter Controls: Sort Dropdown + Segmented Control */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <select
-            value={sortMode}
-            onChange={(e) => setSortMode(e.target.value as 'allocated_desc' | 'pct_desc' | 'pct_asc')}
-            aria-label="เรียงตาม"
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-[#181c20] focus:outline-none focus:border-slate-400 cursor-pointer"
-          >
-            <option value="allocated_desc">เรียง: งบสูงสุด</option>
-            <option value="pct_desc">เรียง: % สูงสุด</option>
-            <option value="pct_asc">เรียง: % ต่ำสุด</option>
-          </select>
+        {/* Clean Controls */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-[11px]">
+            {[
+              { id: 'allocated_desc' as const, label: 'งบมากสุด' },
+              { id: 'pct_desc' as const, label: 'เบิกสูงสุด' },
+              { id: 'pct_asc' as const, label: 'เบิกน้อยสุด' },
+            ].map((s) => (
+              <button
+                key={s.id}
+                onClick={() => setSortMode(s.id)}
+                className={`px-2 py-1 rounded-md font-medium transition-all cursor-pointer ${
+                  sortMode === s.id
+                    ? 'bg-white text-[#181c20] shadow-xs font-bold'
+                    : 'text-slate-500 hover:text-[#181c20]'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
 
-          <div className="flex items-center bg-slate-100 rounded-lg p-0.5 text-xs">
-            {([8, 15, 'all'] as const)
-              .filter((cnt) => cnt === 'all' || rawData.length > cnt)
-              .map((cnt) => (
-                <button
-                  key={cnt}
-                  onClick={() => setViewCount(cnt)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                    viewCount === cnt || (rawData.length <= 8 && cnt === 'all')
-                      ? 'bg-white text-[#181c20] shadow-2xs font-semibold'
-                      : 'text-slate-500 hover:text-[#181c20]'
-                  }`}
-                >
-                  {cnt === 'all' ? `ทั้งหมด (${rawData.length})` : `Top ${cnt}`}
-                </button>
-              ))}
+          <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-[11px]">
+            {([8, 15, 'all'] as const).map((cnt) => (
+              <button
+                key={String(cnt)}
+                onClick={() => setViewCount(cnt)}
+                className={`px-2 py-1 rounded-md font-medium transition-all cursor-pointer ${
+                  viewCount === cnt
+                    ? 'bg-white text-[#181c20] shadow-xs font-bold'
+                    : 'text-slate-500 hover:text-[#181c20]'
+                }`}
+              >
+                {cnt === 'all' ? 'ทั้งหมด' : `${cnt} หน่วย`}
+              </button>
+            ))}
           </div>
         </div>
       </div>
@@ -147,6 +180,7 @@ export const DeptBudgetBarChart = ({
         {displayData.map((d, index) => {
           const allocPct = (d.จัดสรร / maxAllocated) * 100;
           const spentPctOfMax = (d.เบิกจ่าย / maxAllocated) * 100;
+          const isSelected = selectedDeptCode === d.name;
 
           const pctColor =
             d.pct >= 80
@@ -158,49 +192,55 @@ export const DeptBudgetBarChart = ({
           return (
             <div
               key={d.name}
-              className="py-3 first:pt-1 last:pb-1 flex items-center gap-3 sm:gap-4"
-              data-tooltip={`${d.fullName} (${d.name}) • เบิกจ่าย ฿${d.เบิกจ่าย.toLocaleString()} / จัดสรร ฿${d.จัดสรร.toLocaleString()}`}
+              onClick={() => onSelectDept?.(isSelected ? '' : d.name)}
+              className={`py-3 first:pt-1 last:pb-1 flex items-center gap-3 sm:gap-4 rounded-lg px-2 -mx-2 transition-all ${
+                onSelectDept ? 'cursor-pointer hover:bg-[#fff7f0]' : ''
+              } ${isSelected ? 'bg-[#fff3e6] ring-1 ring-[#e87722]/50' : ''}`}
+              data-tooltip={`${d.fullName} (${d.name}) • เบิกจ่าย ${formatMoney(d.เบิกจ่าย)} / จัดสรร ${formatMoney(d.จัดสรร)}`}
             >
-              {/* Small Gray Rank Number */}
               <span className="w-5 text-right text-xs font-medium text-slate-400 tabular-nums shrink-0">
                 {index + 1}
               </span>
 
-              {/* Department Name (bold, wraps up to 2 lines) & Code below in small gray */}
-              <div className="w-36 sm:w-48 shrink-0">
+              <div className="w-36 sm:w-44 shrink-0">
                 <div
-                  className="text-xs sm:text-[13px] font-bold text-[#181c20] leading-snug line-clamp-2"
+                  className="text-xs sm:text-[13px] font-bold text-[#181c20] leading-snug line-clamp-2 flex items-center gap-1"
                   title={`${d.fullName} (${d.en})`}
                 >
-                  {d.fullName}
+                  <span>{d.fullName}</span>
                 </div>
-                <div className="text-[11px] text-slate-400 font-normal mt-0.5">
-                  {d.name}
+                <div className="text-[11px] text-slate-500 font-normal mt-0.5 flex items-center gap-1.5">
+                  <span>{d.name}</span>
+                  <span>•</span>
+                  <span>{formatCount(d.prjCount, 'โครงการ')}</span>
                 </div>
               </div>
 
-              {/* Single Horizontal Bar: Light gray track (allocated) + Orange fill (spent) */}
-              <div className="flex-1 min-w-[70px] relative h-2.5">
+              <div className="flex-1 min-w-[60px] relative h-2.5">
                 <div
                   className="absolute left-0 top-0 h-2.5 rounded-full bg-slate-200/80"
                   style={{ width: `${allocPct}%` }}
-                  data-tooltip={`งบจัดสรร: ฿${d.จัดสรร.toLocaleString()}`}
+                  data-tooltip={`งบจัดสรร: ${formatMoney(d.จัดสรร)}`}
                 />
                 <div
                   className="absolute left-0 top-0 h-2.5 rounded-full bg-[#e87722] transition-all duration-500"
                   style={{ width: `${Math.min(allocPct, spentPctOfMax)}%` }}
-                  data-tooltip={`เบิกจ่ายจริง: ฿${d.เบิกจ่าย.toLocaleString()} (${d.pctFormatted})`}
+                  data-tooltip={`เบิกจ่ายจริง: ${formatMoney(d.เบิกจ่าย)} (${d.pctFormatted})`}
                 />
               </div>
 
-              {/* Right: Plain text "฿490K / ฿505K" and status-colored % */}
-              <div className="flex items-center gap-3 shrink-0 tabular-nums text-right">
-                <span className="text-xs text-slate-500 whitespace-nowrap hidden sm:inline">
-                  ฿{formatCurrency(d.เบิกจ่าย)} / ฿{formatCurrency(d.จัดสรร)}
+              <div className="flex items-center gap-2.5 shrink-0 tabular-nums text-right">
+                <span className="text-[11px] text-slate-500 whitespace-nowrap hidden md:inline">
+                  {formatCompactBaht(d.เบิกจ่าย)} / {formatCompactBaht(d.จัดสรร)}
                 </span>
-                <span className={`text-xs sm:text-sm font-bold w-12 text-right ${pctColor}`}>
+                <span className={`text-xs sm:text-sm font-bold w-16 text-right ${pctColor}`}>
                   {d.pctFormatted}
                 </span>
+                {onSelectDept && (
+                  <span className="material-symbols-outlined text-[16px] text-[#e87722]">
+                    {isSelected ? 'filter_alt' : 'chevron_right'}
+                  </span>
+                )}
               </div>
             </div>
           );
@@ -210,7 +250,7 @@ export const DeptBudgetBarChart = ({
   );
 };
 
-// ===================== 2. DONUT CHART: Budget Distribution by Category =====================
+// ===================== 2. STRATEGIC CATEGORIES LIST CHART =====================
 
 interface BudgetDonutChartProps {
   categories: StrategicCategory[];
@@ -226,16 +266,14 @@ export const BudgetDonutChart = ({
   selectedCategoryId = 'all',
   onSelectCategory,
 }: BudgetDonutChartProps) => {
-  // 5 fixed muted strategic colors: Muted Blue / Lavender / Muted Teal / Soft Slate / Dusty Rose
   const colors: Record<string, string> = {
-    'research': '#6b8cae', // น้ำเงินหม่น
-    'academic': '#8e7cc3', // ม่วงหม่น
-    'student': '#5f9ea0',  // เทอร์ควอยซ์หม่น
-    'org': '#94a3b8',      // เทาอ่อน
-    'service': '#c98a9e',  // ชมพูหม่น
+    research: '#6b8cae',
+    academic: '#8e7cc3',
+    student: '#5f9ea0',
+    org: '#94a3b8',
+    service: '#c98a9e',
   };
 
-  // Aggregate category stats directly from projects in the current view
   const categoryStats = categories.map((cat) => {
     const catProjects = projects.filter((p) => p.category === cat.id);
     const allocated = catProjects.reduce((sum, p) => sum + p.allocated, 0);
@@ -257,7 +295,6 @@ export const BudgetDonutChart = ({
     };
   });
 
-  // Sort descending by allocated budget
   const strategicList = categoryStats
     .filter((d) => d.value > 0)
     .sort((a, b) => b.value - a.value);
@@ -270,7 +307,6 @@ export const BudgetDonutChart = ({
       className="bg-white rounded-xl p-6 shadow-[0_1px_3px_rgba(0,0,0,0.04)] border border-slate-200/80 flex flex-col justify-between h-full"
       style={{ fontFamily: "'Sarabun', 'Plus Jakarta Sans', sans-serif" }}
     >
-      {/* Header + Summary Figures */}
       <div className="pb-4 mb-4 border-b border-slate-100">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-base font-bold text-[#181c20]">
@@ -286,26 +322,25 @@ export const BudgetDonutChart = ({
           )}
         </div>
 
-        <div className="flex items-baseline gap-6 mt-3 tabular-nums">
+        <div className="flex flex-wrap items-baseline gap-6 mt-3 tabular-nums">
           <div>
-            <span className="text-xs text-slate-400 block">งบจัดสรรรวม</span>
-            <span className="text-xl font-bold text-[#181c20]">
-              ฿{(total / 1000000).toFixed(2)}M
+            <span className="text-xs text-slate-400 block">งบจัดสรรรวม (บาท)</span>
+            <span className="text-lg font-bold text-[#181c20]">
+              {formatMoney(total)}
             </span>
           </div>
           <div>
-            <span className="text-xs text-slate-400 block">คงเหลือรวม</span>
-            <span className="text-xl font-bold text-slate-600">
-              ฿{(totalRemaining / 1000000).toFixed(2)}M
+            <span className="text-xs text-slate-400 block">คงเหลือรวม (บาท)</span>
+            <span className="text-lg font-bold text-slate-600">
+              {formatMoney(totalRemaining)}
             </span>
           </div>
         </div>
       </div>
 
-      {/* 5 Strategic Rows (Sorted descending by budget) */}
       <div className="divide-y divide-slate-100 flex-1 flex flex-col justify-between">
         {strategicList.map((item, idx) => {
-          const sharePct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0.0';
+          const sharePct = total > 0 ? formatPercent((item.value / total) * 100) : '0.00%';
           const isSelected = selectedCategoryId === item.id;
           const codeLabel = item.code || `SO-${idx + 1}`;
 
@@ -316,20 +351,21 @@ export const BudgetDonutChart = ({
               className={`py-3 first:pt-1 last:pb-1 px-2 -mx-2 rounded-lg transition-colors cursor-pointer ${
                 isSelected ? 'bg-slate-100/90' : 'hover:bg-slate-50'
               }`}
-              data-tooltip={`${codeLabel} ${item.name} • จัดสรร ฿${item.allocated.toLocaleString()} • เบิกจ่าย ฿${item.spent.toLocaleString()} • คงเหลือ ฿${item.remaining.toLocaleString()}`}
+              data-tooltip={`${codeLabel} ${item.name} • จัดสรร ${formatMoney(item.allocated)} • เบิกจ่าย ${formatMoney(item.spent)} • คงเหลือ ${formatMoney(item.remaining)}`}
             >
-              {/* Top line: Strategic name + SO-x, Share % and Budget amount */}
               <div className="flex items-baseline justify-between gap-2 mb-2">
                 <div className="text-xs sm:text-[13px] font-bold text-[#181c20] leading-snug">
                   <span className="text-slate-400 font-medium mr-1.5">{codeLabel}</span>
                   <span>{item.name}</span>
+                  <span className="text-[11px] font-normal text-slate-400 ml-1.5">
+                    ({formatCount(item.projectCount, 'โครงการ')})
+                  </span>
                 </div>
                 <div className="text-xs text-slate-500 tabular-nums shrink-0 whitespace-nowrap">
-                  {sharePct}% · ฿{(item.allocated / 1000000).toFixed(2)}M
+                  {sharePct} · {formatMoney(item.allocated)}
                 </div>
               </div>
 
-              {/* Progress Bar + Spent % on right */}
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
                   <div
@@ -340,14 +376,13 @@ export const BudgetDonutChart = ({
                     }}
                   />
                 </div>
-                <span className="text-xs font-bold text-[#181c20] tabular-nums w-11 text-right shrink-0">
-                  {item.spentPct.toFixed(1)}%
+                <span className="text-xs font-bold text-[#181c20] tabular-nums w-16 text-right shrink-0">
+                  {formatPercent(item.spentPct)}
                 </span>
               </div>
 
-              {/* Bottom small gray remaining balance */}
               <div className="mt-1 text-[11px] text-slate-400 tabular-nums text-right">
-                คงเหลือ ฿{(item.remaining / 1000000).toFixed(2)}M
+                คงเหลือ {formatMoney(item.remaining)}
               </div>
             </div>
           );
@@ -357,173 +392,354 @@ export const BudgetDonutChart = ({
   );
 };
 
-// ===================== 3. AREA/LINE CHART: Cumulative Disbursement Trend =====================
+// ===================== 3. MULTI-VIEW TREND & HISTORICAL COMPARISON CHART =====================
 
 interface DisbursementTrendChartProps {
   selectedQuarter: QuarterType;
   selectedCategoryId?: string;
 }
 
-export const DisbursementTrendChart = ({ selectedQuarter, selectedCategoryId = 'all' }: DisbursementTrendChartProps) => {
-  let chartData = selectedQuarter === 'all' 
-    ? MONTHLY_DISBURSEMENT_TREND 
-    : MONTHLY_DISBURSEMENT_TREND.filter(d => d.label.toLowerCase() === selectedQuarter.toLowerCase());
-    
-  const selectedCat = selectedCategoryId !== 'all' ? INITIAL_CATEGORIES.find(c => c.id === selectedCategoryId) : null;
+export const DisbursementTrendChart = ({
+  selectedQuarter,
+  selectedCategoryId = 'all',
+}: DisbursementTrendChartProps) => {
+  const [chartTab, setChartTab] = useState<'monthly_bars' | 'cumulative' | 'yoy_quarter' | 'historical_5y'>('monthly_bars');
+
+  let chartData =
+    selectedQuarter === 'all'
+      ? MONTHLY_DISBURSEMENT_TREND
+      : MONTHLY_DISBURSEMENT_TREND.filter(
+          (d) => d.label.toLowerCase() === selectedQuarter.toLowerCase()
+        );
+
+  const selectedCat =
+    selectedCategoryId !== 'all'
+      ? INITIAL_CATEGORIES.find((c) => c.id === selectedCategoryId)
+      : null;
   const activeCeiling = selectedCat ? selectedCat.budget : 12000000;
 
   if (selectedCat) {
     const ratio = selectedCat.budget / 8550000;
-    const spentRatio = selectedCat.actual / 5820000; // Total actual spent across department projects is 5,820,000
-    chartData = chartData.map(d => ({
+    const spentRatio = selectedCat.actual / 5820000;
+    chartData = chartData.map((d) => ({
       ...d,
       plan: Math.round(d.plan * ratio),
       actual: d.actual !== null ? Math.round(d.actual * spentRatio) : null,
+      monthlyPlan: Math.round(d.monthlyPlan * ratio),
+      monthlyActual: d.monthlyActual !== null ? Math.round(d.monthlyActual * spentRatio) : null,
     }));
   }
 
-  // Calculate dynamic footer metrics from the latest available month with actual disbursement
-  const latestDataWithActual = [...chartData].reverse().find(d => d.actual !== null);
+  const latestDataWithActual = [...chartData].reverse().find((d) => d.actual !== null);
   const latestMonth = latestDataWithActual?.month || 'มิ.ย. 69';
   const latestActual = latestDataWithActual?.actual || 0;
   const latestPlan = latestDataWithActual?.plan || 1;
   const diffPct = ((latestActual - latestPlan) / latestPlan) * 100;
   const isAheadOrOnTrack = diffPct >= 0;
-  const diffText = isAheadOrOnTrack 
-    ? diffPct === 0 ? 'ตรงเป้า 100%' : `สูงกว่าแผน +${diffPct.toFixed(1)}%`
-    : `ต่ำกว่าแผน ${Math.abs(diffPct).toFixed(1)}%`;
-
-  const formattedActual = latestActual >= 1000000 
-    ? `฿${(latestActual / 1000000).toFixed(2)}M` 
-    : `฿${latestActual.toLocaleString()}`;
+  const diffText = isAheadOrOnTrack
+    ? diffPct === 0
+      ? 'ตรงเป้า 100.00%'
+      : `สูงกว่าแผน +${formatPercent(diffPct)}`
+    : `ต่ำกว่าแผน ${formatPercent(Math.abs(diffPct))}`;
 
   const categoryLabel = selectedCat ? ` (${selectedCat.title})` : ' (ภาพรวมทั้งวิทยาลัย)';
 
-  const CustomTrendTooltip = ({ active, payload, label }: any) => {
+  const CustomMoneyTooltip = ({ active, payload, label }: any) => {
     if (!active || !payload?.length) return null;
     return (
       <div style={CustomTooltipStyle}>
-        <p className="font-bold text-[#181c20] mb-1">{label}</p>
+        <p className="font-bold text-[#181c20] mb-1.5">{label}</p>
         {payload.map((p: any) => (
-          <div key={p.dataKey} className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.color }}></span>
-            <span className="text-[#564337]">
-              {p.name}: <strong className="tabular-nums">฿{p.value?.toLocaleString()}</strong>
+          <div key={p.dataKey} className="flex items-center justify-between gap-4 text-xs py-0.5">
+            <span className="flex items-center gap-1.5 text-[#564337]">
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.color }} />
+              {p.name}:
             </span>
+            <strong className="tabular-nums text-[#181c20]">
+              {p.dataKey === 'utilizationRate'
+                ? formatPercent(Number(p.value))
+                : p.value !== null && p.value !== undefined
+                ? formatMoney(Number(p.value))
+                : 'งวดอนาคต (รอเบิกจ่าย)'}
+            </strong>
           </div>
         ))}
-        {payload.length === 2 && payload[0].value && payload[1].value && (
-          <div className="mt-1 pt-1 border-t border-[#ebeef3] text-[11px]">
-            <span className={payload[1].value >= payload[0].value ? 'text-[#366847]' : 'text-[#e87722]'}>
-              {payload[1].value >= payload[0].value ? '✅ ตรงเป้า' : '⏳ ตามแผนงาน'}{' '}
-              ({((payload[1].value / payload[0].value) * 100).toFixed(0)}%)
-            </span>
-          </div>
-        )}
       </div>
     );
   };
 
   return (
-    <div className="bg-white rounded-2xl p-5 shadow-xs border border-[#ddc1b2]/30">
-      <div className="flex items-center justify-between mb-4">
+    <div className="bg-white rounded-2xl p-5 shadow-xs border border-[#ddc1b2]/30 space-y-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-[#181c20] flex items-center gap-2">
+          <h3 className="text-sm font-bold text-[#181c20] flex items-center gap-2 flex-wrap">
             <span className="material-symbols-outlined text-[18px] text-[#e87722]">trending_up</span>
-            แนวโน้มการเบิกจ่ายสะสมรายเดือน vs แผน {selectedCat && <span className="text-xs text-[#e87722] font-semibold">({selectedCat.title})</span>}
+            <span>
+              {chartTab === 'monthly_bars' && 'เปรียบเทียบแผน vs จ่ายจริงรายเดือน (12 เดือน ต.ค. - ก.ย.)'}
+              {chartTab === 'cumulative' && 'แนวโน้มการเบิกจ่ายสะสมรายเดือน vs กรอบแผน 2569'}
+              {chartTab === 'yoy_quarter' && 'เปรียบเทียบไตรมาสต่อไตรมาส (ปีงบ 2568 vs ปีงบ 2569)'}
+              {chartTab === 'historical_5y' && 'แนวโน้มงบประมาณย้อนหลัง 5 ปี (ปีงบ 2565 - 2569)'}
+            </span>
+            {selectedCat && (
+              <span className="text-xs text-[#e87722] font-semibold">({selectedCat.title})</span>
+            )}
           </h3>
-          <p className="text-[11px] text-[#79564b] mt-0.5">ปีงบประมาณ 2569 (ต.ค. 2568 - ก.ย. 2569) • เส้นส้ม = แผน, เส้นเขียว = เบิกจ่ายจริง</p>
+          <p className="text-[11px] text-[#79564b] mt-0.5">
+            {chartTab === 'historical_5y'
+              ? 'เทียบกรอบงบอนุมัติ ยอดเบิกจ่ายจริง ยอดคืนกองกลาง และงบเหลื่อมปี ย้อนหลัง 5 ปี เพื่อกำหนดกรอบปีถัดไป'
+              : chartTab === 'yoy_quarter'
+              ? 'เทียบการใช้จ่ายแต่ละไตรมาสกับปีที่ผ่านมา ช่วยให้ผู้บริหารเห็นช่วงเดือนที่เบิกจ่ายหนาแน่น'
+              : 'เดือน ก.ค. – ก.ย. 2569 เป็นงวดอนาคต (Planned Only • ยังไม่แสดงยอดเบิกจ่ายจริง เพื่อป้องกันการเข้าใจผิด)'}
+          </p>
         </div>
-        <div className="flex items-center gap-3 text-[11px]">
-          <span className="flex items-center gap-1">
-            <span className="w-3 h-0.5 bg-[#e87722] rounded-full inline-block"></span>
-            <span className="text-[#79564b] font-bold">แผน</span>
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-3 h-0.5 bg-[#366847] rounded-full inline-block"></span>
-            <span className="text-[#79564b] font-bold">จริง</span>
-          </span>
+
+        {/* 4 Tabs for Instant Comparison */}
+        <div className="inline-flex p-1 bg-[#f1f4f9] rounded-xl text-[11px] font-bold flex-wrap gap-1">
+          {[
+            { id: 'monthly_bars' as const, label: '12 เดือน (แท่งรายเดือน)', icon: 'bar_chart' },
+            { id: 'cumulative' as const, label: 'ยอดสะสมทั้งปี', icon: 'show_chart' },
+            { id: 'yoy_quarter' as const, label: 'เทียบไตรมาส (ปีนี้/ปีก่อน)', icon: 'compare_arrows' },
+            { id: 'historical_5y' as const, label: 'ย้อนหลัง 5 ปี (2565-2569)', icon: 'history' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setChartTab(t.id)}
+              className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
+                chartTab === t.id
+                  ? 'bg-[#e87722] text-white shadow-xs'
+                  : 'text-[#564337] hover:text-[#181c20] hover:bg-white'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[14px]">{t.icon}</span>
+              <span>{t.label}</span>
+            </button>
+          ))}
         </div>
       </div>
-      <ResponsiveContainer width="100%" height={280}>
-        <AreaChart data={chartData}>
-          <defs>
-            <linearGradient id="gradPlan" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#e87722" stopOpacity={0.15} />
-              <stop offset="95%" stopColor="#e87722" stopOpacity={0.02} />
-            </linearGradient>
-            <linearGradient id="gradActual" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#366847" stopOpacity={0.2} />
-              <stop offset="95%" stopColor="#366847" stopOpacity={0.02} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="#ebeef3" vertical={false} />
-          <XAxis
-            dataKey="month"
-            tick={{ fontSize: 10, fill: '#79564b' }}
-            axisLine={{ stroke: '#ddc1b2' }}
-            tickLine={false}
-          />
-          <YAxis
-            tickFormatter={formatCurrency}
-            tick={{ fontSize: 10, fill: '#79564b' }}
-            axisLine={false}
-            tickLine={false}
-            width={50}
-          />
-          <Tooltip content={<CustomTrendTooltip />} />
-          <ReferenceLine
-            y={activeCeiling}
-            stroke="#e87722"
-            strokeDasharray="6 3"
-            strokeWidth={1.5}
-            label={{
-              value: `เพดานงบ ฿${(activeCeiling / 1000000).toFixed(1)}M`,
-              position: 'right',
-              fontSize: 10,
-              fill: '#e87722',
-              fontWeight: 700,
-            }}
-          />
-          <Area
-            type="monotone"
-            dataKey="plan"
-            name="แผนการเบิกจ่าย"
-            stroke="#e87722"
-            strokeWidth={2.5}
-            strokeDasharray="6 3"
-            fill="url(#gradPlan)"
-            dot={false}
-            connectNulls
-          />
-          <Area
-            type="monotone"
-            dataKey="actual"
-            name="เบิกจ่ายจริง"
-            stroke="#366847"
-            strokeWidth={2.5}
-            fill="url(#gradActual)"
-            dot={{ r: 3.5, fill: '#366847', stroke: '#fff', strokeWidth: 2 }}
-            activeDot={{ r: 5, fill: '#366847', stroke: '#fff', strokeWidth: 2 }}
-            connectNulls={false}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
-      <div className="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t border-[#ebeef3]">
-        <div className="flex items-center gap-1.5 text-[11px]">
-          <span className="material-symbols-outlined text-[14px] text-[#e87722]">info</span>
+
+      {/* Chart View 1: 12-Month Bars (Plan vs Actual + Explicit Future Month Notice) */}
+      {chartTab === 'monthly_bars' && (
+        <ResponsiveContainer width="100%" height={290}>
+          <BarChart data={chartData} barGap={4}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#ebeef3" vertical={false} />
+            <XAxis
+              dataKey="month"
+              tick={{ fontSize: 10, fill: '#79564b' }}
+              axisLine={{ stroke: '#ddc1b2' }}
+              tickLine={false}
+            />
+            <YAxis
+              domain={[0, (dataMax: number) => Math.ceil(dataMax * 1.14)]}
+              tickFormatter={formatAxisMillions}
+              tick={{ fontSize: 10, fill: '#79564b' }}
+              axisLine={false}
+              tickLine={false}
+              width={64}
+            />
+            <Tooltip content={<CustomMoneyTooltip />} />
+            <Bar
+              dataKey="monthlyPlan"
+              name="แผนรายเดือน"
+              fill="#f3b27a"
+              radius={[6, 6, 0, 0]}
+              maxBarSize={26}
+            />
+            <Bar
+              dataKey="monthlyActual"
+              name="เบิกจ่ายจริงรายเดือน"
+              fill="#366847"
+              radius={[6, 6, 0, 0]}
+              maxBarSize={26}
+            />
+            <Bar
+              dataKey="lastYearActual"
+              name="เบิกจ่ายจริงปี 2568 (เทียบปีก่อน)"
+              fill="#94a3b8"
+              radius={[6, 6, 0, 0]}
+              maxBarSize={18}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      )}
+
+      {/* Chart View 2: Cumulative S-Curve */}
+      {chartTab === 'cumulative' && (
+        <ResponsiveContainer width="100%" height={290}>
+          <AreaChart data={chartData}>
+            <defs>
+              <linearGradient id="gradPlan" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#e87722" stopOpacity={0.15} />
+                <stop offset="95%" stopColor="#e87722" stopOpacity={0.02} />
+              </linearGradient>
+              <linearGradient id="gradActual" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#366847" stopOpacity={0.22} />
+                <stop offset="95%" stopColor="#366847" stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="#ebeef3" vertical={false} />
+            <XAxis
+              dataKey="month"
+              tick={{ fontSize: 10, fill: '#79564b' }}
+              axisLine={{ stroke: '#ddc1b2' }}
+              tickLine={false}
+            />
+            <YAxis
+              domain={[0, (dataMax: number) => Math.ceil(dataMax * 1.14)]}
+              tickFormatter={formatAxisMillions}
+              tick={{ fontSize: 10, fill: '#79564b' }}
+              axisLine={false}
+              tickLine={false}
+              width={64}
+            />
+            <Tooltip content={<CustomMoneyTooltip />} />
+            <ReferenceLine
+              y={activeCeiling}
+              stroke="#e87722"
+              strokeDasharray="6 3"
+              strokeWidth={1.5}
+              label={{
+                value: `เพดานงบ ${(activeCeiling / 1000000).toFixed(2)} ลบ.`,
+                position: 'right',
+                fontSize: 10,
+                fill: '#e87722',
+                fontWeight: 700,
+              }}
+            />
+            <Area
+              type="monotone"
+              dataKey="plan"
+              name="แผนเบิกจ่ายสะสม"
+              stroke="#e87722"
+              strokeWidth={2.5}
+              strokeDasharray="6 3"
+              fill="url(#gradPlan)"
+              dot={false}
+              connectNulls
+            />
+            <Area
+              type="monotone"
+              dataKey="actual"
+              name="เบิกจ่ายจริงสะสม"
+              stroke="#366847"
+              strokeWidth={2.5}
+              fill="url(#gradActual)"
+              dot={{ r: 3.5, fill: '#366847', stroke: '#fff', strokeWidth: 2 }}
+              activeDot={{ r: 5, fill: '#366847', stroke: '#fff', strokeWidth: 2 }}
+              connectNulls={false}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      )}
+
+      {/* Chart View 3: Quarterly YoY Comparison */}
+      {chartTab === 'yoy_quarter' && (
+        <ResponsiveContainer width="100%" height={290}>
+          <BarChart data={QUARTERLY_YOY_COMPARISON} barGap={6}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#ebeef3" vertical={false} />
+            <XAxis
+              dataKey="quarter"
+              tick={{ fontSize: 11, fill: '#181c20', fontWeight: 600 }}
+              axisLine={{ stroke: '#ddc1b2' }}
+              tickLine={false}
+            />
+            <YAxis
+              domain={[0, (dataMax: number) => Math.ceil(dataMax * 1.14)]}
+              tickFormatter={formatAxisMillions}
+              tick={{ fontSize: 10, fill: '#79564b' }}
+              axisLine={false}
+              tickLine={false}
+              width={64}
+            />
+            <Tooltip content={<CustomMoneyTooltip />} />
+            <Bar dataKey="actual2568" name="ใช้จริง ปีงบ 2568" fill="#94a3b8" radius={[6, 6, 0, 0]} maxBarSize={32} />
+            <Bar dataKey="plan2569" name="แผน ปีงบ 2569" fill="#f3b27a" radius={[6, 6, 0, 0]} maxBarSize={32} />
+            <Bar dataKey="actual2569" name="ใช้จริง ปีงบ 2569" fill="#e87722" radius={[6, 6, 0, 0]} maxBarSize={32} />
+          </BarChart>
+        </ResponsiveContainer>
+      )}
+
+      {/* Chart View 4: 5-Year Historical Trend (2565 - 2569) */}
+      {chartTab === 'historical_5y' && (
+        <div className="space-y-3">
+          <ResponsiveContainer width="100%" height={260}>
+            <ComposedChart data={HISTORICAL_YEARS_DATA} barGap={6}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#ebeef3" vertical={false} />
+              <XAxis
+                dataKey="fiscalYear"
+                tick={{ fontSize: 11, fill: '#181c20', fontWeight: 700 }}
+                axisLine={{ stroke: '#ddc1b2' }}
+                tickLine={false}
+              />
+              <YAxis
+                yAxisId="left"
+                domain={[0, 14000000]}
+                tickFormatter={formatAxisMillions}
+                tick={{ fontSize: 10, fill: '#79564b' }}
+                axisLine={false}
+                tickLine={false}
+                width={64}
+              />
+              <YAxis
+                yAxisId="right"
+                orientation="right"
+                domain={[0, 100]}
+                tickFormatter={(v) => `${v}%`}
+                tick={{ fontSize: 10, fill: '#366847' }}
+                axisLine={false}
+                tickLine={false}
+                width={42}
+              />
+              <Tooltip content={<CustomMoneyTooltip />} />
+              <Bar yAxisId="left" dataKey="approvedPlan" name="กรอบงบอนุมัติ" fill="#cbd5e1" radius={[6, 6, 0, 0]} maxBarSize={30} />
+              <Bar yAxisId="left" dataKey="actualSpent" name="เบิกจ่ายจริง" fill="#e87722" radius={[6, 6, 0, 0]} maxBarSize={30} />
+              <Bar yAxisId="left" dataKey="carryOverAmount" name="ขอเหลื่อมปี (ยกไปปีถัดไป)" fill="#7c3aed" radius={[6, 6, 0, 0]} maxBarSize={22} />
+              <Line
+                yAxisId="right"
+                type="monotone"
+                dataKey="utilizationRate"
+                name="อัตราเบิกจ่าย (%)"
+                stroke="#366847"
+                strokeWidth={2.5}
+                dot={{ r: 4, fill: '#366847', stroke: '#fff', strokeWidth: 2 }}
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
+
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
+            {HISTORICAL_YEARS_DATA.map((yr) => (
+              <div key={yr.fiscalYear} className="p-2.5 rounded-xl bg-[#f8fafc] border border-[#ddc1b2]/40">
+                <div className="font-bold text-[#181c20]">ปีงบ {yr.fiscalYear}</div>
+                <div className="text-[#564337] tabular-nums mt-0.5">
+                  ใช้จริง {formatMoney(yr.actualSpent)}
+                </div>
+                <div className="flex justify-between items-center mt-1 pt-1 border-t border-slate-200 tabular-nums">
+                  <span className="text-[#366847] font-bold">{formatPercent(yr.utilizationRate)}</span>
+                  <span className="text-[#6d28d9] font-semibold">
+                    เหลื่อม {formatMoney(yr.carryOverAmount)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Footer Context Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#ebeef3] text-[11px]">
+        <div className="flex items-center gap-2">
+          <span className="material-symbols-outlined text-[15px] text-[#e87722]">info</span>
           <span className="text-[#79564b]">
-            เดือน {latestMonth}{categoryLabel}: เบิกจ่ายจริง <strong className="text-[#181c20]">{formattedActual}</strong>{' '}
+            ณ เดือน {latestMonth}
+            {categoryLabel}: เบิกจ่ายสะสม <strong className="text-[#181c20] tabular-nums">{formatMoney(latestActual)}</strong>{' '}
             (<strong className={isAheadOrOnTrack ? 'text-[#366847]' : 'text-[#ba1a1a]'}>{diffText}</strong>)
           </span>
         </div>
-        <div className="flex items-center gap-1.5 text-[11px]">
-          <span className="material-symbols-outlined text-[14px] text-[#366847]">speed</span>
+        <div className="flex items-center gap-2">
+          <span className="px-2 py-0.5 rounded-full bg-[#f1f4f9] text-[#564337] font-semibold">
+            งวดอนาคต: ก.ค. – ก.ย. 2569 (Planned Only)
+          </span>
           <span className="text-[#79564b]">
-            คาดว่าจะใช้งบครบ:{' '}
-            <strong className="text-[#181c20]">
-              {latestActual >= activeCeiling ? 'บรรลุเป้าหมายแล้ว' : 'ก.ย. 2569'}
-            </strong>
+            หน่วยแสดงผล: <strong className="text-[#181c20]">บาท (.00) และ % (.00)</strong>
           </span>
         </div>
       </div>

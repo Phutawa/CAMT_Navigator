@@ -14,6 +14,7 @@ import {
   WORKFLOW_STAGES,
 } from '../data/roleData';
 import { WorkflowPipeline } from './WorkflowPipeline';
+import { formatMoney, formatPercent, formatCount } from '../utils/formatters';
 
 interface ProjectOwnerScreenProps {
   projects: ProjectItem[];
@@ -27,6 +28,7 @@ interface ProjectOwnerScreenProps {
   onReplyToRequest: (requestId: string, note: string) => void;
   onContactSupport: (recipientName: string, message: string) => void;
   onOpenProjectModal: (prj: ProjectItem) => void;
+  onOpenCloseModal?: (prj: ProjectItem) => void;
   onExportReport?: (customProjects?: ProjectItem[]) => void;
 }
 
@@ -60,6 +62,7 @@ export function ProjectOwnerScreen({
   onReplyToRequest,
   onContactSupport,
   onOpenProjectModal,
+  onOpenCloseModal,
   onExportReport,
 }: ProjectOwnerScreenProps) {
   const [activeSubTab, setActiveSubTab] = useState<OwnerSubTab>('projects');
@@ -244,7 +247,7 @@ export function ProjectOwnerScreen({
               โครงการและคำขอของฉัน
             </h1>
             <p className="text-xs sm:text-sm text-[#564337]">
-              เช็กเงินคงเหลือใช้ได้จริง ติดตามสถานะคำขอทีละขั้นตอน และติดต่อเจ้าหน้าที่ได้ทันที
+              ตรวจสอบยอดเงินคงเหลือสุทธิ ติดตามสถานะคำขอทีละขั้นตอน และประสานงานเจ้าหน้าที่ได้ทันที
             </p>
           </div>
 
@@ -295,7 +298,7 @@ export function ProjectOwnerScreen({
               className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#e87722] hover:bg-[#994700] px-4 py-2 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[17px]">post_add</span>
-              ส่งคำขอใหม่ถึงงานงบฯ
+              ยื่นคำขอใหม่ถึงงานงบประมาณ
             </button>
           </div>
         </div>
@@ -396,11 +399,11 @@ export function ProjectOwnerScreen({
                 account_balance_wallet
               </span>
             </div>
-            <p className="text-2xl lg:text-3xl font-black text-[#181c20] mt-2 tabular-nums">
-              ฿{budget.allocated.toLocaleString()}
+            <p className="text-xl lg:text-2xl font-black text-[#181c20] mt-2 tabular-nums">
+              {formatMoney(budget.allocated)}
             </p>
             <p className="text-xs text-[#564337] mt-1">
-              รวม <strong>{filteredProjects.length}</strong> โครงการในมุมมองนี้
+              รวม <strong>{formatCount(filteredProjects.length, 'โครงการ')}</strong> ในมุมมองนี้
             </p>
           </div>
           <div className="mt-4 pt-2.5 border-t border-[#ebeef3] flex justify-between text-[10px] text-[#79564b] font-semibold">
@@ -412,19 +415,19 @@ export function ProjectOwnerScreen({
         <div className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
-              <span>เบิกจ่ายจริง เทียบเกณฑ์งวด (70%)</span>
+              <span>เบิกจ่ายจริง เทียบเกณฑ์งวด (70.00%)</span>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
                   budget.spentPct >= 70
                     ? 'bg-[#eef6f0] text-[#1d5031]'
                     : 'bg-amber-50 text-amber-800 border border-amber-200'
                 }`}
               >
-                {budget.spentPct.toFixed(1)}%
+                {formatPercent(budget.spentPct)}
               </span>
             </div>
-            <p className="text-2xl lg:text-3xl font-black text-[#1d5031] mt-2 tabular-nums">
-              ฿{budget.spent.toLocaleString()}
+            <p className="text-xl lg:text-2xl font-black text-[#1d5031] mt-2 tabular-nums">
+              {formatMoney(budget.spent)}
             </p>
             <div className="w-full bg-[#ebeef3] rounded-full h-2 overflow-hidden mt-2">
               <div
@@ -435,7 +438,7 @@ export function ProjectOwnerScreen({
           </div>
           <div className="mt-4 pt-2.5 border-t border-[#ebeef3] flex justify-between text-[10px] text-[#79564b] font-semibold">
             <span>ที่มา: CMU ERP (GL)</span>
-            <span>{budget.overdueCount > 0 ? `ต้องเร่ง ${budget.overdueCount} โครงการ` : 'เป็นไปตามแผน'}</span>
+            <span>{budget.overdueCount > 0 ? `ต้องเร่ง ${formatCount(budget.overdueCount, 'โครงการ')}` : 'เป็นไปตามแผน'}</span>
           </div>
         </div>
 
@@ -445,8 +448,8 @@ export function ProjectOwnerScreen({
               <span>ติดผูกพันใบสั่งซื้อ (PO)</span>
               <span className="material-symbols-outlined text-[18px] text-[#994700]">receipt_long</span>
             </div>
-            <p className="text-2xl lg:text-3xl font-black text-[#994700] mt-2 tabular-nums">
-              ฿{budget.encumbered.toLocaleString()}
+            <p className="text-xl lg:text-2xl font-black text-[#994700] mt-2 tabular-nums">
+              {formatMoney(budget.encumbered)}
             </p>
             <p className="text-xs text-[#564337] mt-1">
               วงเงินที่กันไว้สำหรับ PO / รอตรวจรับงวดงาน
@@ -465,8 +468,8 @@ export function ProjectOwnerScreen({
                 สุทธิ
               </span>
             </div>
-            <p className="text-2xl lg:text-3xl font-black text-[#994700] mt-2 tabular-nums">
-              ฿{budget.available.toLocaleString()}
+            <p className="text-xl lg:text-2xl font-black text-[#994700] mt-2 tabular-nums">
+              {formatMoney(budget.available)}
             </p>
             <p className="text-xs text-[#564337] mt-1">
               งบได้รับ - เบิกจ่ายจริง - ผูกพัน PO แล้ว
@@ -643,21 +646,21 @@ export function ProjectOwnerScreen({
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] tabular-nums bg-white p-2.5 rounded-xl border border-[#ebeef3]">
                           <div>
                             <span className="text-[#79564b] block">ได้รับ</span>
-                            <strong className="text-[#181c20]">฿{prj.allocated.toLocaleString()}</strong>
+                            <strong className="text-[#181c20]">{formatMoney(prj.allocated)}</strong>
                           </div>
                           <div>
                             <span className="text-[#79564b] block">จ่ายจริง</span>
                             <strong className="text-[#1d5031]">
-                              ฿{prj.spent.toLocaleString()} ({spentPct.toFixed(0)}%)
+                              {formatMoney(prj.spent)} ({formatPercent(spentPct)})
                             </strong>
                           </div>
                           <div>
                             <span className="text-[#79564b] block">ผูกพัน PO</span>
-                            <strong className="text-[#994700]">฿{encumbered.toLocaleString()}</strong>
+                            <strong className="text-[#994700]">{formatMoney(encumbered)}</strong>
                           </div>
                           <div>
                             <span className="text-[#79564b] block">เหลือใช้ได้</span>
-                            <strong className="text-[#e87722]">฿{available.toLocaleString()}</strong>
+                            <strong className="text-[#e87722]">{formatMoney(available)}</strong>
                           </div>
                         </div>
                       </div>
@@ -674,13 +677,25 @@ export function ProjectOwnerScreen({
                         ดูรายละเอียด & เอกสาร
                       </button>
                       {!isClosed && (
-                        <button
-                          onClick={() => openCreateModalForProject(prj.id)}
-                          className="px-3 py-1.5 rounded-xl bg-[#fff3e6] hover:bg-[#ffdbc8] text-xs font-bold text-[#994700] cursor-pointer flex items-center gap-1"
-                        >
-                          <span className="material-symbols-outlined text-[15px]">post_add</span>
-                          ส่งคำขอโครงการนี้
-                        </button>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <button
+                            onClick={() => openCreateModalForProject(prj.id)}
+                            className="px-3 py-1.5 rounded-xl bg-[#fff3e6] hover:bg-[#ffdbc8] text-xs font-bold text-[#994700] cursor-pointer flex items-center gap-1"
+                          >
+                            <span className="material-symbols-outlined text-[15px]">post_add</span>
+                            ส่งคำขอโครงการนี้
+                          </button>
+                          {onOpenCloseModal && (
+                            <button
+                              onClick={() => onOpenCloseModal(prj)}
+                              className="px-3 py-1.5 rounded-xl bg-[#eef6f0] hover:bg-[#d8f3dc] border border-[#366847]/30 text-xs font-bold text-[#1d5031] cursor-pointer flex items-center gap-1"
+                              title="ขอปิดโครงการและโอนคืนงบคงเหลือกลับคลังกลางได้ตลอดเวลา (พร้อมยืนยัน)"
+                            >
+                              <span className="material-symbols-outlined text-[15px]">task_alt</span>
+                              ขอปิดโครงการ / คืนงบ
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>
@@ -864,8 +879,8 @@ export function ProjectOwnerScreen({
                           ขั้นปัจจุบันอยู่ที่:{' '}
                           <strong className="text-[#994700]">{stageMeta?.ownerLabel}</strong>
                         </p>
-                        <p className="mt-1 text-lg font-black text-[#181c20] tabular-nums">
-                          {req.amount ? `฿${req.amount.toLocaleString()}` : 'ไม่ระบุวงเงิน'}
+                        <p className="mt-1 text-base font-black text-[#181c20] tabular-nums">
+                          {req.amount ? formatMoney(req.amount) : 'ไม่ระบุวงเงิน'}
                         </p>
                         <p className="text-[10px] text-[#79564b] mt-0.5">อัปเดต: {req.updatedAt}</p>
                       </div>
@@ -1106,7 +1121,7 @@ export function ProjectOwnerScreen({
                         {m.name}
                       </option>
                     ))}
-                    <option value="หน่วยนโยบายและแผนฯ (PLN-01)">หน่วยนโยบายและแผนฯ (PLN-01)</option>
+                    <option value="หน่วยนโยบายและแผน (PLN-01)">หน่วยนโยบายและแผน (PLN-01)</option>
                   </select>
                 </label>
 

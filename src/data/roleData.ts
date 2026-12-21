@@ -1,6 +1,11 @@
 import { INITIAL_PROJECTS, isProjectClosed } from './mockData';
 
-export type UserRole = 'executive' | 'budget_officer' | 'project_owner';
+export type UserRole =
+  | 'executive'
+  | 'vice_dean'
+  | 'unit_head'
+  | 'budget_officer'
+  | 'project_owner';
 
 // Single Source of Truth for identifying projects & requests belonging to the Project Owner role (รศ.ดร. อนันต์ วรคุณากร)
 export const isProjectOwnedByCurrentOwner = (item: {
@@ -39,40 +44,76 @@ export interface RoleProfile {
 }
 
 export const ROLE_PROFILES: Record<UserRole, RoleProfile> = {
-  budget_officer: {
-    id: 'budget_officer',
-    label: 'เจ้าหน้าที่งบประมาณ',
-    shortLabel: 'เจ้าหน้าที่งบ',
-    userName: 'เจ้าหน้าที่งบ · งานงบประมาณ',
-    userTitle: 'เจ้าหน้าที่บริหารงบประมาณ (Budget Officer)',
-    icon: 'calculate',
-    accentBg: 'bg-[#fff3e6]',
-    accentText: 'text-[#994700]',
-    accentBorder: 'border-[#e87722]/40',
-    dotColor: 'bg-[#e87722]',
-    description: 'ตรวจเช็กความถูกต้อง คุมยอดคงเหลือ-ผูกพัน (PO) อนุมัติคำขอ/จัดสรร และตัดจ่าย PO',
-    capabilities: [
-      'เปรียบเทียบแผน vs ใช้จริง vs ผูกพัน (PO) และปรับลด/ปิดงบโครงการ',
-      'ตรวจสอบรหัส 3 มิติ อนุมัติคำขอส่งเข้า CMU ERP และอนุมัติจัดสรรงบ 37 หน่วยงาน',
-      'อนุมัติเบิกจ่าย PO และประสานงานติดตามการเบิกจ่ายกับทุกส่วนงาน',
-    ],
-  },
   executive: {
     id: 'executive',
-    label: 'ผู้บริหาร',
-    shortLabel: 'ผู้บริหาร',
-    userName: 'รศ.ดร. นพดล ผู้บริหาร',
-    userTitle: 'คณบดี (Dean CAMT)',
+    label: 'คณบดี (ผู้บริหารระดับคณะ)',
+    shortLabel: 'คณบดี',
+    userName: 'ผศ.ดร. วรวิชญ์ จันทร์ฉาย',
+    userTitle: 'คณบดีวิทยาลัยศิลปะ สื่อ และเทคโนโลยี (Dean)',
     icon: 'account_balance',
     accentBg: 'bg-[#eef6f0]',
     accentText: 'text-[#1d5031]',
     accentBorder: 'border-[#366847]/40',
     dotColor: 'bg-[#366847]',
-    description: 'ดูภาพรวมงบประมาณระดับนโยบาย ติดตามสถานะคำขอ และดูรายงานสถิติประสิทธิภาพ',
+    description: 'ดูภาพรวมทั้งคณะแบบ Read & Filter Only เจาะลึก 3 ระดับ ดูแนวโน้มย้อนหลัง 3–5 ปี และสถานะงบเหลื่อมปี',
     capabilities: [
-      'ดูภาพรวมงบประมาณทั้งคณะ ยอดเบิกจ่ายจริง และความคืบหน้า 5 กลุ่มยุทธศาสตร์',
-      'ติดตามสถานะคำขอโอนงบ/เบิกจ่าย และขั้นตอนการดำเนินงานแบบเรียลไทม์',
-      'ดูรายงานเปรียบเทียบงบประมาณ สถิติ KPI และข้อเสนอแนะเชิงนโยบาย',
+      'ดูภาพรวมงบประมาณทั้งคณะ (12.00 ล้านบาท) และสรุป % เบิกจ่ายโดยไม่ต้องกดอนุมัติหรือแก้ตัวเลข',
+      'เจาะลึก 3 ระดับ: ภาพรวมคณะ -> เจาะลึกรายหน่วยงาน -> รายโครงการและหมวดรายจ่ายย่อย',
+      'ติดตามแนวโน้ม 3–5 ปีย้อนหลัง เปรียบเทียบไตรมาสปีนี้กับปีก่อน และสถานะโครงการขอเหลื่อมปี',
+    ],
+  },
+  vice_dean: {
+    id: 'vice_dean',
+    label: 'รองคณบดี (กำกับสายงาน)',
+    shortLabel: 'รองคณบดี',
+    userName: 'ผศ.ดร. รัศมิ์ลภัส สุตีคา',
+    userTitle: 'รองคณบดี (กำกับดูแลหน่วยงานตามสายงาน)',
+    icon: 'supervised_user_circle',
+    accentBg: 'bg-[#eef4ff]',
+    accentText: 'text-[#1e40af]',
+    accentBorder: 'border-[#3b82f6]/40',
+    dotColor: 'bg-[#2563eb]',
+    description: 'เห็นภาพรวมคณะควบคู่ผลการเบิกจ่ายเฉพาะหน่วยงานในกำกับ พร้อมปุ่มสอบถาม/แจ้งเตือนงานแผนและหน่วย',
+    capabilities: [
+      'ดู Performance รายหน่วยงานเฉพาะส่วนงานที่รับผิดชอบเทียบแผนและปีที่ผ่านมา',
+      'วิเคราะห์จุดติดขัดและรายการที่เบิกจ่ายต่ำกว่าเกณฑ์ในสายงานของตนเอง',
+      'ส่งข้อความสอบถาม/แจ้งเตือนงานแผนหรือหัวหน้าหน่วย (Action เบา ไม่แก้ไขตัวเลขเอง)',
+    ],
+  },
+  unit_head: {
+    id: 'unit_head',
+    label: 'หัวหน้าหน่วยงาน',
+    shortLabel: 'หัวหน้าหน่วย',
+    userName: 'หัวหน้างานบริหารและคลัง',
+    userTitle: 'หัวหน้าหน่วยงาน (รองรับการดูแล 1 หรือหลายหน่วยงาน)',
+    icon: 'corporate_fare',
+    accentBg: 'bg-[#f5f0ff]',
+    accentText: 'text-[#5b21b6]',
+    accentBorder: 'border-[#8b5cf6]/40',
+    dotColor: 'bg-[#7c3aed]',
+    description: 'แดชบอร์ดเฉพาะหน่วยงานของตนเองภายในโมดูล 4 ดูแผน-เบิกจ่ายรายเดือนและรายโครงการทั้งหมดในหน่วย',
+    capabilities: [
+      'ดูงบได้รับ เบิกจ่ายจริง ผูกพัน PO และยอดคงเหลือของหน่วยงานตนเอง (สลับดูหลายหน่วยที่กำกับได้)',
+      'ติดตามความคืบหน้ารายเดือน (12 เดือน) และสถานะโครงการในหน่วยงานที่ครบกำหนดหรือขอเหลื่อมปี',
+      'ตรวจสอบหมวดรายจ่ายย่อยภายในหน่วยงานโดยไม่ต้องสับสนกับงบภาพรวมทั้งคณะ',
+    ],
+  },
+  budget_officer: {
+    id: 'budget_officer',
+    label: 'เจ้าหน้าที่งบประมาณและแผน',
+    shortLabel: 'งานแผนและงบ',
+    userName: 'เจ้าหน้าที่งานแผนและการเงิน',
+    userTitle: 'เจ้าหน้าที่บริหารงบประมาณและแผน (Admin / Planner & Finance)',
+    icon: 'calculate',
+    accentBg: 'bg-[#fff3e6]',
+    accentText: 'text-[#994700]',
+    accentBorder: 'border-[#e87722]/40',
+    dotColor: 'bg-[#e87722]',
+    description: 'เห็นข้อมูลทุกชั้น ทุกหน่วยงาน พร้อมเครื่องมือปรับลด ปิดโครงการ ตรวจเงินยืม และออกรายงานเลือกคอลัมน์เอง',
+    capabilities: [
+      'ตรวจสอบแผน vs จ่ายจริง vs ผูกพัน PO และดำเนินการปรับลดงบ/ปิดโครงการ/คืนงบกลาง',
+      'ค้นหาหมวดรายจ่ายย่อยข้ามโครงการ (เช่น ค่าอาหาร วัสดุ ครุภัณฑ์) เพื่อวางแผนกรอบงบปีถัดไป',
+      'ออกรายงาน PDF/Excel/CSV แบบเลือกคอลัมน์เอง และติดตามทะเบียนสัญญาเงินยืมทดรอง',
     ],
   },
   project_owner: {
@@ -82,15 +123,15 @@ export const ROLE_PROFILES: Record<UserRole, RoleProfile> = {
     userName: 'รศ.ดร. อนันต์ เจ้าของโครงการ',
     userTitle: 'หัวหน้าโครงการ • สาขาวิศวกรรมซอฟต์แวร์ (SE)',
     icon: 'assignment_ind',
-    accentBg: 'bg-[#eef4ff]',
-    accentText: 'text-[#1e40af]',
-    accentBorder: 'border-[#3b82f6]/40',
-    dotColor: 'bg-[#2563eb]',
-    description: 'ติดตามงบโครงการของตนเอง ส่งและติดตามสถานะคำขอ 5 ขั้นตอน และติดต่อเจ้าหน้าที่',
+    accentBg: 'bg-[#ecfeff]',
+    accentText: 'text-[#155e75]',
+    accentBorder: 'border-[#06b6d4]/40',
+    dotColor: 'bg-[#0891b2]',
+    description: 'ติดตามงบโครงการของตนเอง ส่งและติดตามคำขอ 5 ขั้นตอน รวมถึงยื่นขอปิดโครงการ/คืนงบได้ทันที',
     capabilities: [
       'ดูยอดงบได้รับ ใช้จริง ผูกพัน PO และคงเหลือใช้ได้จริงของโครงการตนเอง',
-      'ติดตามสถานะคำขอแบบ Step-by-Step และแนบเอกสารเพิ่มเติมเมื่อถูกทักท้วง',
-      'ส่งคำขอโอนงบ/เพิ่มงบ/ขยายเวลา และส่งข้อความสอบถามเจ้าหน้าที่งบ',
+      'ยื่นขอปิดโครงการและคืนงบกลางจากหน้าโครงการได้ทุกเมื่อ (พร้อมหน้าต่างยืนยันเงื่อนไข)',
+      'ส่งคำขอโอนงบ/เพิ่มงบ/ขยายเวลา/ขอเหลื่อมปี และแนบเอกสารเพิ่มเติมเมื่อถูกทักท้วง',
     ],
   },
 };
@@ -112,7 +153,7 @@ export interface WorkflowStageMeta {
 
 export const WORKFLOW_STAGES: WorkflowStageMeta[] = [
   { id: 'submitted', step: 1, label: 'เจ้าของโครงการส่งเรื่อง', shortLabel: 'ส่งคำขอ', ownerLabel: 'เจ้าของโครงการ' },
-  { id: 'budget_review', step: 2, label: 'เจ้าหน้าที่งบตรวจงบ & รหัส 3D', shortLabel: 'ตรวจงบฯ', ownerLabel: 'เจ้าหน้าที่งบฯ' },
+  { id: 'budget_review', step: 2, label: 'เจ้าหน้าที่ตรวจสอบงบประมาณและรหัส 3 มิติ', shortLabel: 'ตรวจงบประมาณ', ownerLabel: 'เจ้าหน้าที่งบประมาณ' },
   { id: 'procurement_check', step: 3, label: 'พัสดุ / บัญชีตรวจหลักฐาน', shortLabel: 'พัสดุ/บัญชี', ownerLabel: 'งานพัสดุและบัญชี' },
   { id: 'exec_approval', step: 4, label: 'ผู้บริหารลงนามอนุมัติ', shortLabel: 'ผู้บริหารอนุมัติ', ownerLabel: 'คณบดี / รองคณบดี' },
   { id: 'erp_cleared', step: 5, label: 'บันทึกเข้า CMU ERP สำเร็จ', shortLabel: 'ลง CMU ERP', ownerLabel: 'ระบบ CMU ERP' },

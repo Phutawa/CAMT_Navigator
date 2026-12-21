@@ -16,6 +16,7 @@ import {
   WORKFLOW_STAGES,
 } from '../data/roleData';
 import { WorkflowPipeline } from './WorkflowPipeline';
+import { formatMoney, formatPercent, formatCount } from '../utils/formatters';
 
 interface BudgetOfficerScreenProps {
   projects: ProjectItem[];
@@ -510,12 +511,12 @@ export const BudgetOfficerScreen = ({
                     +4.2% เทียบปี 2568
                   </span>
                 </div>
-                <div className="text-2xl lg:text-3xl font-black text-[#181c20] mt-2.5 tabular-nums">
-                  ฿{totals.allocated.toLocaleString()}
+                <div className="text-xl lg:text-2xl font-black text-[#181c20] mt-2.5 tabular-nums">
+                  {formatMoney(totals.allocated)}
                 </div>
-                <p className="text-xs text-[#564337] mt-1">
-                  ครอบคลุม <strong>{filteredProjects.length}</strong> โครงการ · งบสำรองกลางคณะ{' '}
-                  <strong className="text-[#994700]">฿{centralReserve.toLocaleString()}</strong>
+                <p className="text-xs text-[#564337] mt-1 tabular-nums">
+                  ครอบคลุม <strong>{formatCount(filteredProjects.length, 'โครงการ')}</strong> · งบสำรองกลางคณะ{' '}
+                  <strong className="text-[#994700]">{formatMoney(centralReserve)}</strong>
                 </p>
               </div>
               <div className="mt-4 pt-2.5 border-t border-[#ebeef3] flex items-center justify-between text-[10px] text-[#79564b]">
@@ -539,15 +540,15 @@ export const BudgetOfficerScreen = ({
                     Available
                   </span>
                 </div>
-                <div className="text-2xl lg:text-3xl font-black text-[#994700] mt-2.5 tabular-nums">
-                  ฿{totals.available.toLocaleString()}
+                <div className="text-xl lg:text-2xl font-black text-[#994700] mt-2.5 tabular-nums">
+                  {formatMoney(totals.available)}
                 </div>
                 <div className="mt-1.5 grid grid-cols-2 gap-2 text-[11px] text-[#564337]">
                   <span>
-                    จ่ายจริง: <strong className="text-[#1d5031] tabular-nums">฿{totals.spent.toLocaleString()}</strong>
+                    จ่ายจริง: <strong className="text-[#1d5031] tabular-nums">{formatMoney(totals.spent)}</strong>
                   </span>
                   <span>
-                    ผูกพัน PO: <strong className="text-[#994700] tabular-nums">฿{totals.encumbered.toLocaleString()}</strong>
+                    ผูกพัน PO: <strong className="text-[#994700] tabular-nums">{formatMoney(totals.encumbered)}</strong>
                   </span>
                 </div>
               </div>
@@ -556,7 +557,7 @@ export const BudgetOfficerScreen = ({
                   <span className="material-symbols-outlined text-[13px]">sync_alt</span>
                   ที่มา: CMU ERP + e-Procurement
                 </span>
-                <span>ใช้+ผูกพัน {totals.committedPct.toFixed(1)}%</span>
+                <span className="tabular-nums">ใช้+ผูกพัน {formatPercent(totals.committedPct)}</span>
               </div>
             </div>
 
@@ -572,14 +573,14 @@ export const BudgetOfficerScreen = ({
                         : 'bg-amber-50 text-amber-800 border border-amber-200'
                     }`}
                   >
-                    {paceDiff >= 0 ? `+${paceDiff.toFixed(1)}% เกินเป้า` : `${paceDiff.toFixed(1)}% ต่ำกว่าเป้า`}
+                    {paceDiff >= 0 ? `+${formatPercent(paceDiff)} เกินเป้า` : `${formatPercent(paceDiff)} ต่ำกว่าเป้า`}
                   </span>
                 </div>
                 <div className="flex items-baseline gap-2 mt-2.5">
                   <span className="text-2xl lg:text-3xl font-black text-[#366847] tabular-nums">
-                    {totals.spentPct.toFixed(1)}%
+                    {formatPercent(totals.spentPct)}
                   </span>
-                  <span className="text-xs font-bold text-[#79564b]">/ เป้า {targetPace}%</span>
+                  <span className="text-xs font-bold text-[#79564b] tabular-nums">/ เป้า {formatPercent(targetPace)}</span>
                 </div>
                 <div className="w-full bg-[#ebeef3] rounded-full h-2.5 overflow-hidden mt-2.5">
                   <div
@@ -686,16 +687,16 @@ export const BudgetOfficerScreen = ({
                       </div>
                       <div className="flex items-center gap-4 text-[11px] tabular-nums flex-wrap">
                         <span className="text-[#564337]">
-                          กรอบ: <strong className="text-[#181c20]">฿{cat.allocated.toLocaleString()}</strong>
+                          กรอบ: <strong className="text-[#181c20]">{formatMoney(cat.allocated)}</strong>
                         </span>
                         <span className="text-[#1d5031]">
-                          จ่ายจริง: <strong>฿{cat.spent.toLocaleString()}</strong> ({cat.spentPct.toFixed(0)}%)
+                          จ่ายจริง: <strong>{formatMoney(cat.spent)}</strong> ({formatPercent(cat.spentPct)})
                         </span>
                         <span className="text-[#994700]">
-                          PO: <strong>฿{cat.encumbered.toLocaleString()}</strong>
+                          PO: <strong>{formatMoney(cat.encumbered)}</strong>
                         </span>
                         <span className="text-[#181c20] font-extrabold">
-                          เหลือสุทธิ: ฿{cat.available.toLocaleString()}
+                          เหลือสุทธิ: {formatMoney(cat.available)}
                         </span>
                       </div>
                     </div>
@@ -813,8 +814,8 @@ export const BudgetOfficerScreen = ({
                     สรุปยอดรวม 7 ช่องสำหรับเจ้าหน้าที่งบเสนอฝ่ายบริหาร ({filteredProjects.length} โครงการ)
                   </span>
                 </div>
-                <span className="text-[10px] font-bold text-[#994700] bg-white px-2.5 py-0.5 rounded-full border border-[#e87722]/30">
-                  รวมเงินคืน (Refund) ฿{totals.refund.toLocaleString()} • ที่มา: CMU ERP (การเงิน) + ข้อมูล User
+                <span className="text-[10px] font-bold text-[#994700] bg-white px-2.5 py-0.5 rounded-full border border-[#e87722]/30 tabular-nums">
+                  รวมเงินคืน (Refund) {formatMoney(totals.refund)} • ที่มา: CMU ERP (การเงิน) + ข้อมูล User
                 </span>
               </div>
 
@@ -900,8 +901,8 @@ export const BudgetOfficerScreen = ({
                       </div>
                       <div className="text-[10px] text-[#79564b] mt-0.5 leading-tight">{col.sub}</div>
                     </div>
-                    <div className={`text-sm sm:text-base font-black tabular-nums mt-2 ${col.color}`}>
-                      ฿{col.value.toLocaleString()}
+                    <div className={`text-sm font-black tabular-nums mt-2 ${col.color}`}>
+                      {formatMoney(col.value)}
                     </div>
                   </div>
                 ))}
@@ -983,33 +984,33 @@ export const BudgetOfficerScreen = ({
                               </p>
                             </td>
                             <td className="py-3.5 px-2.5 text-right font-medium tabular-nums text-[#564337]">
-                              ฿{approvedAmount.toLocaleString()}
+                              {formatMoney(approvedAmount, false)}
                             </td>
                             <td className="py-3.5 px-2.5 text-right font-semibold tabular-nums text-[#181c20]">
-                              ฿{allocatedAmount.toLocaleString()}
+                              {formatMoney(allocatedAmount, false)}
                             </td>
                             <td className="py-3.5 px-2.5 text-right font-medium tabular-nums text-[#564337]">
-                              ฿{requestedAmount.toLocaleString()}
+                              {formatMoney(requestedAmount, false)}
                             </td>
                             <td className="py-3.5 px-2.5 text-right font-black tabular-nums text-[#994700] bg-[#FFF7F0]/50">
-                              ฿{remainingByRequest.toLocaleString()}
+                              {formatMoney(remainingByRequest, false)}
                               {refundAmount > 0 && (
                                 <div className="text-[9px] font-semibold text-[#366847]">
-                                  +คืน ฿{refundAmount.toLocaleString()}
+                                  +คืน {formatMoney(refundAmount, false)}
                                 </div>
                               )}
                             </td>
                             <td className="py-3.5 px-2.5 text-right font-medium tabular-nums text-[#564337]">
-                              ฿{userActual.toLocaleString()}
+                              {formatMoney(userActual, false)}
                             </td>
                             <td className="py-3.5 px-2.5 text-right font-extrabold tabular-nums text-[#1d5031] bg-[#eef6f0]/30">
-                              ฿{financePaid.toLocaleString()}
+                              {formatMoney(financePaid, false)}
                               <div className="text-[10px] font-normal text-[#79564b]">
-                                {prj.completionPct}%
+                                {formatPercent(allocatedAmount > 0 ? (financePaid / allocatedAmount) * 100 : prj.completionPct)}
                               </div>
                             </td>
                             <td className="py-3.5 px-2.5 text-right font-black tabular-nums text-[#994700] bg-[#FFF7F0]/50">
-                              ฿{remainingByUser.toLocaleString()}
+                              {formatMoney(remainingByUser, false)}
                             </td>
                             <td className="py-3.5 px-2.5">
                               {isClosed ? (
@@ -1217,8 +1218,8 @@ export const BudgetOfficerScreen = ({
 
                       <div className="text-left lg:text-right shrink-0">
                         <div className="text-xs text-[#79564b]">วงเงินคำขอ</div>
-                        <div className="text-xl font-black text-[#181c20] tabular-nums">
-                          {req.amount > 0 ? `฿${req.amount.toLocaleString()}` : 'ไม่เพิ่มวงเงิน'}
+                        <div className="text-lg font-black text-[#181c20] tabular-nums">
+                          {req.amount > 0 ? formatMoney(req.amount) : 'ไม่เพิ่มวงเงิน'}
                         </div>
                         <div className="text-[11px] text-[#564337] mt-1">
                           อยู่กับ:{' '}
@@ -1242,7 +1243,7 @@ export const BudgetOfficerScreen = ({
                           sticky_note_2
                         </span>
                         <span>
-                          <strong>บันทึกงานงบฯ:</strong> {req.officerNote || 'ยังไม่มีบันทึกเพิ่มเติม'} ·{' '}
+                          <strong>บันทึกงานงบประมาณ:</strong> {req.officerNote || 'ยังไม่มีบันทึกเพิ่มเติม'} ·{' '}
                           <span className="text-[#79564b]">อัปเดต {req.updatedAt}</span>
                         </span>
                       </div>
@@ -1591,8 +1592,8 @@ export const BudgetOfficerScreen = ({
                       <p className="text-xs text-[#564337]">
                         ผู้ประสานงาน: <strong>{coord.coordinatorName}</strong> · {coord.email} · ภายใน {coord.ext}
                       </p>
-                      <p className="text-[11px] text-[#79564b]">
-                        {prjCount} โครงการ · คงเหลือรวม ฿{remaining.toLocaleString()} · ติดต่อล่าสุด {coord.lastContacted}
+                      <p className="text-[11px] text-[#79564b] tabular-nums">
+                        {formatCount(prjCount, 'โครงการ')} · คงเหลือรวม {formatMoney(remaining)} · ติดต่อล่าสุด {coord.lastContacted}
                       </p>
                     </div>
 
