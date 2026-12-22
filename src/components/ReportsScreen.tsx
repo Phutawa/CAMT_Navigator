@@ -54,6 +54,7 @@ export const ReportsScreen = ({
   const [activeTab, setActiveTab] = useState<'kpis' | 'custom_builder' | 'carryover_imprest' | 'policy'>('kpis');
   const [appliedRecommendations, setAppliedRecommendations] = useState<number[]>([]);
   const [benchmarkSegment, setBenchmarkSegment] = useState<'academic' | 'research' | 'student' | 'service' | 'support'>('student');
+  const [reportPeriod, setReportPeriod] = useState<'month' | 'quarter' | 'year'>('quarter');
 
   // Custom Column Report Builder + Cross-Project Expense Sub-Category Search state
   const [selectedColumns, setSelectedColumns] = useState<ExportColumnKey[]>([
@@ -284,14 +285,32 @@ export const ReportsScreen = ({
                 ))}
               </section>
 
+              {currentRole === 'project_owner' ? (
+                <section className="space-y-3">
+                  <h3 className="text-lg font-bold text-[#181c20]">โครงการของฉัน</h3>
+                  {projects.map((project) => <button key={project.id} type="button" onClick={() => onOpenProject?.(project)} className="w-full text-left py-3 border-b border-[#e5e8ee] flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <span><span className="block font-semibold text-[#181c20]">{project.title}</span><span className="text-sm text-[#79564b]">{project.status === 'pending' ? 'รอดำเนินการ' : project.status === 'review' ? 'อยู่ระหว่างตรวจสอบ' : project.status === 'approved' ? 'อนุมัติแล้ว' : 'กำลังดำเนินการ'}</span></span>
+                    <span className="text-sm text-[#564337]">คงเหลือ {formatMoney(project.allocated - project.spent)} บาท</span>
+                  </button>)}
+                </section>
+              ) : currentRole === 'budget_officer' ? (
+                <section className="space-y-3">
+                  <h3 className="text-lg font-bold text-[#181c20]">รายการโครงการ</h3>
+                  <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="text-[#79564b]"><th className="py-2 pr-3">โครงการ</th><th className="py-2 px-3">สถานะ</th><th className="py-2 px-3 text-right">คงเหลือ</th><th className="py-2 pl-3">หมายเหตุ</th></tr></thead><tbody>{projects.map((project) => <tr key={project.id} onClick={() => onOpenProject?.(project)} className="border-t border-[#e5e8ee] cursor-pointer hover:bg-[#f7f9ff]"><td className="py-3 pr-3 font-medium">{project.title}</td><td className="py-3 px-3">{project.status === 'pending' ? 'รอดำเนินการ' : project.status === 'review' ? 'รอตรวจ' : project.status === 'approved' ? 'อนุมัติแล้ว' : 'ดำเนินการ'}</td><td className="py-3 px-3 text-right tabular-nums">{formatMoney(project.allocated - project.spent)} บาท</td><td className="py-3 pl-3 text-[#79564b]">ไม่มีข้อมูลแผนรายสัปดาห์</td></tr>)}</tbody></table></div>
+                </section>
+              ) : <>
               <section className="space-y-4">
-                <div className="flex items-end justify-between gap-3">
-                  <div><h3 className="text-lg font-bold text-[#181c20]">งบจัดสรรเทียบจ่ายจริง</h3><p className="text-sm text-[#79564b]">สรุปตามไตรมาสจากข้อมูลโครงการที่มี</p></div>
-                  <div className="flex gap-4 text-xs text-[#564337]"><span><i className="inline-block w-2.5 h-2.5 rounded-sm bg-[#e87722] mr-1.5" />งบจัดสรร</span><span><i className="inline-block w-2.5 h-2.5 rounded-sm bg-[#366847] mr-1.5" />จ่ายจริง</span></div>
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                  <div><h3 className="text-lg font-bold text-[#181c20]">งบจัดสรรเทียบจ่ายจริง</h3><p className="text-sm text-[#79564b]">{reportPeriod === 'quarter' ? 'สรุปตามไตรมาสจากข้อมูลโครงการที่มี' : reportPeriod === 'month' ? 'แผนรายเดือนยังไม่มีในข้อมูลต้นทาง' : 'สรุปปีงบประมาณจากข้อมูลโครงการที่มี'}</p></div>
+                  <div className="flex gap-2">{([{id:'month',label:'เดือน'},{id:'quarter',label:'ไตรมาส'},{id:'year',label:'ปี'}] as const).map((item)=><button key={item.id} type="button" aria-pressed={reportPeriod===item.id} onClick={()=>setReportPeriod(item.id)} className={`px-3 py-2 text-sm rounded-lg ${reportPeriod===item.id?'bg-[#e87722] text-white':'text-[#564337] hover:bg-[#ebeef3]'}`}>{item.label}</button>)}</div>
                 </div>
+                {reportPeriod === 'month' ? <p className="py-8 text-center text-sm text-[#79564b]">ยังไม่มีข้อมูลแผนและยอดจ่ายรายเดือน จึงยังระบุโครงการที่เพิ่งล่าช้าไม่ได้</p> : <>
+                  <div className="flex gap-4 text-xs text-[#564337]"><span><i className="inline-block w-2.5 h-2.5 rounded-sm bg-[#e87722] mr-1.5" />งบจัดสรร</span><span><i className="inline-block w-2.5 h-2.5 rounded-sm bg-[#366847] mr-1.5" />จ่ายจริง</span></div>
                 <div className="space-y-4">
-                  {(['q1', 'q2', 'q3', 'q4'] as const).map((quarter, index) => {
-                    const rows = projects.filter((project) => project.quarter === quarter);
+                  {(reportPeriod === 'year' ? ['year'] : ['q1', 'q2', 'q3', 'q4']).map((quarter, index) => {
+                    if (quarter === 'year') { const allocated=reportTotals.allocated; const spent=reportTotals.spent; const max=Math.max(allocated,1); return <div key="year" className="space-y-2"><div className="h-3 rounded-sm bg-[#ebeef3]"><div className="h-full rounded-sm bg-[#e87722]" style={{width:'100%'}} /></div><div className="h-3 rounded-sm bg-[#ebeef3]"><div className="h-full rounded-sm bg-[#366847]" style={{width:`${Math.min(100,spent/max*100)}%`}} /></div><p className="text-xs text-[#79564b]">จัดสรร {formatMoney(allocated)} บาท · จ่ายจริง {formatMoney(spent)} บาท</p></div>; }
+                    const q = quarter as 'q1'|'q2'|'q3'|'q4';
+                    const rows = projects.filter((project) => project.quarter === q);
                     const allocated = rows.reduce((sum, project) => sum + project.allocated, 0);
                     const spent = rows.reduce((sum, project) => sum + project.spent, 0);
                     const max = Math.max(reportTotals.allocated / 4, allocated, 1);
@@ -304,7 +323,7 @@ export const ReportsScreen = ({
                       </div>
                     </div>;
                   })}
-                </div>
+                </div></>}
                 <p className="text-xs text-[#79564b]">ข้อมูลนี้เปรียบเทียบยอดจัดสรรกับยอดจ่ายจริง ยังไม่มีข้อมูลแผนสะสมรายเดือนหรือรายสัปดาห์</p>
               </section>
 
@@ -327,6 +346,7 @@ export const ReportsScreen = ({
                 )) : <p className="text-sm text-[#79564b]">ยังไม่มีข้อมูลหน่วยงาน</p>}
               </section>
 
+              </>}
               {currentRole === 'executive' && <p className="text-xs text-[#79564b]">รายงานนี้เป็นมุมมองอ่านอย่างเดียว ข้อมูลย้อนหลัง งบคืน และงบเหลื่อมปีจะแสดงเมื่อมีข้อมูลต้นทางครบ</p>}
             </div>
           )}

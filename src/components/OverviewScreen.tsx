@@ -360,10 +360,12 @@ export const OverviewScreen = ({
             </span>
           </section>
 
-          {/* Zone 3: 4-Column Compact KPI Card Row with Module 3 Bottom Progress Bars (WF-01 / WF-23 / WF-24) */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-white rounded-xl p-4 border border-[#ddc1b2]/40 shadow-xs space-y-2">
-              <div className="text-xs font-bold text-[#79564b]">1. เงินคงเหลือพร้อมใช้ (สุทธิ)</div>
+          {/* Zone 3: Grouped KPI cards — financial overview vs follow-up items */}
+          <section className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div className="rounded-2xl border border-[#ddc1b2]/45 bg-[#fffdfa] p-3 sm:p-4 shadow-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="bg-white rounded-xl p-4 border border-[#ddc1b2]/40 shadow-xs space-y-2">
+              <div className="text-xs font-bold text-[#79564b]">เงินคงเหลือพร้อมใช้ (สุทธิ)</div>
               <div className="text-xl font-black text-[#181c20] tabular-nums">
                 {formatMoney(Math.max(0, inYearBudgetStatus.netBalance))}
               </div>
@@ -385,10 +387,10 @@ export const OverviewScreen = ({
               </div>
             </div>
 
-            <div className="bg-white rounded-xl p-4 border border-[#e87722]/40 shadow-xs space-y-2">
+                <div className="bg-white rounded-xl p-4 border border-[#e87722]/40 shadow-xs space-y-2">
               <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
                 <span>
-                  2. {inYearTimeframe === 'month' ? `เบิกจ่าย (${monthPoint.month})` : `เบิกจ่ายสะสม (${currentElapsedYtd.month})`}
+                  {inYearTimeframe === 'month' ? `เบิกจ่าย (${monthPoint.month})` : `เบิกจ่ายสะสม (${currentElapsedYtd.month})`}
                 </span>
                 <span className="text-[#e87722] tabular-nums">
                   {inYearTimeframe === 'month'
@@ -425,8 +427,13 @@ export const OverviewScreen = ({
               </div>
             </div>
 
-            <div className="bg-[#fff9f5] rounded-xl p-4 border border-[#e87722]/40 shadow-xs space-y-2">
-              <div className="text-xs font-bold text-[#994700]">3. ค้างเอกสาร / Smart Office</div>
+                </div>
+              </div>
+
+            <div className="rounded-2xl border border-[#e87722]/30 bg-[#fffaf7] p-3 sm:p-4 shadow-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="bg-[#fff9f5] rounded-xl p-4 border border-[#e87722]/40 shadow-xs space-y-2">
+              <div className="text-xs font-bold text-[#994700]">ค้างเอกสาร / Smart Office</div>
               <div className="text-xl font-black text-[#ba1a1a] tabular-nums">
                 {formatCount(slaAging.totalBottleneck, 'รายการ')}
               </div>
@@ -446,8 +453,8 @@ export const OverviewScreen = ({
               </div>
             </div>
 
-            <div className="bg-[#fff5f5] rounded-xl p-4 border border-[#ba1a1a]/30 shadow-xs space-y-2">
-              <div className="text-xs font-bold text-[#ba1a1a]">4. ยังไม่เริ่มเบิก (0.00%) / ล่าช้า</div>
+                <div className="bg-[#fff5f5] rounded-xl p-4 border border-[#ba1a1a]/30 shadow-xs space-y-2">
+              <div className="text-xs font-bold text-[#ba1a1a]">ยังไม่เริ่มเบิก (0.00%) / ล่าช้า</div>
               <div className="text-xl font-black text-[#ba1a1a] tabular-nums">
                 {formatCount(inYearHealth.unstartedCount + inYearHealth.delayedCount, 'โครงการ')}
               </div>
@@ -466,6 +473,8 @@ export const OverviewScreen = ({
               </div>
               <div className="text-[11px] text-[#564337] tabular-nums">
                 ยังไม่เบิก: <strong>{inYearHealth.unstartedCount}</strong> • ช้ากว่าแผน: <strong>{inYearHealth.delayedCount}</strong>
+              </div>
+                </div>
               </div>
             </div>
           </section>

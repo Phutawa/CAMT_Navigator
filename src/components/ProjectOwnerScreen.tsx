@@ -6,6 +6,7 @@ import {
   isProjectClosed,
   isProjectOverdue,
   deriveProjectEncumbered,
+  INITIAL_CATEGORIES,
 } from '../data/mockData';
 import {
   BUDGET_TEAM_CONTACTS,
@@ -65,6 +66,7 @@ export function ProjectOwnerScreen({
   onOpenCloseModal,
 }: ProjectOwnerScreenProps) {
   const [activeSubTab, setActiveSubTab] = useState<OwnerSubTab>('projects');
+  const [selectedStrategicGroup, setSelectedStrategicGroup] = useState('student');
 
   // Project filters
   const [localSearch, setLocalSearch] = useState('');
@@ -102,8 +104,8 @@ export function ProjectOwnerScreen({
   // Projects assigned to this Project Owner (Single Source of Truth shared across tabs)
   const ownerAllProjects = useMemo(() => {
     const owned = projects.filter((p) => isProjectOwnedByCurrentOwner(p));
-    return owned.length > 0 ? owned : projects.slice(0, 8);
-  }, [projects]);
+    return (owned.length > 0 ? owned : projects.slice(0, 8)).filter((project) => project.category === selectedStrategicGroup);
+  }, [projects, selectedStrategicGroup]);
 
   const effectiveSearch = (localSearch || searchQuery).trim().toLowerCase();
 
@@ -246,7 +248,7 @@ export function ProjectOwnerScreen({
               โครงการและคำขอของฉัน
             </h1>
             <p className="text-xs sm:text-sm text-[#564337]">
-              ตรวจสอบยอดเงินคงเหลือสุทธิ ติดตามสถานะคำขอทีละขั้นตอน และประสานงานเจ้าหน้าที่ได้ทันที
+              เจ้าหน้าที่โครงการ · ดูงบและสถานะโครงการตามกลุ่มยุทธศาสตร์ที่รับผิดชอบ
             </p>
           </div>
 
@@ -293,6 +295,12 @@ export function ProjectOwnerScreen({
         </div>
 
         {/* Sub-Tabs */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <label className="text-sm font-bold text-[#181c20]" htmlFor="owner-strategic-group">กลุ่มยุทธศาสตร์</label>
+          <select id="owner-strategic-group" value={selectedStrategicGroup} onChange={(event) => setSelectedStrategicGroup(event.target.value)} className="w-full sm:w-auto min-w-[280px] rounded-xl border border-[#ddc1b2]/60 bg-white px-4 py-2.5 text-sm font-semibold text-[#181c20]">
+            {INITIAL_CATEGORIES.map((group) => <option key={group.id} value={group.id}>{group.code}: {group.title}</option>)}
+          </select>
+        </div>
         <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
           {[
             {
@@ -310,12 +318,6 @@ export function ProjectOwnerScreen({
                   ? `${actionNeededRequests.length} ต้องแนบเพิ่ม`
                   : `${ownerRequests.length} คำขอ`,
               highlight: actionNeededRequests.length > 0,
-            },
-            {
-              id: 'contacts' as const,
-              label: '3. ติดต่อเจ้าหน้าที่',
-              icon: 'support_agent',
-              badge: 'ตอบกลับใน 1 วัน',
             },
           ].map((tab) => {
             const active = activeSubTab === tab.id;
@@ -486,7 +488,7 @@ export function ProjectOwnerScreen({
                 เปรียบเทียบการใช้จ่ายรายโครงการของฉัน ({filteredProjects.length} โครงการ)
               </h2>
               <p className="text-xs text-[#564337] mt-0.5">
-                ดูสัดส่วน จ่ายจริง vs ผูกพัน PO vs คงเหลือ พร้อมกดส่งคำขอหรือดูรายละเอียดเอกสารโครงการได้ทันที
+                เปรียบเทียบงบที่ได้รับ จ่ายจริง ผูกพัน PO และยอดคงเหลือ เลือกโครงการเพื่อดูรายละเอียด
               </p>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-bold flex-wrap">
@@ -570,7 +572,7 @@ export function ProjectOwnerScreen({
               </div>
             )
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 items-stretch gap-4">
               {filteredProjects.map(({ prj, encumbered, available, isClosed, isOverdue }) => {
                 const spentPct = prj.allocated > 0 ? (prj.spent / prj.allocated) * 100 : 0;
                 const encPct = prj.allocated > 0 ? (encumbered / prj.allocated) * 100 : 0;
@@ -578,7 +580,11 @@ export function ProjectOwnerScreen({
                 return (
                   <div
                     key={prj.id}
-                    className={`p-4 sm:p-5 rounded-2xl border flex flex-col justify-between gap-4 transition-all ${
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onOpenProjectModal(prj)}
+                    onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpenProjectModal(prj); } }}
+                    className={`h-full min-w-0 p-4 rounded-2xl border flex flex-col gap-3 transition-all cursor-pointer hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e87722] ${
                       isClosed
                         ? 'border-[#366847]/30 bg-[#eef6f0]/30'
                         : isOverdue
@@ -586,8 +592,8 @@ export function ProjectOwnerScreen({
                           : 'border-[#ddc1b2]/40 bg-[#f7f9ff]/50'
                     }`}
                   >
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="min-w-0 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-mono text-[11px] font-extrabold px-2 py-0.5 rounded bg-[#ffdbc8] text-[#743400]">
                             {prj.code}
@@ -612,7 +618,7 @@ export function ProjectOwnerScreen({
                       </div>
 
                       <div>
-                        <h3 className="text-sm sm:text-base font-extrabold text-[#181c20] leading-snug">
+                        <h3 className="text-sm font-extrabold text-[#181c20] leading-snug break-words">
                           {prj.title}
                         </h3>
                         <p className="text-[11px] text-[#79564b] mt-0.5">
@@ -655,38 +661,6 @@ export function ProjectOwnerScreen({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ebeef3]">
-                      <button
-                        onClick={() => onOpenProjectModal(prj)}
-                        className="px-3 py-1.5 rounded-xl bg-white border border-[#ddc1b2]/50 hover:bg-[#ebeef3] text-xs font-bold text-[#181c20] cursor-pointer flex items-center gap-1"
-                      >
-                        <span className="material-symbols-outlined text-[15px] text-[#e87722]">
-                          visibility
-                        </span>
-                        ดูรายละเอียด & เอกสาร
-                      </button>
-                      {!isClosed && (
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <button
-                            onClick={() => openCreateModalForProject(prj.id)}
-                            className="px-3 py-1.5 rounded-xl bg-[#fff3e6] hover:bg-[#ffdbc8] text-xs font-bold text-[#994700] cursor-pointer flex items-center gap-1"
-                          >
-                            <span className="material-symbols-outlined text-[15px]">post_add</span>
-                            ส่งคำขอโครงการนี้
-                          </button>
-                          {onOpenCloseModal && (
-                            <button
-                              onClick={() => onOpenCloseModal(prj)}
-                              className="px-3 py-1.5 rounded-xl bg-[#eef6f0] hover:bg-[#d8f3dc] border border-[#366847]/30 text-xs font-bold text-[#1d5031] cursor-pointer flex items-center gap-1"
-                              title="ขอปิดโครงการและโอนคืนงบคงเหลือกลับคลังกลางได้ตลอดเวลา (พร้อมยืนยัน)"
-                            >
-                              <span className="material-symbols-outlined text-[15px]">task_alt</span>
-                              ขอปิดโครงการ / คืนงบ
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
                   </div>
                 );
               })}
@@ -835,11 +809,6 @@ export function ProjectOwnerScreen({
                           <span className="font-mono text-xs font-extrabold text-[#181c20] bg-[#ebeef3] px-2 py-0.5 rounded">
                             {req.id}
                           </span>
-                          <span
-                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${REQUEST_STATUS_STYLES[req.statusBadge]}`}
-                          >
-                            {req.statusBadge}
-                          </span>
                           <span className="text-[11px] font-bold text-[#743400] bg-[#ffdbc8] px-2 py-0.5 rounded-full">
                             {req.projectCode}
                           </span>
@@ -878,21 +847,14 @@ export function ProjectOwnerScreen({
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                       <div className="flex items-center gap-3 flex-wrap">
                         <span
-                          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-sm sm:text-[15px] font-extrabold shadow-xs ${
+                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl border text-sm sm:text-[15px] font-extrabold shadow-xs ${
                             req.currentStage === 'erp_cleared'
                               ? 'bg-[#eef6f0] border-[#366847]/35 text-[#1d5031]'
                               : needsOwnerReply
-                                ? 'bg-amber-50 border-amber-400 text-amber-900'
+                                ? 'bg-[#fff5f5] border-[#ba1a1a]/60 text-[#ba1a1a]'
                                 : 'bg-[#fff3e6] border-[#e87722]/45 text-[#994700]'
                           }`}
                         >
-                          <span className="material-symbols-outlined text-[19px]">
-                            {req.currentStage === 'erp_cleared'
-                              ? 'check_circle'
-                              : needsOwnerReply
-                                ? 'priority_high'
-                                : 'schedule'}
-                          </span>
                           ขั้น {stageMeta?.step || 1}/5 · {stageMeta?.shortLabel}
                         </span>
                         <span className="text-xs sm:text-[13px] text-[#564337]">
@@ -948,11 +910,13 @@ export function ProjectOwnerScreen({
                             return (
                               <div
                                 key={stage.id}
-                                className={`p-2.5 rounded-lg border text-[11px] ${
+                                className={`p-2.5 rounded-xl border text-[11px] ${
                                   isDone
                                     ? 'bg-[#eef6f0]/70 border-[#366847]/30 text-[#1d5031]'
                                     : isCurrent
-                                      ? 'bg-[#FFF7F0] border-[#e87722] text-[#994700]'
+                                      ? needsOwnerReply
+                                        ? 'bg-[#fff5f5] border-[#ba1a1a]/60 text-[#ba1a1a]'
+                                        : 'bg-[#FFF7F0] border-[#e87722] text-[#994700]'
                                       : 'bg-[#f7f9ff] border-[#ebeef3] text-[#79564b]'
                                 }`}
                               >
@@ -962,9 +926,9 @@ export function ProjectOwnerScreen({
                                 <div className="mt-0.5">{stage.ownerLabel}</div>
                                 <div className="mt-1 font-bold">
                                   {isDone
-                                    ? '✓ ผ่านขั้นนี้แล้ว'
+                                    ? 'ผ่านขั้นนี้แล้ว'
                                     : isCurrent
-                                      ? '● กำลังดำเนินการ'
+                                      ? 'กำลังดำเนินการ'
                                       : 'รอดำเนินการ'}
                                 </div>
                               </div>

@@ -690,6 +690,7 @@ export default function App() {
             <ReportsScreen
               currentRole={currentRole}
               projects={projects}
+              onOpenProject={handleOpenDetailModal}
               onExportReport={(customProjects) => handleTriggerExportPreview('reports', undefined, customProjects)}
               onExportProjectReport={(prj) => handleTriggerExportPreview('project_detail', prj)}
               onSignedSuccess={() => {

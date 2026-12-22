@@ -35,8 +35,8 @@ export const WorkflowPipeline = ({
             connectorClasses = 'bg-[#366847]';
           } else if (isActive) {
             if (isWaitingDocs) {
-              nodeClasses = 'bg-[#fef3c7] text-[#b45309] border-[#f59e0b] ring-2 ring-[#f59e0b]/25';
-              labelClasses = 'text-[#b45309] font-extrabold';
+              nodeClasses = 'bg-[#fff5f5] text-[#ba1a1a] border-[#ba1a1a] ring-2 ring-[#ba1a1a]/20';
+              labelClasses = 'text-[#ba1a1a] font-extrabold';
             } else {
               nodeClasses = 'bg-[#e87722] text-white border-[#e87722] ring-2 ring-[#e87722]/25';
               labelClasses = 'text-[#994700] font-extrabold';
@@ -52,7 +52,7 @@ export const WorkflowPipeline = ({
                   {isDone ? (
                     <span className="material-symbols-outlined text-[14px]">check</span>
                   ) : isActive && isWaitingDocs ? (
-                    <span className="material-symbols-outlined text-[14px]">priority_high</span>
+                    stage.step
                   ) : (
                     stage.step
                   )}

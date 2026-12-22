@@ -160,7 +160,7 @@ export const Header = ({
           {/* Quick Role Switcher Pills (Module 4: 4 tiers + Owner) */}
           {onChangeRole && (
             <div className="hidden lg:flex items-center gap-1 bg-white p-1 rounded-xl border border-[#ddc1b2]/50 shadow-xs">
-              {(['executive', 'vice_dean', 'unit_head', 'budget_officer', 'project_owner'] as UserRole[]).map(
+              {(['executive', 'unit_head', 'budget_officer', 'project_owner'] as UserRole[]).map(
                 (r) => {
                   const prof = ROLE_PROFILES[r];
                   const active = currentRole === r;

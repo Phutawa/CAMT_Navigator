@@ -57,7 +57,7 @@ export const Sidebar = ({
   }, [showRoleMenu]);
 
   const roleProfile = ROLE_PROFILES[currentRole];
-  const roleOrder: UserRole[] = ['executive', 'vice_dean', 'unit_head', 'budget_officer', 'project_owner'];
+  const roleOrder: UserRole[] = ['executive', 'unit_head', 'budget_officer', 'project_owner'];
 
   const navItemsByRole: Record<UserRole, { id: NavTab; label: string; icon: string; badge?: number }[]> = {
     executive: [
