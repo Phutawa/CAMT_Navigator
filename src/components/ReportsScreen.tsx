@@ -16,6 +16,7 @@ interface ReportsScreenProps {
   onSignedSuccess: () => void;
   projects?: ProjectItem[];
   onExportProjectReport?: (prj: ProjectItem) => void;
+  onOpenProject?: (prj: ProjectItem) => void;
 }
 
 type ExportColumnKey =
@@ -48,6 +49,7 @@ export const ReportsScreen = ({
   onExportReport,
   projects = [],
   onExportProjectReport,
+  onOpenProject,
 }: ReportsScreenProps) => {
   const [activeTab, setActiveTab] = useState<'kpis' | 'custom_builder' | 'carryover_imprest' | 'policy'>('kpis');
   const [appliedRecommendations, setAppliedRecommendations] = useState<number[]>([]);
@@ -73,6 +75,26 @@ export const ReportsScreen = ({
 
   const roleProfile = ROLE_PROFILES[currentRole];
   const healthSummary = useMemo(() => computeExecutiveHealth(projects), [projects]);
+  const reportTotals = useMemo(() => {
+    const allocated = projects.reduce((sum, project) => sum + project.allocated, 0);
+    const spent = projects.reduce((sum, project) => sum + project.spent, 0);
+    return { allocated, spent, remaining: allocated - spent };
+  }, [projects]);
+  const unitRows = useMemo(() => {
+    const groups = new Map<string, { name: string; allocated: number; spent: number; projects: ProjectItem[] }>();
+    projects.forEach((project) => {
+      const group = groups.get(project.dept) ?? { name: project.dept, allocated: 0, spent: 0, projects: [] };
+      group.allocated += project.allocated;
+      group.spent += project.spent;
+      group.projects.push(project);
+      groups.set(project.dept, group);
+    });
+    return [...groups.values()].map((unit) => ({
+      ...unit,
+      variance: unit.spent - unit.allocated,
+      pct: unit.allocated ? unit.spent / unit.allocated * 100 : 0,
+    })).sort((a, b) => a.pct - b.pct).slice(0, 5);
+  }, [projects]);
 
   const toggleColumn = (col: ExportColumnKey) => {
     setSelectedColumns((prev) =>
@@ -238,6 +260,78 @@ export const ReportsScreen = ({
         <div className="p-6 bg-[#f7f9ff] space-y-6 rounded-b-2xl">
           {/* TAB 1: KPIs & 5 Strategic Benchmarks (Zero ฿, .00 everywhere) */}
           {activeTab === 'kpis' && (
+            <div className="space-y-8">
+              <section className="space-y-2">
+                <p className="text-xs font-bold text-[#79564b]">ภาพรวมงบประมาณ · ข้อมูลโครงการ {formatCount(projects.length, 'โครงการ')}</p>
+                <h2 className="text-2xl sm:text-3xl font-bold text-[#181c20] leading-snug">
+                  {reportTotals.spent < reportTotals.allocated
+                    ? `จ่ายจริงแล้ว ${formatMoney(reportTotals.spent)} จากงบจัดสรร ${formatMoney(reportTotals.allocated)}`
+                    : `จ่ายจริงเกินงบจัดสรร ${formatMoney(reportTotals.spent - reportTotals.allocated)}`}
+                </h2>
+                <p className="text-sm text-[#564337]">ยอดคงเหลือจากงบจัดสรร {formatMoney(reportTotals.remaining)} · ตัวเลขนี้ยังไม่ใช่การเทียบแผนสะสมถึงวันนี้</p>
+              </section>
+
+              <section className="grid grid-cols-1 sm:grid-cols-3 gap-6 py-5 border-y border-[#e5e8ee]">
+                {[
+                  { label: 'งบจัดสรรรวม', value: reportTotals.allocated },
+                  { label: 'จ่ายจริง', value: reportTotals.spent },
+                  { label: 'คงเหลือ', value: reportTotals.remaining },
+                ].map((metric) => (
+                  <div key={metric.label}>
+                    <p className="text-sm text-[#79564b]">{metric.label}</p>
+                    <p className="mt-1 text-2xl sm:text-3xl font-bold tabular-nums text-[#181c20]">{formatMoney(metric.value)} <span className="text-sm font-medium">บาท</span></p>
+                  </div>
+                ))}
+              </section>
+
+              <section className="space-y-4">
+                <div className="flex items-end justify-between gap-3">
+                  <div><h3 className="text-lg font-bold text-[#181c20]">งบจัดสรรเทียบจ่ายจริง</h3><p className="text-sm text-[#79564b]">สรุปตามไตรมาสจากข้อมูลโครงการที่มี</p></div>
+                  <div className="flex gap-4 text-xs text-[#564337]"><span><i className="inline-block w-2.5 h-2.5 rounded-sm bg-[#e87722] mr-1.5" />งบจัดสรร</span><span><i className="inline-block w-2.5 h-2.5 rounded-sm bg-[#366847] mr-1.5" />จ่ายจริง</span></div>
+                </div>
+                <div className="space-y-4">
+                  {(['q1', 'q2', 'q3', 'q4'] as const).map((quarter, index) => {
+                    const rows = projects.filter((project) => project.quarter === quarter);
+                    const allocated = rows.reduce((sum, project) => sum + project.allocated, 0);
+                    const spent = rows.reduce((sum, project) => sum + project.spent, 0);
+                    const max = Math.max(reportTotals.allocated / 4, allocated, 1);
+                    return <div key={quarter} className="grid grid-cols-[3.5rem_1fr] gap-3 items-center">
+                      <span className="text-sm font-semibold text-[#564337]">ไตรมาส {index + 1}</span>
+                      <div className="space-y-1.5" aria-label={`ไตรมาส ${index + 1}: จัดสรร ${formatMoney(allocated)} บาท จ่ายจริง ${formatMoney(spent)} บาท`}>
+                        <div className="h-3 rounded-sm bg-[#ebeef3]"><div className="h-full rounded-sm bg-[#e87722]" style={{ width: `${Math.min(100, allocated / max * 100)}%` }} /></div>
+                        <div className="h-3 rounded-sm bg-[#ebeef3]"><div className="h-full rounded-sm bg-[#366847]" style={{ width: `${Math.min(100, spent / max * 100)}%` }} /></div>
+                        <p className="text-xs text-[#79564b]">จัดสรร {formatMoney(allocated)} บาท · จ่ายจริง {formatMoney(spent)} บาท</p>
+                      </div>
+                    </div>;
+                  })}
+                </div>
+                <p className="text-xs text-[#79564b]">ข้อมูลนี้เปรียบเทียบยอดจัดสรรกับยอดจ่ายจริง ยังไม่มีข้อมูลแผนสะสมรายเดือนหรือรายสัปดาห์</p>
+              </section>
+
+              <section className="space-y-3">
+                <div><h3 className="text-lg font-bold text-[#181c20]">หน่วยที่ควรติดตาม</h3><p className="text-sm text-[#79564b]">เรียงตามสัดส่วนจ่ายจริงต่องบจัดสรร · เลือกแถวเพื่อดูโครงการ</p></div>
+                {unitRows.length ? unitRows.map((unit) => (
+                  <div key={unit.name} className="border-b border-[#e5e8ee]">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 py-3">
+                      <span className="font-semibold text-[#181c20]">{unit.name}</span>
+                      <span className="text-sm text-[#564337]">จ่าย {formatPercent(unit.pct)} · คงเหลือ {formatMoney(unit.allocated - unit.spent)} บาท</span>
+                    </div>
+                    <div className="divide-y divide-[#f0f1f3]">
+                      {unit.projects.slice().sort((a, b) => (a.allocated ? a.spent / a.allocated : 0) - (b.allocated ? b.spent / b.allocated : 0)).slice(0, 3).map((project) => (
+                        <button key={project.id} type="button" onClick={() => onOpenProject?.(project)} className="w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-1 py-2.5 hover:bg-[#f7f9ff]">
+                          <span className="text-sm text-[#181c20]">{project.title}</span><span className="text-xs text-[#79564b]">{project.status === 'pending' ? 'รอดำเนินการ' : project.status === 'review' ? 'อยู่ระหว่างตรวจ' : 'ดำเนินการ'} · จ่าย {formatMoney(project.spent)} บาท</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )) : <p className="text-sm text-[#79564b]">ยังไม่มีข้อมูลหน่วยงาน</p>}
+              </section>
+
+              {currentRole === 'executive' && <p className="text-xs text-[#79564b]">รายงานนี้เป็นมุมมองอ่านอย่างเดียว ข้อมูลย้อนหลัง งบคืน และงบเหลื่อมปีจะแสดงเมื่อมีข้อมูลต้นทางครบ</p>}
+            </div>
+          )}
+
+          {false && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-white p-4 rounded-xl border border-[#ddc1b2]/30 shadow-xs">
