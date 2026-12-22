@@ -252,7 +252,7 @@ export const ProjectDetailModal = ({
               <div className="bg-white p-5 rounded-xl shadow-xs border border-[#ddc1b2]/30 overflow-x-auto">
                 <h3 className="text-sm font-bold text-[#181c20] mb-3 flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[18px] text-[#e87722]">list_alt</span>
-                  การจัดสรรงบประมาณรายหมวดรายจ่ายมาตรฐาน (Line Items Breakdown)
+                  การจัดสรรงบประมาณรายหมวดรายจ่ายมาตรฐาน
                 </h3>
                 <table className="w-full text-left text-xs">
                   <thead>

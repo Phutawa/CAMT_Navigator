@@ -1107,7 +1107,7 @@ export const UnitHeadDashboard = ({
         <div className="h-full bg-[#fffafa] rounded-2xl p-5 border border-[#ba1a1a]/25 shadow-xs flex flex-col gap-3">
           <div className="flex items-start justify-between gap-3 pb-2 border-b border-[#ba1a1a]/15">
             <div>
-              <h3 className="text-sm font-extrabold text-[#ba1a1a]">เอกสารคงค้าง</h3>
+              <h3 className="text-base sm:text-lg font-black text-[#ba1a1a]">เอกสารคงค้าง</h3>
               <p className="text-[11px] text-[#79564b] mt-0.5">รายการที่ต้องติดตามหรือดำเนินการต่อ</p>
             </div>
             <span className="rounded-full bg-[#ffdad6] px-2.5 py-1 text-xs font-black text-[#ba1a1a] tabular-nums">{pendingUnitRequests.length}</span>
@@ -1130,7 +1130,7 @@ export const UnitHeadDashboard = ({
         <div className="h-full bg-[#fffaf7] rounded-2xl p-5 border border-[#e87722]/30 shadow-xs flex flex-col gap-3">
           <div className="flex items-start justify-between gap-3 pb-2 border-b border-[#e87722]/15">
             <div>
-              <h3 className="text-sm font-extrabold text-[#994700]">โครงการล่าช้า</h3>
+              <h3 className="text-base sm:text-lg font-black text-[#994700]">โครงการล่าช้า</h3>
               <p className="text-[11px] text-[#79564b] mt-0.5">โครงการที่ควรเร่งติดตามผลการเบิกจ่าย</p>
             </div>
             <span className="rounded-full bg-[#ffdbc8] px-2.5 py-1 text-xs font-black text-[#994700] tabular-nums">{delayedUnitProjects.length}</span>
