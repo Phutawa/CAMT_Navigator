@@ -7,6 +7,7 @@ import {
   YAxis,
   Tooltip,
   CartesianGrid,
+  Cell,
 } from 'recharts';
 import {
   ProjectItem,
@@ -21,6 +22,7 @@ import { BudgetRequestItem, UserRole } from '../data/roleData';
 import {
   CENTRAL_RESERVE_BREAKDOWN,
   computeExecutiveHealth,
+  computeYearEndPolicySummary,
 } from '../data/module4Data';
 import {
   MONTHLY_DISBURSEMENT_TREND,
@@ -53,28 +55,9 @@ interface OverviewScreenProps {
   onExportReport?: (projects?: ProjectItem[]) => void;
 }
 
-type ExecutiveTimeframe = 'month' | 'quarter' | 'year';
-
-const TIMEFRAME_INSIGHTS: Record<
-  ExecutiveTimeframe,
-  { badge: string; question: string; action: string }
-> = {
-  month: {
-    badge: 'มุมมองรายเดือน',
-    question: 'เดือนนี้เงินไหลออกทันแผนหรือชะลอตัว?',
-    action: 'ใช้ตรวจจังหวะการเบิกจ่ายระยะสั้นและดูว่าควรเร่งรัดหน่วยงานใดก่อนสิ้นไตรมาส',
-  },
-  quarter: {
-    badge: 'มุมมองรายไตรมาส',
-    question: 'ไตรมาสนี้หน่วยงานและยุทธศาสตร์ใดเดินหน้าดี หรือต้องช่วย?',
-    action: 'ใช้ประเมินภาพรวมทั้งคณะเพื่อปรับเกลี่ยงบกลางระหว่างไตรมาสและจัดลำดับความสำคัญ',
-  },
-  year: {
-    badge: 'มุมมองรายปี',
-    question: 'ปีนี้ใช้งบคุ้มค่าแค่ไหน และควรตั้งกรอบงบปีหน้าเท่าไร?',
-    action: 'ใช้เทียบแนวโน้มย้อนหลัง 5 ปี ยอดคืนคลังกลาง และกันเงินเหลื่อมปีเพื่อวางนโยบายปีงบ 2570',
-  },
-};
+type InYearTimeframe = 'month' | 'quarter';
+type YearEndFocus = 'summary_policy' | 'historical_trend';
+type PolicyFilter = 'all' | 'increase' | 'maintain' | 'reduce';
 
 export const OverviewScreen = ({
   categories,
@@ -85,23 +68,30 @@ export const OverviewScreen = ({
   totalAllocated,
   selectedQuarter,
   onChangeQuarter,
-  onExportReport,
 }: OverviewScreenProps) => {
-  const [timeframe, setTimeframe] = useState<ExecutiveTimeframe>('quarter');
   const [reportPurpose, setReportPurpose] = useState<'in_year' | 'year_end'>('in_year');
+  const [inYearTimeframe, setInYearTimeframe] = useState<InYearTimeframe>('quarter');
+  const [yearEndFocus, setYearEndFocus] = useState<YearEndFocus>('summary_policy');
   const [selectedMonth, setSelectedMonth] = useState<string>('มิ.ย. 69');
   const [selectedDeptCode, setSelectedDeptCode] = useState<string>('');
   const [historySpan, setHistorySpan] = useState<3 | 5>(5);
+  const [policyFilter, setPolicyFilter] = useState<PolicyFilter>('all');
   const [copiedSummary, setCopiedSummary] = useState(false);
 
   const activeQuarterForScope: QuarterType =
-    timeframe === 'year' ? 'all' : selectedQuarter === 'all' ? 'q3' : selectedQuarter;
+    reportPurpose === 'year_end' ? 'all' : selectedQuarter === 'all' ? 'q3' : selectedQuarter;
 
+  const activeUnit = useMemo(
+    () => INITIAL_DEPARTMENTS.find((d) => d.code === selectedDeptCode) || null,
+    [selectedDeptCode]
+  );
+
+  // Scoped projects differ intentionally between In-Year (current quarter/unit) and Year-End (full FY 2569)
   const scopedProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return projects.filter((p) => {
-      if (timeframe === 'quarter' && selectedQuarter !== 'all' && p.quarter !== selectedQuarter) {
-        return false;
+      if (reportPurpose === 'in_year' && inYearTimeframe === 'quarter' && activeQuarterForScope !== 'all') {
+        if (p.quarter !== activeQuarterForScope) return false;
       }
       if (selectedDeptCode && !p.dept.includes(`(${selectedDeptCode})`)) return false;
       if (q) {
@@ -113,25 +103,57 @@ export const OverviewScreen = ({
       }
       return true;
     });
-  }, [projects, timeframe, selectedQuarter, selectedDeptCode, searchQuery]);
+  }, [projects, reportPurpose, inYearTimeframe, activeQuarterForScope, selectedDeptCode, searchQuery]);
 
-  const health = useMemo(() => computeExecutiveHealth(scopedProjects), [scopedProjects]);
-  const budgetStatus = useMemo(() => getQuarterBudgetStatus(scopedProjects), [scopedProjects]);
+  // All-year faculty/unit projects (used by Year-End mode regardless of quarter button)
+  const fullYearProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return projects.filter((p) => {
+      if (selectedDeptCode && !p.dept.includes(`(${selectedDeptCode})`)) return false;
+      if (q) {
+        return (
+          p.title.toLowerCase().includes(q) ||
+          p.code.toLowerCase().includes(q) ||
+          p.dept.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [projects, selectedDeptCode, searchQuery]);
 
-  const allocatedDisplay =
-    timeframe === 'year' && !selectedDeptCode && !searchQuery
-      ? totalAllocated
-      : budgetStatus.allocated;
-  const spentDisplay = budgetStatus.spent;
-  const spentPct =
-    budgetStatus.allocated > 0 ? (budgetStatus.spent / budgetStatus.allocated) * 100 : 0;
+  const inYearHealth = useMemo(() => computeExecutiveHealth(scopedProjects), [scopedProjects]);
+  const inYearBudgetStatus = useMemo(() => getQuarterBudgetStatus(scopedProjects), [scopedProjects]);
 
-  // Month View Data
+  const yearEndHealth = useMemo(() => computeExecutiveHealth(fullYearProjects), [fullYearProjects]);
+  const yearEndPolicy = useMemo(
+    () =>
+      computeYearEndPolicySummary(
+        fullYearProjects,
+        selectedDeptCode || searchQuery
+          ? fullYearProjects.reduce((s, p) => s + p.allocated, 0)
+          : totalAllocated
+      ),
+    [fullYearProjects, selectedDeptCode, searchQuery, totalAllocated]
+  );
+
+  // Elapsed YTD target through มิ.ย. 69 (8,000,000.00 plan vs 5,820,000.00 actual = 72.75%)
+  const currentElapsedYtd = useMemo(() => {
+    const elapsedMonths = MONTHLY_DISBURSEMENT_TREND.filter((m) => !m.isFuture);
+    const latest = elapsedMonths[elapsedMonths.length - 1] || MONTHLY_DISBURSEMENT_TREND[8];
+    const targetPlan = latest.plan;
+    const actualSpent = latest.actual ?? 0;
+    const pct = targetPlan > 0 ? (actualSpent / targetPlan) * 100 : 0;
+    return { month: latest.month, targetPlan, actualSpent, pct };
+  }, []);
+
   const monthPoint =
-    MONTHLY_DISBURSEMENT_TREND.find((m) => m.month === selectedMonth) ||
-    MONTHLY_DISBURSEMENT_TREND[8];
+    MONTHLY_DISBURSEMENT_TREND.find((m) => m.month === selectedMonth) || MONTHLY_DISBURSEMENT_TREND[8];
   const monthActual = monthPoint.monthlyActual;
-  const monthDiff = monthActual !== null ? monthActual - monthPoint.monthlyPlan : null;
+  const monthPct =
+    monthActual !== null && monthPoint.monthlyPlan > 0
+      ? (monthActual / monthPoint.monthlyPlan) * 100
+      : null;
+
   const weeklySnapshot = useMemo(() => {
     const qItems = projects.filter((p) => p.quarter === 'q3');
     return {
@@ -140,83 +162,121 @@ export const OverviewScreen = ({
     };
   }, [projects]);
 
-  // Strategic Group Rollup (clean horizontal bars for Quarter view)
+  // In-Year SLA Aging from Smart Office / Requests
+  const slaAging = useMemo(() => {
+    const active = requests.filter((r) => {
+      if (r.currentStage === 'erp_cleared') return false;
+      if (selectedDeptCode && r.deptCode !== selectedDeptCode) return false;
+      return true;
+    });
+    const d14to30 = active.filter((r) => r.daysPending >= 14 && r.daysPending <= 30);
+    const over30 = active.filter((r) => r.daysPending > 30);
+    return { active, d14to30, over30, totalBottleneck: d14to30.length + over30.length };
+  }, [requests, selectedDeptCode]);
+
+  // Strategic Groups Rollup (Year-End EdPEx alignment)
   const categoryRows = useMemo(() => {
     return categories.map((cat) => {
-      const items = scopedProjects.filter((p) => p.category === cat.id);
+      const items = fullYearProjects.filter((p) => p.category === cat.id);
       const alloc = items.reduce((s, p) => s + p.allocated, 0);
       const spent = items.reduce((s, p) => s + p.spent, 0);
       const pct = alloc > 0 ? (spent / alloc) * 100 : 0;
       return { ...cat, alloc, spent, pct, count: items.length };
     });
-  }, [categories, scopedProjects]);
-
-  const insight = TIMEFRAME_INSIGHTS[timeframe];
-
-  // Read-only SLA Aging Alert summary from requests
-  const slaAging = useMemo(() => {
-    const active = requests.filter((r) => r.currentStage !== 'erp_cleared');
-    return {
-      totalActive: active.length,
-      d14to30: active.filter((r) => r.daysPending >= 14 && r.daysPending <= 30).length,
-      over30: active.filter((r) => r.daysPending > 30).length,
-    };
-  }, [requests]);
-
-  const aiSummaryLine = useMemo(() => {
-    const statusText = budgetStatus.isOverBudget
-      ? `เกินกรอบ ${formatMoney(Math.abs(budgetStatus.netBalance))}`
-      : `งบเหลือสุทธิ ${formatMoney(budgetStatus.netBalance)}`;
-    return `เบิกจ่ายแล้ว ${formatPercent(spentPct)} (${formatMoney(spentDisplay)}) · ${statusText} · ขอเหลื่อมปี ${formatCount(health.carryOverCount, 'โครงการ')} (${formatMoney(health.carryOverAmount)})`;
-  }, [budgetStatus, spentPct, spentDisplay, health.carryOverCount, health.carryOverAmount]);
+  }, [categories, fullYearProjects]);
 
   const historyChartData = useMemo(
     () => (historySpan === 3 ? HISTORICAL_YEARS_DATA.slice(-3) : HISTORICAL_YEARS_DATA),
     [historySpan]
   );
 
+  const filteredPolicyUnits = useMemo(() => {
+    return yearEndPolicy.units.filter((u) => policyFilter === 'all' || u.policyAction === policyFilter);
+  }, [yearEndPolicy.units, policyFilter]);
+
+  const handleSwitchPurpose = (purpose: 'in_year' | 'year_end') => {
+    setReportPurpose(purpose);
+    if (purpose === 'in_year') {
+      if (selectedQuarter === 'all') onChangeQuarter('q3');
+    } else {
+      onChangeQuarter('all');
+    }
+  };
+
   const handleCopySummary = async () => {
-    const summary = `สรุปงบประมาณ CAMT (${insight.badge})\n${aiSummaryLine}\nโครงการปกติ: ${formatCount(health.onCostOnTimeCount, 'โครงการ')} | ต้องติดตาม: ${formatCount(health.problemCount, 'โครงการ')}\nคำขอค้างเกิน 14 วัน: ${formatCount(slaAging.d14to30, 'รายการ')} | เกิน 30 วัน: ${formatCount(slaAging.over30, 'รายการ')}`;
+    const summary =
+      reportPurpose === 'in_year'
+        ? `รายงานติดตามระหว่างปี (${inYearTimeframe === 'month' ? selectedMonth : activeQuarterForScope.toUpperCase()})\nคงเหลือพร้อมใช้: ${formatMoney(inYearBudgetStatus.netBalance)}\nเบิกจ่ายเทียบเป้าหมาย ณ ปัจจุบัน: ${formatPercent(currentElapsedYtd.pct)}\nค้าง Smart Office >= 14 วัน: ${formatCount(slaAging.totalBottleneck, 'รายการ')} | ล่าช้า/ยังไม่เบิก: ${formatCount(inYearHealth.problemCount, 'โครงการ')}`
+        : `รายงานสรุปปลายปีงบประมาณ 2569\nขอตั้งงบ ${formatMoney(yearEndPolicy.totalRequested)} -> อนุมัติ ${formatMoney(yearEndPolicy.totalApproved)} -> จ่ายจริง ${formatMoney(yearEndPolicy.totalSpent)}\nอัตรา On Cost · On Time: ${formatPercent(yearEndHealth.onCostOnTimePct)} | คืนงบกลาง: ${formatMoney(CENTRAL_RESERVE_BREAKDOWN.returnedToCentral)} | เหลื่อมปี: ${formatMoney(yearEndHealth.carryOverAmount)}`;
     try {
       await navigator.clipboard.writeText(summary);
       setCopiedSummary(true);
       setTimeout(() => setCopiedSummary(false), 2000);
     } catch {
-      // ignore clipboard errors in restricted environments
+      // ignore clipboard restrictions
     }
   };
 
   return (
-    <div className="space-y-7 max-w-[1320px] mx-auto">
-      {/* Clean Header — No clutter, no approve buttons */}
-      <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#ebeef3]">
-        <div className="space-y-1">
-          <p className="text-xs font-bold text-[#79564b]">
-            มุมมองคณบดี · ดูภาพรวมอย่างเดียว (Read-Only) · วัตถุประสงค์: ติดตามงาน &amp; วางกรอบงบปีถัดไป
-          </p>
-          <h1 className="text-2xl lg:text-3xl font-extrabold text-[#181c20] tracking-tight">
-            ภาพรวมงบประมาณทั้งคณะ
+    <div className="space-y-6 max-w-[1360px] mx-auto">
+      {/* Pinned Sticky Top Bar with Purpose Switcher + Direct Unit Selector */}
+      <section className="sticky top-20 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+          <span
+            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+              reportPurpose === 'in_year'
+                ? 'bg-[#fff3e6] text-[#994700] border-[#e87722]/40'
+                : 'bg-[#eef6f0] text-[#1d5031] border-[#366847]/40'
+            }`}
+          >
+            {reportPurpose === 'in_year' ? 'ระหว่างปี (ความเร็ว & คอขวด)' : 'ปลายปี (ผลสำเร็จ & ตั้งงบ 2570)'}
+          </span>
+          <h1 className="text-lg font-extrabold text-[#181c20] tracking-tight whitespace-nowrap">
+            {activeUnit ? `หน่วยงาน: ${activeUnit.name}` : 'ภาพรวมงบประมาณวิทยาลัย'}
           </h1>
+
+          <select
+            value={selectedDeptCode}
+            onChange={(e) => setSelectedDeptCode(e.target.value)}
+            aria-label="เลือกหน่วยงาน"
+            className="rounded-xl border border-[#ddc1b2]/70 bg-white px-2.5 py-1.5 text-xs font-bold text-[#181c20] outline-none focus:border-[#e87722] cursor-pointer max-w-[225px]"
+          >
+            <option value="">ทุกหน่วยงาน (37 ส่วนงาน)</option>
+            {INITIAL_DEPARTMENTS.map((d) => (
+              <option key={d.code} value={d.code}>
+                {d.code}: {d.name}
+              </option>
+            ))}
+          </select>
+
+          {selectedDeptCode && (
+            <button
+              onClick={() => setSelectedDeptCode('')}
+              className="text-xs font-bold text-[#e87722] hover:underline cursor-pointer"
+            >
+              รีเซ็ต
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Purpose Toggle: In-Year Tracking vs Year-End Planning */}
-          <div className="inline-flex p-1 bg-white border border-[#e5e8ee] rounded-2xl text-xs font-bold">
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          {/* Primary Purpose Toggle: Switches entire KPI set, charts & workflow focus */}
+          <div className="inline-flex p-0.5 bg-white border border-[#ddc1b2]/60 rounded-xl text-xs font-bold">
             <button
-              onClick={() => setReportPurpose('in_year')}
-              className={`px-3.5 py-1.5 rounded-xl cursor-pointer transition-all whitespace-nowrap ${
+              onClick={() => handleSwitchPurpose('in_year')}
+              className={`px-3 py-1.5 rounded-lg cursor-pointer transition-all whitespace-nowrap ${
                 reportPurpose === 'in_year'
-                  ? 'bg-[#e87722] text-white'
+                  ? 'bg-[#e87722] text-white shadow-xs'
                   : 'text-[#564337] hover:text-[#181c20]'
               }`}
             >
               ติดตามระหว่างปี
             </button>
             <button
-              onClick={() => setReportPurpose('year_end')}
-              className={`px-3.5 py-1.5 rounded-xl cursor-pointer transition-all whitespace-nowrap ${
+              onClick={() => handleSwitchPurpose('year_end')}
+              className={`px-3 py-1.5 rounded-lg cursor-pointer transition-all whitespace-nowrap ${
                 reportPurpose === 'year_end'
-                  ? 'bg-[#366847] text-white'
+                  ? 'bg-[#366847] text-white shadow-xs'
                   : 'text-[#564337] hover:text-[#181c20]'
               }`}
             >
@@ -224,203 +284,176 @@ export const OverviewScreen = ({
             </button>
           </div>
 
-          {/* Primary Timeframe Switcher: Month / Quarter / Year */}
-          <div className="inline-flex p-1 bg-[#ebeef3] rounded-2xl text-xs font-bold">
-            {(
-              [
-                { id: 'month', label: 'รายเดือน' },
-                { id: 'quarter', label: 'รายไตรมาส' },
-                { id: 'year', label: 'รายปี' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                onClick={() => {
-                  setTimeframe(opt.id);
-                  if (opt.id === 'year') onChangeQuarter('all');
-                  else if (opt.id === 'quarter' && selectedQuarter === 'all') onChangeQuarter('q3');
-                }}
-                className={`px-4 py-2 rounded-xl cursor-pointer transition-all ${
-                  timeframe === opt.id
-                    ? 'bg-white text-[#994700] shadow-xs font-extrabold'
-                    : 'text-[#564337] hover:text-[#181c20]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
           <button
             onClick={handleCopySummary}
-            className="px-3.5 py-2 rounded-xl bg-white text-[#564337] text-xs font-bold border border-[#e5e8ee] hover:bg-[#f1f4f9] cursor-pointer flex items-center gap-1.5"
+            className="px-2.5 py-1.5 rounded-xl bg-white text-[#564337] text-xs font-bold border border-[#ddc1b2]/60 hover:bg-[#f1f4f9] cursor-pointer flex items-center gap-1"
           >
-            <span className="material-symbols-outlined text-[16px] text-[#e87722]">
+            <span className="material-symbols-outlined text-[15px] text-[#e87722]">
               {copiedSummary ? 'check' : 'content_copy'}
             </span>
-            {copiedSummary ? 'คัดลอกแล้ว' : 'คัดลอกสรุป'}
+            <span>{copiedSummary ? 'คัดลอกแล้ว' : 'คัดลอกสรุป'}</span>
           </button>
-
-          {onExportReport && (
-            <button
-              onClick={() => onExportReport(scopedProjects)}
-              className="px-3.5 py-2 rounded-xl bg-white text-[#181c20] text-xs font-bold border border-[#e5e8ee] hover:bg-[#f1f4f9] cursor-pointer flex items-center gap-1.5"
-            >
-              <span className="material-symbols-outlined text-[16px] text-[#e87722]">download</span>
-              ส่งออกสรุป
-            </button>
-          )}
         </div>
       </section>
 
-      {/* AI Executive Summary + Purpose Strip + SLA Aging Read-only Notice */}
-      <section className="flex flex-col gap-3 px-5 py-4 rounded-2xl bg-[#FFF7F0]">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <span className="material-symbols-outlined text-[20px] text-[#e87722] mt-0.5 shrink-0">
-              auto_awesome
-            </span>
-            <div className="text-xs sm:text-sm space-y-0.5">
-              <div className="font-extrabold text-[#181c20]">
-                สรุปอัตโนมัติ ({insight.badge}):{' '}
-                <span className="text-[#994700] tabular-nums">{aiSummaryLine}</span>
+      {/* =====================================================================
+       * MODE 1: โหมดติดตามระหว่างปี (ความเร็ว + คอขวดที่ต้องเร่งตอนนี้)
+       * ===================================================================== */}
+      {reportPurpose === 'in_year' && (
+        <div className="space-y-6">
+          {/* Operational Sub-Controls Bar (Month vs Quarter ONLY + Current Scope) */}
+          <section className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-5 py-3.5 rounded-2xl bg-[#FFF7F0] border border-[#e87722]/25">
+            <div className="space-y-0.5 text-xs">
+              <div className="font-extrabold text-[#994700] flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[17px]">speed</span>
+                โหมดติดตามระหว่างปี: โฟกัสความเร็วเบิกจ่ายและรายการค้างที่ต้องเร่งรัดตอนนี้
               </div>
               <p className="text-[#564337]">
-                <strong>
-                  {reportPurpose === 'in_year' ? 'โหมดติดตามระหว่างปี' : 'โหมดสรุปปลายปี'}:
-                </strong>{' '}
-                {reportPurpose === 'in_year'
-                  ? 'จับโครงการไม่ขยับ (0.00%) / ล่าช้า เพื่อเข้าไปช่วยแก้ไขได้ทันเวลา'
-                  : 'สรุป On Cost · On Time เทียบจุดอ่อน เพื่อนำผลไปปรับกรอบจัดสรรงบปีถัดไป'}{' '}
-                · {insight.question}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0 flex-wrap text-[11px] font-bold">
-            {(slaAging.d14to30 > 0 || slaAging.over30 > 0) && (
-              <span className="px-2.5 py-1 rounded-full bg-[#ffdad6] text-[#93000a]">
-                แจ้งเตือน SLA: ค้าง 14–30 วัน ({formatCount(slaAging.d14to30, 'รายการ')}) · &gt;30 วัน ({formatCount(slaAging.over30, 'รายการ')})
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Contextual sub-selector */}
-        {timeframe === 'month' && (
-          <div className="flex justify-end">
-            <select
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              aria-label="เลือกเดือน"
-              className="rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#181c20] border border-[#ddc1b2]/50 outline-none cursor-pointer"
-            >
-              {MONTHLY_DISBURSEMENT_TREND.map((m) => (
-                <option key={m.month} value={m.month}>
-                  {m.month} {m.isFuture ? '(แผนล่วงหน้า)' : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {timeframe === 'quarter' && (
-          <div className="flex items-center justify-end gap-2 flex-wrap">
-            {(['q1', 'q2', 'q3', 'q4'] as const).map((q) => (
-              <button
-                key={q}
-                onClick={() => onChangeQuarter(q)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                  activeQuarterForScope === q
-                    ? 'bg-[#e87722] text-white'
-                    : 'bg-white text-[#564337] hover:bg-[#ffdbc8]/40'
-                }`}
-              >
-                {q.toUpperCase()}
-              </button>
-            ))}
-            <select
-              value={selectedDeptCode}
-              onChange={(e) => setSelectedDeptCode(e.target.value)}
-              aria-label="เลือกหน่วยงาน"
-              className="rounded-xl bg-white px-2.5 py-1.5 text-xs font-bold text-[#181c20] border border-[#ddc1b2]/50 outline-none cursor-pointer max-w-[200px]"
-            >
-              <option value="">ทุกหน่วยงาน</option>
-              {INITIAL_DEPARTMENTS.map((d) => (
-                <option key={d.code} value={d.code}>
-                  {d.code} - {d.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </section>
-
-      {/* ==================== VIEW 1: MONTHLY ==================== */}
-      {timeframe === 'month' && (
-        <div className="space-y-6">
-          {/* 3 Clean Spacious KPIs */}
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="bg-white rounded-2xl p-6 shadow-xs">
-              <p className="text-xs font-bold text-[#79564b]">แผนเบิกจ่ายเดือน {monthPoint.month}</p>
-              <p className="text-3xl font-black text-[#181c20] mt-2 tabular-nums">
-                {formatMoney(monthPoint.monthlyPlan)}
-              </p>
-              <p className="text-xs text-[#79564b] mt-2">
-                {monthPoint.isFuture ? 'งวดอนาคต (วางแผนล่วงหน้า)' : 'เป้าหมายการใช้จ่ายประจำเดือน'}
+                เทียบแผนกับจ่ายจริงเฉพาะงวดที่ผ่านมา (ต.ค. 68 – มิ.ย. 69) และแยกงวดอนาคต (ก.ค. – ก.ย. 69) เป็น Planned Only
               </p>
             </div>
 
-            <div className="bg-white rounded-2xl p-6 shadow-xs">
-              <p className="text-xs font-bold text-[#79564b]">เบิกจ่ายจริงเดือน {monthPoint.month}</p>
-              <p className="text-3xl font-black text-[#366847] mt-2 tabular-nums">
-                {monthActual !== null ? formatMoney(monthActual) : 'ยังไม่ถึงงวด'}
-              </p>
-              <p className="text-xs text-[#564337] mt-2 tabular-nums">
-                {monthDiff !== null
-                  ? monthDiff >= 0
-                    ? `สูงกว่าแผน +${formatMoney(monthDiff)}`
-                    : `ต่ำกว่าแผน ${formatMoney(Math.abs(monthDiff))}`
-                  : `ปีก่อนใช้ไป ${formatMoney(monthPoint.lastYearActual)}`}
-              </p>
-            </div>
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
+              <div className="inline-flex p-0.5 bg-white rounded-xl border border-[#ddc1b2]/50 text-xs font-bold">
+                <button
+                  onClick={() => setInYearTimeframe('month')}
+                  className={`px-3 py-1 rounded-lg cursor-pointer ${
+                    inYearTimeframe === 'month' ? 'bg-[#e87722] text-white' : 'text-[#564337]'
+                  }`}
+                >
+                  รายเดือน
+                </button>
+                <button
+                  onClick={() => setInYearTimeframe('quarter')}
+                  className={`px-3 py-1 rounded-lg cursor-pointer ${
+                    inYearTimeframe === 'quarter' ? 'bg-[#e87722] text-white' : 'text-[#564337]'
+                  }`}
+                >
+                  รายไตรมาส
+                </button>
+              </div>
 
-            <div className="bg-white rounded-2xl p-6 shadow-xs">
-              <p className="text-xs font-bold text-[#79564b]">ความเคลื่อนไหวรายสัปดาห์ (ปัจจุบัน)</p>
-              <p className="text-3xl font-black text-[#e87722] mt-2 tabular-nums">
-                {formatMoney(weeklySnapshot.thisWeek)}
-              </p>
-              <p className="text-xs text-[#564337] mt-2 tabular-nums">
-                แผนสัปดาห์หน้า {formatMoney(weeklySnapshot.nextWeek)}
-              </p>
+              {inYearTimeframe === 'month' ? (
+                <select
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  aria-label="เลือกเดือนอ้างอิง"
+                  className="rounded-xl bg-white px-2.5 py-1.5 text-xs font-bold text-[#181c20] border border-[#ddc1b2]/60 outline-none cursor-pointer"
+                >
+                  {MONTHLY_DISBURSEMENT_TREND.map((m) => (
+                    <option key={m.month} value={m.month}>
+                      {m.month} {m.isFuture ? '(Planned Only)' : ''}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="inline-flex p-0.5 bg-white rounded-xl border border-[#ddc1b2]/50 text-[11px] font-bold">
+                  {(['q1', 'q2', 'q3', 'q4'] as const).map((q) => (
+                    <button
+                      key={q}
+                      onClick={() => onChangeQuarter(q)}
+                      className={`px-2.5 py-1 rounded-lg cursor-pointer ${
+                        activeQuarterForScope === q ? 'bg-[#181c20] text-white' : 'text-[#564337]'
+                      }`}
+                    >
+                      {q.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
 
-          {/* Single Focused Monthly Chart */}
-          <section className="bg-white rounded-2xl p-6 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          {/* 4 Speed & Bottleneck KPIs (Specifically built for Mid-Year Action) */}
+          <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs">
+              <div className="text-xs font-bold text-[#79564b]">1. เงินคงเหลือพร้อมใช้ (สุทธิ)</div>
+              <div className="text-2xl font-black text-[#181c20] mt-2 tabular-nums">
+                {formatMoney(Math.max(0, inYearBudgetStatus.netBalance))}
+              </div>
+              <div className="text-[11px] text-[#564337] mt-1 tabular-nums">
+                หักผูกพัน PO แล้ว {formatMoney(inYearBudgetStatus.encumbered)}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl p-5 border border-[#e87722]/40 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
+                <span>
+                  2. {inYearTimeframe === 'month' ? `เบิกจ่ายเทียบแผน (${monthPoint.month})` : `เบิกจ่ายสะสมเทียบเป้า (${currentElapsedYtd.month})`}
+                </span>
+                <span className="text-[#e87722] tabular-nums">
+                  {inYearTimeframe === 'month'
+                    ? monthPct !== null
+                      ? formatPercent(monthPct)
+                      : 'Planned Only'
+                    : formatPercent(currentElapsedYtd.pct)}
+                </span>
+              </div>
+              <div className="text-2xl font-black text-[#e87722] mt-2 tabular-nums">
+                {inYearTimeframe === 'month'
+                  ? monthActual !== null
+                    ? formatMoney(monthActual)
+                    : formatMoney(monthPoint.monthlyPlan)
+                  : formatMoney(currentElapsedYtd.actualSpent)}
+              </div>
+              <div className="text-[11px] text-[#564337] mt-1 tabular-nums">
+                {inYearTimeframe === 'month'
+                  ? monthPoint.isFuture
+                    ? 'งวดอนาคต (ยังไม่ถึงรอบจ่ายจริง)'
+                    : `จากแผนเดือนนี้ ${formatMoney(monthPoint.monthlyPlan)}`
+                  : `จากแผนสะสมถึง มิ.ย. ${formatMoney(currentElapsedYtd.targetPlan)}`}
+              </div>
+            </div>
+
+            <div className="bg-[#fff9f5] rounded-2xl p-5 border border-[#e87722]/40 shadow-xs">
+              <div className="text-xs font-bold text-[#994700]">3. ค้างเอกสาร / Smart Office</div>
+              <div className="text-2xl font-black text-[#ba1a1a] mt-2 tabular-nums">
+                {formatCount(slaAging.totalBottleneck, 'รายการ')}
+              </div>
+              <div className="text-[11px] text-[#564337] mt-1 tabular-nums">
+                เกิน 30 วัน: <strong>{slaAging.over30.length}</strong> • ค้าง 14–30 วัน: <strong>{slaAging.d14to30.length}</strong>
+              </div>
+            </div>
+
+            <div className="bg-[#fff5f5] rounded-2xl p-5 border border-[#ba1a1a]/30 shadow-xs">
+              <div className="text-xs font-bold text-[#ba1a1a]">4. ยังไม่เริ่มเบิก (0.00%) / ล่าช้า</div>
+              <div className="text-2xl font-black text-[#ba1a1a] mt-2 tabular-nums">
+                {formatCount(inYearHealth.unstartedCount + inYearHealth.delayedCount, 'โครงการ')}
+              </div>
+              <div className="text-[11px] text-[#564337] mt-1 tabular-nums">
+                ยังไม่เบิก: <strong>{inYearHealth.unstartedCount}</strong> • ช้ากว่าแผน: <strong>{inYearHealth.delayedCount}</strong>
+              </div>
+            </div>
+          </section>
+
+          {/* Mid-Year Pace Chart: Plan vs Actual with Explicit Future Months (Planned Only) */}
+          <section className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-extrabold text-[#181c20]">
-                  จังหวะการเบิกจ่ายรายเดือน (ต.ค. 68 – ก.ย. 69)
+                  ความเร็วการใช้จ่ายเทียบแผนรายเดือน (ต.ค. 68 – ก.ย. 69)
                 </h2>
                 <p className="text-xs text-[#79564b]">
-                  เทียบแผนกับยอดจ่ายจริงในแต่ละเดือน · เดือน ก.ค.–ก.ย. 69 เป็นแผนล่วงหน้า
+                  งวด ก.ค.–ก.ย. 69 เป็นงวดอนาคต (Planned Only) ยังไม่มียอดจ่ายจริง • สัปดาห์นี้ใช้ไป {formatMoney(weeklySnapshot.thisWeek)} / แผนสัปดาห์หน้า {formatMoney(weeklySnapshot.nextWeek)}
                 </p>
               </div>
-              <div className="flex items-center gap-4 text-xs font-bold">
+              <div className="flex items-center gap-4 text-xs font-bold shrink-0">
                 <span className="flex items-center gap-1.5 text-[#994700]">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#f3b27a]" /> แผนรายเดือน
+                  <span className="w-2.5 h-2.5 rounded-sm bg-[#f3b27a]" /> แผนที่ผ่านมา
                 </span>
                 <span className="flex items-center gap-1.5 text-[#1d5031]">
                   <span className="w-2.5 h-2.5 rounded-sm bg-[#366847]" /> จ่ายจริง
                 </span>
+                <span className="flex items-center gap-1.5 text-[#79564b]">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-[#e2e8f0] border border-dashed border-[#94a3b8]" /> งวดอนาคต (Planned Only)
+                </span>
               </div>
             </div>
 
-            <ResponsiveContainer width="100%" height={280}>
+            <ResponsiveContainer width="100%" height={260}>
               <BarChart data={MONTHLY_DISBURSEMENT_TREND} barGap={4}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f4f9" vertical={false} />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#79564b' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#564337' }} axisLine={false} tickLine={false} />
                 <YAxis
                   tickFormatter={(v) => `${(v / 1000000).toFixed(1)}M`}
                   tick={{ fontSize: 11, fill: '#79564b' }}
@@ -430,255 +463,384 @@ export const OverviewScreen = ({
                 />
                 <Tooltip
                   formatter={(v: any, name: any) =>
-                    v === null || v === undefined ? ['ยังไม่ถึงงวด', name] : [formatMoney(Number(v)), name]
+                    v === null || v === undefined
+                      ? ['งวดอนาคต (Planned Only — ยังไม่ถึงรอบจ่ายจริง)', name]
+                      : [formatMoney(Number(v)), name]
                   }
                 />
-                <Bar dataKey="monthlyPlan" name="แผนรายเดือน" fill="#f3b27a" radius={[6, 6, 0, 0]} maxBarSize={24} />
-                <Bar dataKey="monthlyActual" name="เบิกจ่ายจริง" fill="#366847" radius={[6, 6, 0, 0]} maxBarSize={24} />
+                <Bar dataKey="monthlyPlan" name="แผนรายเดือน" radius={[6, 6, 0, 0]} maxBarSize={22}>
+                  {MONTHLY_DISBURSEMENT_TREND.map((entry) => (
+                    <Cell
+                      key={entry.month}
+                      fill={entry.isFuture ? '#e2e8f0' : '#f3b27a'}
+                      stroke={entry.isFuture ? '#94a3b8' : 'none'}
+                      strokeDasharray={entry.isFuture ? '4 2' : undefined}
+                    />
+                  ))}
+                </Bar>
+                <Bar dataKey="monthlyActual" name="เบิกจ่ายจริง" fill="#366847" radius={[6, 6, 0, 0]} maxBarSize={22} />
               </BarChart>
             </ResponsiveContainer>
           </section>
         </div>
       )}
 
-      {/* ==================== VIEW 2: QUARTERLY ==================== */}
-      {timeframe === 'quarter' && (
+      {/* =====================================================================
+       * MODE 2: โหมดสรุปปลายปี (ผลสำเร็จเทียบเป้า + ตัดสินใจตั้งงบปีถัดไป)
+       * ===================================================================== */}
+      {reportPurpose === 'year_end' && (
         <div className="space-y-6">
-          {/* 4 Mandatory Executive KPIs (10-second summary for Rector / Faculty Council) */}
+          {/* Year-End Evaluation & FY2570 Planning Bar */}
+          <section className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-5 py-3.5 rounded-2xl bg-[#f4fbf6] border border-[#366847]/30">
+            <div className="space-y-0.5 text-xs">
+              <div className="font-extrabold text-[#1d5031] flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[17px]">analytics</span>
+                โหมดสรุปปลายปี: ประเมินผลสำเร็จ On Cost · On Time และจัดทำข้อเสนอปรับกรอบงบปี 2570
+              </div>
+              <p className="text-[#564337]">
+                เปลี่ยนมุมมองเป็นภาพรวมทั้งปีงบ 2569 โดยอัตโนมัติ (ตั้งขอ → อนุมัติ → จ่ายจริง → คงเหลือ) พร้อมเทียบย้อนหลัง 3–5 ปี
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
+              <div className="inline-flex p-0.5 bg-white rounded-xl border border-[#366847]/30 text-xs font-bold">
+                <button
+                  onClick={() => setYearEndFocus('summary_policy')}
+                  className={`px-3 py-1 rounded-lg cursor-pointer ${
+                    yearEndFocus === 'summary_policy' ? 'bg-[#366847] text-white' : 'text-[#564337]'
+                  }`}
+                >
+                  เปรียบเทียบ Role Model &amp; นโยบายปี 2570
+                </button>
+                <button
+                  onClick={() => setYearEndFocus('historical_trend')}
+                  className={`px-3 py-1 rounded-lg cursor-pointer ${
+                    yearEndFocus === 'historical_trend' ? 'bg-[#366847] text-white' : 'text-[#564337]'
+                  }`}
+                >
+                  แนวโน้มย้อนหลัง {historySpan} ปี &amp; ยุทธศาสตร์
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* 4 Outcome & Policy KPIs (On Cost·On Time / Central Return / Carry-over / EdPEx) */}
           <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div className="bg-white rounded-2xl p-5 shadow-xs">
+            <div className="bg-white rounded-2xl p-5 border border-[#366847]/40 shadow-xs">
               <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
-                <span>1. เบิกจ่ายเทียบแผนรวม</span>
-                <span className="text-[#366847] tabular-nums">{formatPercent(spentPct)}</span>
+                <span>1. อัตรา On Cost · On Time</span>
+                <span className="text-[#1d5031] tabular-nums">{formatPercent(yearEndHealth.onCostOnTimePct)}</span>
               </div>
-              <p className="text-2xl font-black text-[#366847] mt-2 tabular-nums">
-                {formatMoney(spentDisplay)}
-              </p>
-              <p className="text-xs text-[#564337] mt-1.5 tabular-nums">
-                คงเหลือสุทธิ{' '}
-                <strong className={budgetStatus.isOverBudget ? 'text-[#ba1a1a]' : 'text-[#994700]'}>
-                  {budgetStatus.isOverBudget
-                    ? `เกิน ${formatMoney(Math.abs(budgetStatus.netBalance))}`
-                    : formatMoney(budgetStatus.netBalance)}
-                </strong>
-              </p>
+              <div className="text-2xl font-black text-[#1d5031] mt-2 tabular-nums">
+                {formatCount(yearEndHealth.onCostOnTimeCount, 'โครงการ')}
+              </div>
+              <div className="text-[11px] text-[#564337] mt-1 tabular-nums">
+                จากทั้งหมด {formatCount(yearEndHealth.totalCount, 'โครงการ')} • ปิดช้า/ติดปัญหา {formatCount(yearEndHealth.problemCount, 'โครงการ')}
+              </div>
             </div>
 
-            <div className="bg-white rounded-2xl p-5 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
-                <span>2. อัตรา On Cost · On Time</span>
-                <span className="text-[#1d5031] tabular-nums">{formatPercent(health.onCostOnTimePct)}</span>
-              </div>
-              <p className="text-2xl font-black text-[#181c20] mt-2 tabular-nums">
-                {formatCount(health.onCostOnTimeCount, 'โครงการ')}
-              </p>
-              <p className="text-xs text-[#564337] mt-1.5 tabular-nums">
-                จาก {formatCount(scopedProjects.length, 'โครงการ')} · ควรจับตา {formatCount(health.problemCount, 'โครงการ')}
-              </p>
-            </div>
-
-            <div className="bg-white rounded-2xl p-5 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
-                <span>3. คืนงบกลาง vs เหลื่อมปี</span>
-                <span className="text-[#994700] tabular-nums">{formatCount(health.carryOverCount, 'โครงการ')}</span>
-              </div>
-              <p className="text-2xl font-black text-[#e87722] mt-2 tabular-nums">
+            <div className="bg-white rounded-2xl p-5 border border-[#e87722]/40 shadow-xs">
+              <div className="text-xs font-bold text-[#79564b]">2. ยอดคืนงบกลาง (ตลอดปี)</div>
+              <div className="text-2xl font-black text-[#e87722] mt-2 tabular-nums">
                 {formatMoney(CENTRAL_RESERVE_BREAKDOWN.returnedToCentral)}
-              </p>
-              <p className="text-xs text-[#564337] mt-1.5 tabular-nums">
-                ขอเหลื่อมปี {formatMoney(health.carryOverAmount)} (รอตรวจรับ/ต่อเนื่อง)
-              </p>
+              </div>
+              <div className="text-[11px] text-[#564337] mt-1 tabular-nums">
+                งบสำรองคงเหลือรวม {formatMoney(centralReserve)} • รอตัดปิด {formatMoney(CENTRAL_RESERVE_BREAKDOWN.pendingCloseReview)}
+              </div>
             </div>
 
-            <div className="bg-white rounded-2xl p-5 shadow-xs">
+            <div className="bg-white rounded-2xl p-5 border border-[#8b5cf6]/40 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
+                <span>3. ยอดกันเงินเหลื่อมปี</span>
+                <span className="text-[#5b21b6] tabular-nums">{formatCount(yearEndHealth.carryOverCount, 'โครงการ')}</span>
+              </div>
+              <div className="text-2xl font-black text-[#5b21b6] mt-2 tabular-nums">
+                {formatMoney(yearEndHealth.carryOverAmount)}
+              </div>
+              <div className="text-[11px] text-[#564337] mt-1">
+                กันไว้ตรวจรับต่อเนื่อง Q1 ปีงบ 2570
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs">
               <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
                 <span>4. สอดคล้องยุทธศาสตร์ / EdPEx</span>
-                <span className="text-[#366847] font-bold">ดีเด่น</span>
+                <span className="text-[#1d5031]">92.40%</span>
               </div>
-              <p className="text-2xl font-black text-[#181c20] mt-2 tabular-nums">
+              <div className="text-2xl font-black text-[#181c20] mt-2 tabular-nums">
                 4.65 / 5.00
-              </p>
-              <p className="text-xs text-[#564337] mt-1.5 tabular-nums">
-                งบ {activeQuarterForScope.toUpperCase()}: {formatMoney(allocatedDisplay)}
-              </p>
+              </div>
+              <div className="text-[11px] text-[#564337] mt-1">
+                ครอบคลุม 5 ยุทธศาสตร์ (SO-1 ถึง SO-5)
+              </div>
             </div>
           </section>
 
-          {/* Clean 2-Column Holistic Overview (NO heavy borders) */}
-          <section className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-            {/* Strategic Groups Progress */}
-            <div className="lg:col-span-3 bg-white rounded-2xl p-6 shadow-xs space-y-4">
-              <h2 className="text-base font-extrabold text-[#181c20]">
-                ความคืบหน้าตาม 5 กลุ่มยุทธศาสตร์
+          {/* 4-Step Full-Year Progression: ตั้งขอ -> อนุมัติ -> จ่ายจริง -> คงเหลือ */}
+          <section className="bg-white rounded-2xl p-5 border border-[#366847]/30 shadow-xs space-y-3">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <h2 className="text-sm font-extrabold text-[#181c20]">
+                สรุปวงจรงบประมาณทั้งปี 2569: ยอดตั้งขอ → ได้รับอนุมัติ → จ่ายจริง → คงเหลือ
               </h2>
-              <div className="space-y-4">
-                {categoryRows.map((cat) => (
-                  <div key={cat.id} className="space-y-1.5">
-                    <div className="flex items-baseline justify-between text-xs gap-2">
-                      <span className="font-bold text-[#181c20]">
-                        {cat.title} <span className="text-[#79564b] font-normal">({cat.count})</span>
-                      </span>
-                      <span className="tabular-nums text-[#564337] shrink-0">
-                        <strong className="text-[#366847]">{formatPercent(cat.pct)}</strong> · {formatMoney(cat.spent)} / {formatMoney(cat.alloc)}
-                      </span>
+              <span className="text-xs font-bold text-[#366847] tabular-nums">
+                อัตราอนุมัติ {formatPercent(yearEndPolicy.approvalRatePct)} • อัตราเบิกจ่ายเทียบกรอบอนุมัติ {formatPercent(yearEndPolicy.disbursementRatePct)}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {[
+                {
+                  step: 'ขั้น 1 • ยอดตั้งขอทั้งปี',
+                  amount: yearEndPolicy.totalRequested,
+                  sub: 'คำขอตั้งต้นรวมทุกส่วนงาน',
+                  tone: 'bg-[#f8fafc] border-[#e2e8f0] text-[#181c20]',
+                },
+                {
+                  step: 'ขั้น 2 • ได้รับอนุมัติ',
+                  amount: yearEndPolicy.totalApproved,
+                  sub: `${formatPercent(yearEndPolicy.approvalRatePct)} ของยอดตั้งขอ`,
+                  tone: 'bg-[#eef4ff] border-[#bfdbfe] text-[#1e40af]',
+                },
+                {
+                  step: 'ขั้น 3 • เบิกจ่ายจริงสะสม',
+                  amount: yearEndPolicy.totalSpent,
+                  sub: `${formatPercent(yearEndPolicy.disbursementRatePct)} ของกรอบอนุมัติ`,
+                  tone: 'bg-[#f4fbf6] border-[#bbf7d0] text-[#1d5031]',
+                },
+                {
+                  step: 'ขั้น 4 • คงเหลือ / คืนกลาง & เหลื่อมปี',
+                  amount: yearEndPolicy.totalRemaining,
+                  sub: `ขอเหลื่อมปี ${formatMoney(yearEndHealth.carryOverAmount)}`,
+                  tone: 'bg-[#fff7f0] border-[#fed7aa] text-[#994700]',
+                },
+              ].map((card) => (
+                <div key={card.step} className={`rounded-xl p-4 border ${card.tone}`}>
+                  <div className="text-[11px] font-bold opacity-85">{card.step}</div>
+                  <div className="text-xl font-black mt-1 tabular-nums">{formatMoney(card.amount)}</div>
+                  <div className="text-[11px] mt-1 opacity-80">{card.sub}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {yearEndFocus === 'historical_trend' ? (
+            /* 3-5 Year Historical Comparison & Strategic SO-1..SO-5 */
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+              <section className="lg:col-span-3 bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[#181c20]">
+                      แนวโน้มการใช้งบประมาณย้อนหลัง {historySpan} ปี ({historySpan === 3 ? '2567 – 2569' : '2565 – 2569'})
+                    </h3>
+                    <p className="text-xs text-[#79564b]">
+                      เทียบกรอบอนุมัติ ใช้จริง และกันเหลื่อมปีเพื่อตั้งฐานงบปี 2570
+                    </p>
+                  </div>
+                  <div className="inline-flex p-0.5 bg-[#f1f4f9] rounded-xl text-[11px] font-bold">
+                    {([3, 5] as const).map((span) => (
+                      <button
+                        key={span}
+                        onClick={() => setHistorySpan(span)}
+                        className={`px-3 py-1 rounded-lg cursor-pointer ${
+                          historySpan === span ? 'bg-white text-[#1d5031] shadow-xs' : 'text-[#564337]'
+                        }`}
+                      >
+                        ย้อนหลัง {span} ปี
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <ResponsiveContainer width="100%" height={270}>
+                  <BarChart data={historyChartData} barGap={6}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f4f9" vertical={false} />
+                    <XAxis dataKey="fiscalYear" tick={{ fontSize: 11, fill: '#564337', fontWeight: 700 }} axisLine={false} tickLine={false} />
+                    <YAxis tickFormatter={(v) => `${(v / 1000000).toFixed(0)}M`} tick={{ fontSize: 11, fill: '#79564b' }} axisLine={false} tickLine={false} width={44} />
+                    <Tooltip formatter={(v: any, name: any) => [formatMoney(Number(v)), name]} />
+                    <Bar dataKey="approvedPlan" name="กรอบอนุมัติ" fill="#cbd5e1" radius={[6, 6, 0, 0]} maxBarSize={30} />
+                    <Bar dataKey="actualSpent" name="ใช้จริง" fill="#366847" radius={[6, 6, 0, 0]} maxBarSize={30} />
+                    <Bar dataKey="carryOverAmount" name="กันเหลื่อมปี" fill="#e87722" radius={[6, 6, 0, 0]} maxBarSize={22} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </section>
+
+              <section className="lg:col-span-2 bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs space-y-4">
+                <h3 className="text-sm font-extrabold text-[#181c20]">ความสอดคล้อง 5 ยุทธศาสตร์ (EdPEx)</h3>
+                <div className="space-y-3.5">
+                  {categoryRows.map((cat) => (
+                    <div key={cat.id} className="space-y-1">
+                      <div className="flex justify-between text-xs gap-2">
+                        <span className="font-bold text-[#181c20]">
+                          {cat.code}: {cat.title}
+                        </span>
+                        <span className="font-bold text-[#1d5031] tabular-nums">{formatPercent(cat.pct)}</span>
+                      </div>
+                      <div className="w-full h-2 bg-[#f1f4f9] rounded-full overflow-hidden">
+                        <div className="h-full rounded-full bg-[#366847]" style={{ width: `${Math.min(100, cat.pct)}%` }} />
+                      </div>
+                      <div className="text-[10.5px] text-[#79564b] tabular-nums">
+                        ใช้จริง {formatMoney(cat.spent)} / กรอบ {formatMoney(cat.alloc)}
+                      </div>
                     </div>
-                    <div className="w-full h-2.5 bg-[#f1f4f9] rounded-full overflow-hidden">
+                  ))}
+                </div>
+              </section>
+            </div>
+          ) : (
+            /* Year-End Comparative Role Model vs Delayed/Reduce + FY 2570 Policy Matrix */
+            <div className="space-y-5">
+              {/* 2-Column Executive Comparison */}
+              <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="bg-[#f4fbf6] rounded-2xl p-5 border border-[#366847]/35 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-extrabold text-[#1d5031]">
+                      กลุ่มต้นแบบ (Role Model • ควรคงงบ / เพิ่มกรอบปี 2570)
+                    </h3>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#b8f0c5] text-[#1d5031] text-xs font-bold tabular-nums">
+                      เพิ่ม/คงกรอบ {yearEndPolicy.increaseCount + yearEndPolicy.maintainCount} หน่วย
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {yearEndHealth.roleModelUnits.map((u) => (
                       <div
-                        className="h-full rounded-full bg-[#e87722] transition-all duration-300"
-                        style={{ width: `${Math.min(100, cat.pct)}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Role Models vs Watchlist */}
-            <div className="lg:col-span-2 bg-white rounded-2xl p-6 shadow-xs space-y-5">
-              <div>
-                <h2 className="text-sm font-extrabold text-[#1d5031] mb-2.5">
-                  หน่วยงานเบิกจ่ายโดดเด่น
-                </h2>
-                <div className="space-y-2 text-xs">
-                  {health.roleModelUnits.slice(0, 4).map((u) => (
-                    <div key={u.code} className="flex items-center justify-between gap-2">
-                      <span className="text-[#181c20] truncate">{u.name}</span>
-                      <span className="font-bold text-[#366847] tabular-nums shrink-0">
-                        {formatPercent(u.utilizationPct)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-[#f1f4f9]">
-                <h2 className="text-sm font-extrabold text-[#93000a] mb-2.5">
-                  ภาพรวมรายการที่ควรติดตาม
-                </h2>
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="py-2.5 rounded-xl bg-[#fff5f5]">
-                    <div className="text-lg font-black text-[#ba1a1a] tabular-nums">
-                      {health.unstartedCount}
-                    </div>
-                    <div className="text-[10.5px] text-[#564337]">ยังไม่เริ่มเบิก</div>
-                  </div>
-                  <div className="py-2.5 rounded-xl bg-[#fff3e6]">
-                    <div className="text-lg font-black text-[#994700] tabular-nums">
-                      {health.delayedCount}
-                    </div>
-                    <div className="text-[10.5px] text-[#564337]">ช้ากว่าแผน</div>
-                  </div>
-                  <div className="py-2.5 rounded-xl bg-[#f1f4f9]">
-                    <div className="text-lg font-black text-[#181c20] tabular-nums">
-                      {health.carryOverCount}
-                    </div>
-                    <div className="text-[10.5px] text-[#564337]">ขอเหลื่อมปี</div>
+                        key={u.code}
+                        className="bg-white rounded-xl p-3 border border-[#366847]/20 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold text-[#181c20] truncate">{u.name} ({u.code})</div>
+                          <div className="text-[11px] text-[#366847]">
+                            {u.closedCount > 0
+                              ? `ปิดโครงการครบ ${formatCount(u.closedCount, 'รายการ')} • เบิกตรงเวลา On Cost · On Time`
+                              : `เบิกจ่ายตรงแผนแล้ว ${formatMoney(u.spent)} • On Cost · On Time`}
+                          </div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-[#eef6f0] text-[#1d5031] font-extrabold tabular-nums shrink-0">
+                          {formatPercent(u.utilizationPct)}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </div>
-            </div>
-          </section>
-        </div>
-      )}
 
-      {/* ==================== VIEW 3: YEARLY ==================== */}
-      {timeframe === 'year' && (
-        <div className="space-y-6">
-          {/* 3 Clean Spacious KPIs */}
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="bg-white rounded-2xl p-6 shadow-xs">
-              <p className="text-xs font-bold text-[#79564b]">กรอบงบประมาณทั้งปี 2569</p>
-              <p className="text-3xl font-black text-[#181c20] mt-2 tabular-nums">
-                {formatMoney(totalAllocated)}
-              </p>
-              <p className="text-xs text-[#79564b] mt-2">
-                ครอบคลุม {formatCount(projects.length, 'โครงการ')} · 37 หน่วยงาน
-              </p>
-            </div>
-
-            <div className="bg-white rounded-2xl p-6 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
-                <span>เบิกจ่ายสะสมทั้งปี</span>
-                <span className="text-[#366847] tabular-nums">{formatPercent(spentPct)}</span>
-              </div>
-              <p className="text-3xl font-black text-[#366847] mt-2 tabular-nums">
-                {formatMoney(spentDisplay)}
-              </p>
-              <p className="text-xs text-[#564337] mt-2">
-                เทียบเป้าหมายสิ้นปี 88–92%
-              </p>
-            </div>
-
-            <div className="bg-white rounded-2xl p-6 shadow-xs">
-              <p className="text-xs font-bold text-[#79564b]">งบสำรองกลาง &amp; คืนคลัง</p>
-              <p className="text-3xl font-black text-[#e87722] mt-2 tabular-nums">
-                {formatMoney(centralReserve)}
-              </p>
-              <p className="text-xs text-[#564337] mt-2 tabular-nums">
-                คืนกลางแล้ว {formatMoney(CENTRAL_RESERVE_BREAKDOWN.returnedToCentral)} • เหลื่อมปี {formatMoney(health.carryOverAmount)}
-              </p>
-            </div>
-          </section>
-
-          {/* Single Focused 3-Year / 5-Year Historical Chart */}
-          <section className="bg-white rounded-2xl p-6 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-extrabold text-[#181c20]">
-                  แนวโน้มการใช้งบประมาณย้อนหลัง {historySpan} ปี ({historySpan === 3 ? '2567 – 2569' : '2565 – 2569'})
-                </h2>
-                <p className="text-xs text-[#79564b]">
-                  เทียบกรอบอนุมัติ ยอดใช้จริง และยอดกันเงินเหลื่อมปี เพื่อใช้วางแผนงบประมาณปี 2570
-                </p>
-              </div>
-              <div className="flex items-center gap-3 flex-wrap">
-                <div className="inline-flex p-0.5 bg-[#f1f4f9] rounded-xl text-[11px] font-bold">
-                  {([3, 5] as const).map((span) => (
-                    <button
-                      key={span}
-                      onClick={() => setHistorySpan(span)}
-                      className={`px-3 py-1 rounded-lg cursor-pointer transition-all ${
-                        historySpan === span
-                          ? 'bg-white text-[#994700] shadow-xs font-extrabold'
-                          : 'text-[#564337]'
-                      }`}
-                    >
-                      ย้อนหลัง {span} ปี
-                    </button>
-                  ))}
+                <div className="bg-[#fff7f5] rounded-2xl p-5 border border-[#ba1a1a]/30 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-extrabold text-[#ba1a1a]">
+                      กลุ่มปิดช้า / ขอเหลื่อมปี (เสนอปรับลด / เกลี่ยกรอบงบปี 2570)
+                    </h3>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#ffdad6] text-[#ba1a1a] text-xs font-bold tabular-nums">
+                      ควรทบทวนกรอบ {yearEndPolicy.reduceCount} หน่วย
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {yearEndHealth.supportNeededUnits.map((u) => (
+                      <div
+                        key={u.code}
+                        className="bg-white rounded-xl p-3 border border-[#ba1a1a]/20 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold text-[#181c20] truncate">{u.name} ({u.code})</div>
+                          <div className="text-[11px] text-[#ba1a1a]">
+                            เลยกำหนด {formatCount(u.overdueCount, 'รายการ')} • เหลื่อมปี {formatMoney(u.carryOverAmount)}
+                          </div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-[#ffdad6] text-[#ba1a1a] font-extrabold tabular-nums shrink-0">
+                          {formatPercent(u.utilizationPct)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex items-center gap-3 text-xs font-bold">
-                  <span className="flex items-center gap-1.5 text-[#564337]">
-                    <span className="w-2.5 h-2.5 rounded-sm bg-[#cbd5e1]" /> กรอบอนุมัติ
-                  </span>
-                  <span className="flex items-center gap-1.5 text-[#994700]">
-                    <span className="w-2.5 h-2.5 rounded-sm bg-[#e87722]" /> ใช้จริง
-                  </span>
-                  <span className="flex items-center gap-1.5 text-[#743400]">
-                    <span className="w-2.5 h-2.5 rounded-sm bg-[#f3b27a]" /> เหลื่อมปี
-                  </span>
-                </div>
-              </div>
-            </div>
+              </section>
 
-            <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={historyChartData} barGap={6}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f4f9" vertical={false} />
-                <XAxis dataKey="fiscalYear" tick={{ fontSize: 12, fill: '#564337', fontWeight: 700 }} axisLine={false} tickLine={false} />
-                <YAxis
-                  tickFormatter={(v) => `${(v / 1000000).toFixed(0)}M`}
-                  tick={{ fontSize: 11, fill: '#79564b' }}
-                  axisLine={false}
-                  tickLine={false}
-                  width={44}
-                />
-                <Tooltip formatter={(v: any, name: any) => [formatMoney(Number(v)), name]} />
-                <Bar dataKey="approvedPlan" name="กรอบอนุมัติ" fill="#cbd5e1" radius={[6, 6, 0, 0]} maxBarSize={32} />
-                <Bar dataKey="actualSpent" name="ใช้จริง" fill="#e87722" radius={[6, 6, 0, 0]} maxBarSize={32} />
-                <Bar dataKey="carryOverAmount" name="กันเหลื่อมปี" fill="#f3b27a" radius={[6, 6, 0, 0]} maxBarSize={22} />
-              </BarChart>
-            </ResponsiveContainer>
-          </section>
+              {/* Policy Recommendation Table by Unit for FY 2570 Budgeting */}
+              <section className="bg-white rounded-2xl border border-[#ddc1b2]/40 shadow-xs overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-[#ebeef3] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[#181c20]">
+                      ข้อเสนอแนะเชิงนโยบายจัดสรรกรอบงบประมาณปี 2570 รายส่วนงาน
+                    </h3>
+                    <p className="text-[11px] text-[#79564b]">
+                      พิจารณาจากอัตราเบิกจ่ายเทียบแผน การปิดโครงการตรงเวลา และประวัติการกันเงินเหลื่อมปี
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 flex-wrap text-xs font-bold">
+                    {(
+                      [
+                        { id: 'all', label: `ทุกส่วนงาน (${yearEndPolicy.units.length})` },
+                        { id: 'increase', label: `ควรเพิ่มงบ (${yearEndPolicy.increaseCount})` },
+                        { id: 'maintain', label: `ควรคงงบ (${yearEndPolicy.maintainCount})` },
+                        { id: 'reduce', label: `ปรับลด/เกลี่ย (${yearEndPolicy.reduceCount})` },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        onClick={() => setPolicyFilter(f.id)}
+                        className={`px-2.5 py-1 rounded-lg cursor-pointer transition-colors ${
+                          policyFilter === f.id
+                            ? 'bg-[#366847] text-white'
+                            : 'bg-[#f1f4f9] text-[#564337] hover:bg-[#ebeef3]'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="bg-[#f8fafc] text-[#79564b] font-bold border-b border-[#e5e8ee]">
+                        <th className="py-2.5 px-4">หน่วยงาน</th>
+                        <th className="py-2.5 px-3 text-right">ตั้งขอ (ประมาณการ)</th>
+                        <th className="py-2.5 px-3 text-right">อนุมัติปี 2569</th>
+                        <th className="py-2.5 px-3 text-right">ใช้จริง (%)</th>
+                        <th className="py-2.5 px-3 text-right">คงเหลือ / เหลื่อมปี</th>
+                        <th className="py-2.5 px-4">แนวทางตั้งงบปี 2570</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#ebeef3]">
+                      {filteredPolicyUnits.slice(0, 12).map((u) => {
+                        const badgeCls =
+                          u.policyAction === 'increase'
+                            ? 'bg-[#b8f0c5] text-[#1d5031]'
+                            : u.policyAction === 'reduce'
+                            ? 'bg-[#ffdad6] text-[#ba1a1a]'
+                            : 'bg-[#eef4ff] text-[#1e40af]';
+                        return (
+                          <tr key={u.code} className="hover:bg-[#f8fafc]">
+                            <td className="py-3 px-4">
+                              <div className="font-bold text-[#181c20]">{u.name}</div>
+                              <div className="text-[11px] text-[#79564b]">{u.code} • {formatCount(u.projectCount, 'โครงการ')}</div>
+                            </td>
+                            <td className="py-3 px-3 text-right tabular-nums text-[#564337]">
+                              {formatMoney(u.requestedAmount, false)}
+                            </td>
+                            <td className="py-3 px-3 text-right tabular-nums font-semibold">
+                              {formatMoney(u.allocated, false)}
+                            </td>
+                            <td className="py-3 px-3 text-right tabular-nums font-bold text-[#366847]">
+                              {formatMoney(u.spent, false)} ({formatPercent(u.utilizationPct)})
+                            </td>
+                            <td className="py-3 px-3 text-right tabular-nums text-[#994700]">
+                              {formatMoney(u.remaining, false)}
+                            </td>
+                            <td className="py-3 px-4">
+                              <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}`}>
+                                {u.policyLabel}
+                              </span>
+                              <div className="text-[10.5px] text-[#564337] mt-0.5 line-clamp-1">{u.policyReason}</div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          )}
         </div>
       )}
     </div>

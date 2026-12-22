@@ -63,7 +63,6 @@ export function ProjectOwnerScreen({
   onContactSupport,
   onOpenProjectModal,
   onOpenCloseModal,
-  onExportReport,
 }: ProjectOwnerScreenProps) {
   const [activeSubTab, setActiveSubTab] = useState<OwnerSubTab>('projects');
 
@@ -282,16 +281,6 @@ export function ProjectOwnerScreen({
                 );
               })}
             </div>
-
-            {onExportReport && (
-              <button
-                onClick={() => onExportReport(filteredProjects.map((x) => x.prj))}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#181c20] text-xs font-bold shadow-xs hover:bg-[#ebeef3] transition-colors border border-[#ddc1b2]/50 cursor-pointer whitespace-nowrap"
-              >
-                <span className="material-symbols-outlined text-[17px] text-[#79564b]">download</span>
-                ส่งออกรายงาน
-              </button>
-            )}
 
             <button
               onClick={() => openCreateModalForProject()}

@@ -80,7 +80,6 @@ export const BudgetOfficerScreen = ({
   syncTime,
   onOpenProjectModal,
   onApprovePO,
-  onExportReport,
 }: BudgetOfficerScreenProps) => {
   const [activeSubTab, setActiveSubTab] = useState<OfficerSubTab>('control');
 
@@ -249,16 +248,6 @@ export const BudgetOfficerScreen = ({
               </button>
             ))}
           </div>
-
-          {onExportReport && (
-            <button
-              onClick={() => onExportReport(filteredProjects.map((x) => x.prj))}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#181c20] text-xs font-bold hover:bg-[#ebeef3] transition-colors border border-[#e5e8ee] cursor-pointer whitespace-nowrap"
-            >
-              <span className="material-symbols-outlined text-[16px] text-[#e87722]">download</span>
-              ส่งออก
-            </button>
-          )}
         </div>
       </section>
 
@@ -564,29 +553,32 @@ export const BudgetOfficerScreen = ({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[1040px]">
+              <table className="w-full text-left border-collapse min-w-[960px]">
                 <thead>
                   <tr className="bg-[#f8fafc] border-b border-[#ebeef3] text-[11px] font-bold text-[#79564b]">
-                    <th className="py-3 px-4">โครงการ / หน่วยงาน</th>
+                    <th className="py-3 px-4">โครงการ / หน่วยงาน (คลิกแถวเพื่อดูรายละเอียด)</th>
                     <th className="py-3 px-3 text-right">จัดสรร / จ่ายจริง (บาท)</th>
                     <th className="py-3 px-3 text-right">คงเหลือ (บาท)</th>
                     <th className="py-3 px-3">คืนงบ &amp; ผู้ยืนยัน</th>
                     <th className="py-3 px-3 text-right">สัปดาห์นี้ใช้ (บาท)</th>
                     <th className="py-3 px-3 text-right">แผนสัปดาห์หน้า (บาท)</th>
-                    <th className="py-3 px-3 text-center">สถานะ</th>
-                    <th className="py-3 px-4 text-right">รายละเอียด</th>
+                    <th className="py-3 px-4 text-center">สถานะ</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#ebeef3] text-xs">
                   {paginatedProjects.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-10 text-center text-[#79564b]">
+                      <td colSpan={7} className="py-10 text-center text-[#79564b]">
                         ไม่พบโครงการตามเงื่อนไขที่เลือก
                       </td>
                     </tr>
                   ) : (
                     paginatedProjects.map(({ prj, remaining, isClosed, overdue, weekly, refund }) => (
-                      <tr key={prj.id}>
+                      <tr
+                        key={prj.id}
+                        onClick={() => onOpenProjectModal(prj)}
+                        className="hover:bg-[#fff9f5] cursor-pointer transition-colors"
+                      >
                         <td className="py-3.5 px-4 max-w-[260px]">
                           <div className="flex items-center gap-1.5">
                             <span className="font-mono text-[10px] font-bold text-[#994700] bg-[#fff3e6] px-1.5 py-0.5 rounded">
@@ -642,7 +634,7 @@ export const BudgetOfficerScreen = ({
                             </div>
                           )}
                         </td>
-                        <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
                           {isClosed ? (
                             <span className="px-2.5 py-0.5 rounded-full bg-[#eef6f0] text-[#1d5031] text-[10.5px] font-bold">
                               ปิดแล้ว
@@ -656,14 +648,6 @@ export const BudgetOfficerScreen = ({
                               ตามแผน
                             </span>
                           )}
-                        </td>
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                          <button
-                            onClick={() => onOpenProjectModal(prj)}
-                            className="px-3 py-1.5 rounded-lg bg-[#f1f4f9] hover:bg-[#e0e3e8] text-[#181c20] text-[11px] font-bold cursor-pointer"
-                          >
-                            ดูรายละเอียด
-                          </button>
                         </td>
                       </tr>
                     ))

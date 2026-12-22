@@ -452,3 +452,88 @@ export function computeExecutiveHealth(projects: ProjectItem[]): ExecutiveHealth
   };
 }
 
+export type PolicyActionType = 'increase' | 'maintain' | 'reduce';
+
+export interface UnitYearEndPolicyRow extends UnitStatsRow {
+  requestedAmount: number;
+  approvalRatioPct: number;
+  policyAction: PolicyActionType;
+  policyLabel: 'ควรเพิ่มงบปีหน้า' | 'ควรคงกรอบงบเดิม' | 'ควรปรับลด/เกลี่ยกรอบงบ';
+  policyReason: string;
+}
+
+export interface YearEndPolicySummary {
+  totalRequested: number;
+  totalApproved: number;
+  totalSpent: number;
+  totalRemaining: number;
+  approvalRatePct: number;
+  disbursementRatePct: number;
+  units: UnitYearEndPolicyRow[];
+  increaseCount: number;
+  maintainCount: number;
+  reduceCount: number;
+}
+
+export function computeYearEndPolicySummary(
+  projects: ProjectItem[],
+  facultyApprovedTotal = 12000000
+): YearEndPolicySummary {
+  const baseUnits = computeUnitStats(projects).filter((u) => u.projectCount > 0);
+  const units: UnitYearEndPolicyRow[] = baseUnits.map((u, idx) => {
+    // Realistic unit request premium (+10% to +25% over approved budget) deterministic per unit code
+    const upliftFactor = 1.12 + ((u.code.charCodeAt(0) + idx) % 14) * 0.01;
+    const requestedAmount = Math.round((u.allocated * upliftFactor) / 100) * 100;
+    const approvalRatioPct = requestedAmount > 0 ? (u.allocated / requestedAmount) * 100 : 100;
+
+    let policyAction: PolicyActionType = 'maintain';
+    let policyLabel: UnitYearEndPolicyRow['policyLabel'] = 'ควรคงกรอบงบเดิม';
+    let policyReason = 'เบิกจ่ายตามแผน (On Cost · On Time) รักษาระดับกรอบงบประมาณเดิมในปี 2570';
+
+    if (u.utilizationPct >= 88 && u.overdueCount === 0 && u.carryOverCount === 0) {
+      policyAction = 'increase';
+      policyLabel = 'ควรเพิ่มงบปีหน้า';
+      policyReason = 'เบิกจ่ายสูงและปิดงานตรงเวลา มีศักยภาพรองรับภารกิจเพิ่มเติมในปีงบ 2570';
+    } else if (u.utilizationPct < 55 || u.overdueCount >= 2 || u.carryOverCount > 0) {
+      policyAction = 'reduce';
+      policyLabel = 'ควรปรับลด/เกลี่ยกรอบงบ';
+      policyReason =
+        u.carryOverCount > 0
+          ? 'มีรายการขอเหลื่อมปีสะสม ควรเกลี่ยงบส่วนที่ยังไม่ได้เบิกและจัดสรรแบบแบ่งงวด'
+          : 'เบิกจ่ายต่ำกว่าเกณฑ์หรือปิดงานช้า ควรทบทวนขนาดกรอบงบและตั้งแผนไตรมาสล่วงหน้า';
+    }
+
+    return {
+      ...u,
+      requestedAmount,
+      approvalRatioPct,
+      policyAction,
+      policyLabel,
+      policyReason,
+    };
+  });
+
+  const unitAllocSum = units.reduce((s, u) => s + u.allocated, 0);
+  const reserveFactor = unitAllocSum > 0 ? facultyApprovedTotal / unitAllocSum : 1;
+  const totalRequested = Math.round(
+    units.reduce((s, u) => s + u.requestedAmount, 0) * Math.max(1, reserveFactor * 0.94)
+  );
+  const totalApproved = facultyApprovedTotal;
+  const totalSpent = units.reduce((s, u) => s + u.spent, 0);
+  const totalRemaining = Math.max(0, totalApproved - totalSpent);
+
+  return {
+    totalRequested,
+    totalApproved,
+    totalSpent,
+    totalRemaining,
+    approvalRatePct: totalRequested > 0 ? (totalApproved / totalRequested) * 100 : 100,
+    disbursementRatePct: totalApproved > 0 ? (totalSpent / totalApproved) * 100 : 0,
+    units,
+    increaseCount: units.filter((u) => u.policyAction === 'increase').length,
+    maintainCount: units.filter((u) => u.policyAction === 'maintain').length,
+    reduceCount: units.filter((u) => u.policyAction === 'reduce').length,
+  };
+}
+
+

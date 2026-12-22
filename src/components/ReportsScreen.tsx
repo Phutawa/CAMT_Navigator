@@ -51,9 +51,6 @@ export const ReportsScreen = ({
 }: ReportsScreenProps) => {
   const [activeTab, setActiveTab] = useState<'kpis' | 'custom_builder' | 'carryover_imprest' | 'policy'>('kpis');
   const [appliedRecommendations, setAppliedRecommendations] = useState<number[]>([]);
-  const [aiQuery, setAiQuery] = useState('');
-  const [aiResponse, setAiResponse] = useState<string | null>(null);
-  const [isAiExpanded, setIsAiExpanded] = useState(false);
   const [benchmarkSegment, setBenchmarkSegment] = useState<'academic' | 'research' | 'student' | 'service' | 'support'>('student');
 
   // Custom Column Report Builder + Cross-Project Expense Sub-Category Search state
@@ -76,21 +73,6 @@ export const ReportsScreen = ({
 
   const roleProfile = ROLE_PROFILES[currentRole];
   const healthSummary = useMemo(() => computeExecutiveHealth(projects), [projects]);
-
-  const handleAiSubmit = (customQuery?: string) => {
-    const q = customQuery !== undefined ? customQuery : aiQuery;
-    if (q.includes('2569') || q.includes('ดิจิทัลเกม') || q.includes('ดูงาน')) {
-      setAiResponse(
-        `รายงานโครงการ 2569-DG-P1-001: ศึกษาดูงานนักศึกษาดิจิทัลเกม ปี 3 วงเงิน ${formatMoney(
-          386000
-        )} ได้รับการอนุมัติผ่านระบบ CMU ERP เรียบร้อย รหัสบัญชี Fund3D: 0201001 Act3D: 690101010000022 ID3D: 69222D532C00120`
-      );
-    } else {
-      setAiResponse(
-        `ประมวลผลข้อมูลสำหรับ: "${q}" - จากฐานข้อมูล CMU ERP พบว่าประสิทธิภาพการใช้จ่ายรวมอยู่ที่ 92.40% และมีโครงการขอเหลื่อมปีสะสม 3 โครงการ`
-      );
-    }
-  };
 
   const toggleColumn = (col: ExportColumnKey) => {
     setSelectedColumns((prev) =>
@@ -254,82 +236,6 @@ export const ReportsScreen = ({
 
         {/* Content Area */}
         <div className="p-6 bg-[#f7f9ff] space-y-6 rounded-b-2xl">
-          {/* AI Assistant Strip */}
-          <div className="bg-white rounded-xl p-3 shadow-xs border border-[#e87722]/30 flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <button
-                onClick={() => setIsAiExpanded(!isAiExpanded)}
-                className="flex items-center gap-2.5 text-left cursor-pointer group"
-              >
-                <div className="w-7 h-7 rounded-lg bg-[#fff5ef] border border-[#ffdbc8] flex items-center justify-center text-[#e87722]">
-                  <span className="material-symbols-outlined text-[18px]">smart_toy</span>
-                </div>
-                <div>
-                  <span className="font-bold text-xs sm:text-sm text-[#181c20] group-hover:text-[#e87722]">
-                    ผู้ช่วย AI สรุปรายงานและตอบคำถามงบประมาณ
-                  </span>
-                </div>
-              </button>
-              <button
-                onClick={() => setIsAiExpanded(!isAiExpanded)}
-                className="text-[11px] font-bold text-[#e87722] bg-[#fff5ef] px-2.5 py-1 rounded-lg border border-[#ffdbc8] cursor-pointer"
-              >
-                {isAiExpanded ? 'ย่อหน้าต่าง' : 'เปิดถาม AI'}
-              </button>
-            </div>
-
-            {isAiExpanded && (
-              <div className="pt-2 border-t border-[#e5e8ee] space-y-3">
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={aiQuery}
-                    onChange={(e) => setAiQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleAiSubmit();
-                    }}
-                    placeholder="พิมพ์ถามข้อมูลรายงาน เช่น วิเคราะห์งบโครงการ 2569-DG-P1-001 หรือ สรุปโครงการขอเหลื่อมปี..."
-                    className="flex-1 bg-[#f1f4f9] rounded-xl px-4 py-2 text-xs text-[#181c20] outline-none"
-                  />
-                  <button
-                    onClick={() => handleAiSubmit()}
-                    className="bg-[#e87722] hover:bg-[#994700] text-white px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
-                  >
-                    ถาม
-                  </button>
-                </div>
-
-                {aiResponse && (
-                  <div className="p-3 bg-[#FFF7F0] border border-[#ffdbc8] rounded-xl text-xs text-[#743400] flex items-start justify-between gap-2">
-                    <p className="leading-relaxed font-medium">{aiResponse}</p>
-                    <button onClick={() => setAiResponse(null)} className="text-[#994700] cursor-pointer">
-                      <span className="material-symbols-outlined text-[16px]">close</span>
-                    </button>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={() => handleAiSubmit('2569-DG-P1-001')}
-                    className="text-[10px] px-2.5 py-1 bg-[#FFF7F0] text-[#e87722] border border-[#ffdbc8] rounded-full font-bold cursor-pointer"
-                  >
-                    วิเคราะห์งบดูงานดิจิทัลเกม 2569-DG-P1-001 ({formatMoney(386000)})
-                  </button>
-                  <button
-                    onClick={() =>
-                      setAiResponse(
-                        `ตรวจพบรายการเบิกจ่ายล่าช้าในหมวดจัดซื้อครุภัณฑ์ และเสนอแนะให้ติดตามยอดคืนงบกลาง ${formatMoney(840000)}`
-                      )
-                    }
-                    className="text-[10px] px-2.5 py-1 bg-[#FFF7F0] text-[#e87722] border border-[#ffdbc8] rounded-full cursor-pointer"
-                  >
-                    ตรวจจับรายการงบประมาณค้างเบิกจ่ายทั้งวิทยาลัย
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
           {/* TAB 1: KPIs & 5 Strategic Benchmarks (Zero ฿, .00 everywhere) */}
           {activeTab === 'kpis' && (
             <div className="space-y-6">

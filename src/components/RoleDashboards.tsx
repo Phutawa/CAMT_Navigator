@@ -139,7 +139,6 @@ export const ViceDeanDashboard = ({
   searchQuery,
   onOpenProjectModal,
   onSendFollowUpNotice,
-  onExportReport,
   viewMode = 'units',
   portfolioId,
   onChangePortfolioId,
@@ -267,14 +266,6 @@ export const ViceDeanDashboard = ({
             >
               <span className="material-symbols-outlined text-[15px]">forward_to_inbox</span>
               สอบถามงานแผน
-            </button>
-
-            <button
-              onClick={() => onExportReport?.(visibleProjects)}
-              className="px-3 py-1.5 rounded-xl bg-white border border-[#ddc1b2]/50 text-xs font-bold text-[#181c20] hover:bg-[#ebeef3] flex items-center gap-1 cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[15px]">download</span>
-              ส่งออก
             </button>
           </div>
         </div>
@@ -612,7 +603,6 @@ export const UnitHeadDashboard = ({
   searchQuery,
   onOpenProjectModal,
   onSendFollowUpNotice,
-  onExportReport,
 }: UnitHeadDashboardProps) => {
   const [selectedPersonaId, setSelectedPersonaId] = useState<string>(UNIT_HEAD_PERSONAS[0].id);
   const [activeSubUnitCode, setActiveSubUnitCode] = useState<string>('ALL_SUPERVISED');
@@ -756,14 +746,6 @@ export const UnitHeadDashboard = ({
                 </button>
               ))}
             </div>
-
-            <button
-              onClick={() => onExportReport?.(unitProjects)}
-              className="px-3 py-1.5 rounded-xl bg-white border border-[#ddc1b2]/50 text-xs font-bold text-[#181c20] hover:bg-[#ebeef3] flex items-center gap-1 cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[15px]">download</span>
-              ส่งออก
-            </button>
           </div>
         </div>
 
