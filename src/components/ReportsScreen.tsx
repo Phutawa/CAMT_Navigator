@@ -255,7 +255,7 @@ export const ReportsScreen = ({
         {/* Content Area */}
         <div className="p-6 bg-[#f7f9ff] space-y-6 rounded-b-2xl">
           {/* TAB 1: KPIs & 5 Strategic Benchmarks (Zero ฿, .00 everywhere) */}
-          {activeTab === 'kpis' && (
+          {false && (
             <div className="space-y-8">
               <section className="space-y-2">
                 <p className="text-xs font-bold text-[#79564b]">ภาพรวมงบประมาณ · ข้อมูลโครงการ {formatCount(projects.length, 'โครงการ')}</p>
@@ -346,7 +346,7 @@ export const ReportsScreen = ({
             </div>
           )}
 
-          {false && (
+          {activeTab === 'kpis' && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-white p-4 rounded-xl border border-[#ddc1b2]/30 shadow-xs">

@@ -501,8 +501,6 @@ export const OverviewScreen = ({
                   />
                 </div>
               </div>
-                </div>
-              </div>
             </div>
           </section>
 

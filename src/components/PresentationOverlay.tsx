@@ -265,7 +265,6 @@ export const PresentationOverlay = ({
   const [scrollProgress, setScrollProgress] = useState(0);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const wheelLockRef = useRef<number>(0);
 
   const activeScopeProjects = useMemo(
     () => (purpose === 'in_year' ? projects.filter((p) => p.quarter !== 'q4') : projects),
@@ -558,24 +557,6 @@ export const PresentationOverlay = ({
     setScrollProgress(Math.min(100, Math.max(0, (el.scrollTop / maxScroll) * 100)));
   };
 
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    const el = containerRef.current;
-    if (!el || Math.abs(e.deltaY) < 42) return;
-    const now = Date.now();
-    if (now - wheelLockRef.current < 850) return;
-
-    const atTop = el.scrollTop <= 2;
-    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
-
-    if (e.deltaY > 42 && atBottom && layer < 3) {
-      wheelLockRef.current = now;
-      goToLayer((layer + 1) as PresentationLayer);
-    } else if (e.deltaY < -42 && atTop && layer > 1) {
-      wheelLockRef.current = now;
-      goToLayer((layer - 1) as PresentationLayer);
-    }
-  };
-
   const scrollToSection = (sectionId: string) => {
     const el = document.getElementById(sectionId);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -639,7 +620,6 @@ export const PresentationOverlay = ({
     <div
       ref={containerRef}
       onScroll={handleScroll}
-      onWheel={handleWheel}
       className="fixed inset-0 z-40 overflow-y-auto bg-[#faf7f4] text-[#181c20] pb-16"
     >
       {/* Luminous Frosted Microsite Header */}
