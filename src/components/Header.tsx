@@ -157,33 +157,6 @@ export const Header = ({
 
         {/* Right Info & Actions (No Clutter / No Return-Fund button in top navbar) */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          {/* Quick Role Switcher Pills (Module 4: 4 tiers + Owner) */}
-          {onChangeRole && (
-            <div className="hidden lg:flex items-center gap-1 bg-white p-1 rounded-xl border border-[#ddc1b2]/50 shadow-xs">
-              {(['executive', 'unit_head', 'budget_officer', 'project_owner'] as UserRole[]).map(
-                (r) => {
-                  const prof = ROLE_PROFILES[r];
-                  const active = currentRole === r;
-                  return (
-                    <button
-                      key={r}
-                      onClick={() => onChangeRole(r)}
-                      className={`px-2 py-1 rounded-lg text-[10.5px] font-bold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap ${
-                        active
-                          ? 'bg-[#e87722] text-white shadow-xs'
-                          : 'text-[#564337] hover:bg-[#f1f4f9]'
-                      }`}
-                      title={prof.label}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : prof.dotColor}`} />
-                      <span>{prof.shortLabel}</span>
-                    </button>
-                  );
-                }
-              )}
-            </div>
-          )}
-
           {/* Presentation Mode Toggle */}
           {onTogglePresentationMode && (
             <button
@@ -201,18 +174,6 @@ export const Header = ({
               <span>{isPresentationMode ? 'ออกจากนำเสนอ' : 'โหมดนำเสนอ'}</span>
             </button>
           )}
-
-          {/* Refresh sync */}
-          <button
-            onClick={onRefreshSync}
-            className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#ddc1b2]/50 shadow-xs text-[0.75rem] text-[#564337] hover:bg-[#ebeef3] transition-colors cursor-pointer"
-            data-tooltip="กดเพื่ออัปเดตข้อมูลล่าสุด"
-          >
-            <span className="material-symbols-outlined text-[16px] text-[#e87722]">sync</span>
-            <span>
-              ซิงก์: <strong className="text-[#181c20]">{syncTime}</strong>
-            </span>
-          </button>
 
           {/* Notification Button */}
           <div className="relative" ref={notifRef}>
