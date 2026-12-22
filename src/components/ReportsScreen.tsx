@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { INITIAL_DEPARTMENTS, ProjectItem, QuarterType } from '../data/mockData';
+import { INITIAL_CATEGORIES, INITIAL_DEPARTMENTS, ProjectItem, QuarterType } from '../data/mockData';
 import { ROLE_PROFILES, UserRole } from '../data/roleData';
 import {
   ALL_STANDARD_SUBCATEGORIES,
@@ -11,6 +11,7 @@ import { formatMoney, formatPercent, formatCount } from '../utils/formatters';
 
 interface ReportsScreenProps {
   currentRole?: UserRole;
+  unitHeadGroupLabel?: string;
   onExportReport?: (customProjects?: ProjectItem[]) => void;
   onSignedSuccess: () => void;
   projects?: ProjectItem[];
@@ -45,11 +46,13 @@ const EXPORT_COLUMN_OPTIONS: { key: ExportColumnKey; label: string }[] = [
 
 export const ReportsScreen = ({
   currentRole = 'executive',
+  unitHeadGroupLabel,
   onExportReport,
   projects = [],
   onExportProjectReport,
   onOpenProject,
 }: ReportsScreenProps) => {
+  const isUnitHead = currentRole === 'unit_head';
   const [activeTab, setActiveTab] = useState<'kpis' | 'custom_builder' | 'carryover_imprest' | 'policy'>('kpis');
   const [appliedRecommendations, setAppliedRecommendations] = useState<number[]>([]);
   const [benchmarkSegment, setBenchmarkSegment] = useState<'academic' | 'research' | 'student' | 'service' | 'support'>('student');
@@ -95,13 +98,31 @@ export const ReportsScreen = ({
     })).sort((a, b) => a.pct - b.pct).slice(0, 5);
   }, [projects]);
 
-  const strategicTabs = [
-    { id: 'student' as const, label: 'พัฒนานักศึกษา (SO-1)', budget: 1650000, spent: 1120000, disbPct: 67.88, kpiScore: '94.00%' },
-    { id: 'academic' as const, label: 'วิชาการ (SO-2)', budget: 2450000, spent: 1720000, disbPct: 70.20, kpiScore: '92.00%' },
-    { id: 'research' as const, label: 'วิจัย (SO-3)', budget: 1680000, spent: 1150000, disbPct: 68.45, kpiScore: '89.00%' },
-    { id: 'service' as const, label: 'บริการวิชาการ (SO-4)', budget: 1220000, spent: 780000, disbPct: 63.93, kpiScore: '88.00%' },
-    { id: 'support' as const, label: 'สนับสนุน (SO-5)', budget: 1550000, spent: 1050000, disbPct: 67.74, kpiScore: '95.00%' },
-  ];
+  const strategicTabs = useMemo(() => {
+    const defaultTabs = [
+      { id: 'student' as const, label: 'พัฒนานักศึกษา (SO-1)', budget: 1650000, spent: 1120000, disbPct: 67.88, kpiScore: '94.00%' },
+      { id: 'academic' as const, label: 'วิชาการ (SO-2)', budget: 2450000, spent: 1720000, disbPct: 70.20, kpiScore: '92.00%' },
+      { id: 'research' as const, label: 'วิจัย (SO-3)', budget: 1680000, spent: 1150000, disbPct: 68.45, kpiScore: '89.00%' },
+      { id: 'service' as const, label: 'บริการวิชาการ (SO-4)', budget: 1220000, spent: 780000, disbPct: 63.93, kpiScore: '88.00%' },
+      { id: 'support' as const, label: 'สนับสนุน (SO-5)', budget: 1550000, spent: 1050000, disbPct: 67.74, kpiScore: '95.00%' },
+    ];
+    if (!isUnitHead) return defaultTabs;
+
+    return INITIAL_CATEGORIES.map((category) => {
+      const categoryProjects = projects.filter((project) => project.category === category.id);
+      const budget = categoryProjects.reduce((sum, project) => sum + project.allocated, 0);
+      const spent = categoryProjects.reduce((sum, project) => sum + project.spent, 0);
+      const health = computeExecutiveHealth(categoryProjects);
+      return {
+        id: category.id as 'student' | 'academic' | 'research' | 'service' | 'support',
+        label: `${category.title} (${category.code})`,
+        budget,
+        spent,
+        disbPct: budget > 0 ? (spent / budget) * 100 : 0,
+        kpiScore: `${formatPercent(health.onCostOnTimePct)}`,
+      };
+    });
+  }, [isUnitHead, projects]);
   const activeStrategicTab = strategicTabs.find((s) => s.id === benchmarkSegment) || strategicTabs[0];
 
   const toggleColumn = (col: ExportColumnKey) => {
@@ -218,6 +239,9 @@ export const ReportsScreen = ({
               <h1 className="text-xl lg:text-2xl font-extrabold text-[#181c20] tracking-tight">
                 รายงานสรุป สถิติเปรียบเทียบ
               </h1>
+              {unitHeadGroupLabel && (
+                <p className="mt-1 text-xs font-bold text-[#994700]">ขอบเขตข้อมูล: {unitHeadGroupLabel}</p>
+              )}
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -350,25 +374,26 @@ export const ReportsScreen = ({
             <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-white p-4 rounded-xl border border-[#ddc1b2]/30 shadow-xs">
-                  <span className="text-lg font-extrabold text-[#181c20] block">ประสิทธิภาพการใช้งบ</span>
+                  <span className="text-lg font-extrabold text-[#181c20] block">{isUnitHead ? 'อัตราเบิกจ่ายของกลุ่มงาน' : 'ประสิทธิภาพการใช้งบ'}</span>
                   <div className="text-2xl font-black text-[#181c20] mt-2 tabular-nums">
-                    92.40% <span className="text-xs text-[#366847] font-bold">+4.10%</span>
+                    {isUnitHead ? formatPercent(reportTotals.allocated > 0 ? (reportTotals.spent / reportTotals.allocated) * 100 : 0) : '92.40%'}{' '}
+                    <span className="text-xs text-[#366847] font-bold">{isUnitHead ? 'จากงบกลุ่มงาน' : '+4.10%'}</span>
                   </div>
-                  <div className="text-xs text-[#366847] font-semibold mt-1">สูงกว่าเป้าหมาย EdPEx</div>
+                  <div className="text-xs text-[#366847] font-semibold mt-1">{isUnitHead ? `${formatCount(projects.length, 'โครงการ')} ในขอบเขต` : 'สูงกว่าเป้าหมาย EdPEx'}</div>
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border border-[#ddc1b2]/30 shadow-xs">
-                  <span className="text-lg font-extrabold text-[#181c20] block">ดัชนีความคุ้มค่าโครงการ</span>
+                  <span className="text-lg font-extrabold text-[#181c20] block">{isUnitHead ? 'โครงการในกลุ่มงาน' : 'ดัชนีความคุ้มค่าโครงการ'}</span>
                   <div className="text-2xl font-black text-[#e87722] mt-2 tabular-nums">
-                    4.65 <span className="text-xs text-[#79564b] font-normal">/ 5.00</span>
+                    {isUnitHead ? formatCount(projects.length, 'โครงการ') : <>4.65 <span className="text-xs text-[#79564b] font-normal">/ 5.00</span></>}
                   </div>
-                  <div className="text-xs text-[#564337] mt-1">ครอบคลุม 186 โครงการ (37 ส่วนงาน)</div>
+                  <div className="text-xs text-[#564337] mt-1">{isUnitHead ? 'ใช้ข้อมูลจากแดชบอร์ดหน่วยงาน' : 'ครอบคลุม 186 โครงการ (37 ส่วนงาน)'}</div>
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border border-[#ddc1b2]/30 shadow-xs">
-                  <span className="text-lg font-extrabold text-[#181c20] block">คืนงบกลาง</span>
+                  <span className="text-lg font-extrabold text-[#181c20] block">{isUnitHead ? 'คงเหลือในกลุ่มงาน' : 'คืนงบกลาง'}</span>
                   <div className="text-2xl font-black text-[#181c20] mt-2 tabular-nums">
-                    {formatMoney(840000)}
+                    {formatMoney(isUnitHead ? reportTotals.remaining : 840000)}
                   </div>
                 </div>
 
