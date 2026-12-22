@@ -16,6 +16,7 @@ import {
 } from '../data/roleData';
 import { WorkflowPipeline } from './WorkflowPipeline';
 import { formatMoney, formatPercent, formatCount } from '../utils/formatters';
+import { OFFICER_UNIT_ASSIGNMENTS } from '../data/unitHeadScope';
 
 interface ProjectOwnerScreenProps {
   projects: ProjectItem[];
@@ -31,6 +32,10 @@ interface ProjectOwnerScreenProps {
   onOpenProjectModal: (prj: ProjectItem) => void;
   onOpenCloseModal?: (prj: ProjectItem) => void;
   onExportReport?: (customProjects?: ProjectItem[]) => void;
+  staffUnitCode?: string;
+  staffUnitName?: string;
+  staffUnitGroupLabel?: string;
+  onChangeStaffUnit?: (unitCode: string) => void;
 }
 
 type OwnerSubTab = 'projects' | 'tracking' | 'contacts';
@@ -64,9 +69,15 @@ export function ProjectOwnerScreen({
   onContactSupport,
   onOpenProjectModal,
   onOpenCloseModal,
+  staffUnitCode,
+  staffUnitName,
+  staffUnitGroupLabel,
+  onChangeStaffUnit,
 }: ProjectOwnerScreenProps) {
   const [activeSubTab, setActiveSubTab] = useState<OwnerSubTab>('projects');
-  const [selectedStrategicGroup, setSelectedStrategicGroup] = useState('student');
+  const [selectedStrategicGroup, setSelectedStrategicGroup] = useState(
+    () => (staffUnitCode ? projects[0]?.category || 'academic' : 'student')
+  );
 
   // Project filters
   const [localSearch, setLocalSearch] = useState('');
@@ -103,9 +114,12 @@ export function ProjectOwnerScreen({
 
   // Projects assigned to this Project Owner (Single Source of Truth shared across tabs)
   const ownerAllProjects = useMemo(() => {
+    if (staffUnitCode) {
+      return projects;
+    }
     const owned = projects.filter((p) => isProjectOwnedByCurrentOwner(p));
     return (owned.length > 0 ? owned : projects.slice(0, 8)).filter((project) => project.category === selectedStrategicGroup);
-  }, [projects, selectedStrategicGroup]);
+  }, [projects, selectedStrategicGroup, staffUnitCode]);
 
   const effectiveSearch = (localSearch || searchQuery).trim().toLowerCase();
 
@@ -153,8 +167,9 @@ export function ProjectOwnerScreen({
 
   const ownerRequests = useMemo(() => {
     return requests.filter((r) => {
-      const isOwned =
-        ownerProjectCodes.has(r.projectCode) || isProjectOwnedByCurrentOwner(r);
+      const isOwned = staffUnitCode
+        ? r.deptCode === staffUnitCode && ownerProjectCodes.has(r.projectCode)
+        : ownerProjectCodes.has(r.projectCode) || isProjectOwnedByCurrentOwner(r);
       if (!isOwned) return false;
       if (selectedQuarter !== 'all') {
         const reqQuarter = r.quarter || 'q3';
@@ -162,7 +177,7 @@ export function ProjectOwnerScreen({
       }
       return true;
     });
-  }, [requests, ownerProjectCodes, selectedQuarter]);
+  }, [requests, ownerProjectCodes, selectedQuarter, staffUnitCode]);
 
   const actionNeededRequests = ownerRequests.filter((r) => r.statusBadge === 'ขอเอกสารเพิ่มเติม');
 
@@ -207,8 +222,8 @@ export function ProjectOwnerScreen({
       projectCode: chosenProject?.code || 'PRJ-2569-SE01',
       projectTitle:
         chosenProject?.title || 'โครงการปรับปรุงห้องปฏิบัติการ AI & Software Architecture',
-      deptCode: 'BSC-SE',
-      deptName: chosenProject?.dept || 'ป.ตรี หลักสูตรวิศวกรรมซอฟต์แวร์ (นานาชาติ)',
+      deptCode: staffUnitCode || 'BSC-SE',
+      deptName: staffUnitName || chosenProject?.dept || 'ป.ตรี หลักสูตรวิศวกรรมซอฟต์แวร์ (นานาชาติ)',
       requesterName: 'รศ.ดร. อนันต์ วรคุณากร',
       requesterContact: 'anan.w@cmu.ac.th · ภายใน 2612',
       requestType,
@@ -257,22 +272,46 @@ export function ProjectOwnerScreen({
             <h1 className="text-2xl lg:text-3xl font-extrabold text-[#181c20] tracking-tight">
               โครงการและคำขอของฉัน
             </h1>
+            {staffUnitName && (
+              <p className="mt-1 text-xs font-semibold text-[#994700]">
+                {staffUnitGroupLabel} · หน่วยงานของเจ้าหน้าที่: {staffUnitName}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-2 flex-wrap shrink-0">
-            <select
-              id="owner-strategic-group"
-              aria-label="กลุ่มยุทธศาสตร์"
-              value={selectedStrategicGroup}
-              onChange={(event) => setSelectedStrategicGroup(event.target.value)}
-              className="w-full sm:w-auto min-w-[220px] rounded-xl border border-[#ddc1b2]/60 bg-white px-3 py-1.5 text-xs font-bold text-[#181c20]"
-            >
-              {INITIAL_CATEGORIES.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.code}: {group.title}
-                </option>
-              ))}
-            </select>
+            {staffUnitCode ? (
+              <select
+                aria-label="หน่วยงานของเจ้าหน้าที่"
+                value={staffUnitCode}
+                onChange={(event) => onChangeStaffUnit?.(event.target.value)}
+                className="w-full sm:w-auto min-w-[250px] rounded-xl border border-[#ddc1b2]/60 bg-white px-3 py-1.5 text-xs font-bold text-[#994700]"
+              >
+                {Array.from(new Set(OFFICER_UNIT_ASSIGNMENTS.map((unit) => unit.groupLabel))).map((groupLabel) => (
+                  <optgroup key={groupLabel} label={groupLabel}>
+                    {OFFICER_UNIT_ASSIGNMENTS.filter((unit) => unit.groupLabel === groupLabel).map((unit) => (
+                      <option key={unit.code} value={unit.code}>
+                        {unit.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            ) : (
+              <select
+                id="owner-strategic-group"
+                aria-label="กลุ่มยุทธศาสตร์"
+                value={selectedStrategicGroup}
+                onChange={(event) => setSelectedStrategicGroup(event.target.value)}
+                className="w-full sm:w-auto min-w-[220px] rounded-xl border border-[#ddc1b2]/60 bg-white px-3 py-1.5 text-xs font-bold text-[#181c20]"
+              >
+                {INITIAL_CATEGORIES.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.code}: {group.title}
+                  </option>
+                ))}
+              </select>
+            )}
 
             {/* Quarter Selector */}
             <div className="inline-flex p-1 bg-[#ebeef3] rounded-xl shadow-xs text-xs font-bold overflow-x-auto max-w-full">
