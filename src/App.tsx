@@ -429,7 +429,7 @@ export default function App() {
       {/* Main Content Area - shifts dynamically with sidebar width */}
       <div
         className={`flex-1 min-w-0 w-full transition-all duration-300 ease-in-out ${
-          isPresentationMode ? 'pl-0' : isSidebarCollapsed ? 'pl-20' : 'pl-64'
+          isPresentationMode ? 'pl-0' : isSidebarCollapsed ? 'pl-20' : 'pl-56'
         }`}
       >
         <Header
@@ -448,7 +448,7 @@ export default function App() {
           onTogglePresentationMode={() => setIsPresentationMode((v) => !v)}
         />
 
-        <main className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-22 pb-12 min-w-0">
+        <main className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-8 min-w-0">
           {currentTab === 'budget_officer' && (
             <BudgetOfficerScreen
               projects={projects}

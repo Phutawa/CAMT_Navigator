@@ -239,7 +239,7 @@ export function ProjectOwnerScreen({
   return (
     <div className="space-y-6">
       {/* Sticky Top Role Banner & Sub-navigation */}
-      <section className="sticky top-20 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-3">
+      <section className="sticky top-16 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-3">
         <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
             <h1 className="text-2xl lg:text-3xl font-extrabold text-[#181c20] tracking-tight">

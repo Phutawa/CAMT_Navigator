@@ -149,6 +149,7 @@ export const ViceDeanDashboard = ({
   type ViceDeanPortfolioId = (typeof VICE_DEAN_PORTFOLIOS)[number]['id'];
   const [localPortfolioId, setLocalPortfolioId] = useState<ViceDeanPortfolioId>('academic_curriculum');
   const [localUnitFilter, setLocalUnitFilter] = useState<string>('all');
+  const [unitMatrixView, setUnitMatrixView] = useState<'by_unit' | 'by_type'>('by_unit');
   const [onlyLagging, setOnlyLagging] = useState(false);
   const [notifyTarget, setNotifyTarget] = useState<string | null>(null);
 
@@ -213,7 +214,7 @@ export const ViceDeanDashboard = ({
   return (
     <div className="space-y-6">
       {/* Pinned Sticky Top Bar (Keeps active Portfolio & Unit Selection visible while scrolling) */}
-      <section className="sticky top-20 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-2.5">
+      <section className="sticky top-16 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-2.5">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 flex-wrap">
             <span className="px-2.5 py-0.5 rounded-full bg-[#eef6f0] border border-[#366847]/40 text-[#1d5031] text-[11px] font-bold">
@@ -306,56 +307,71 @@ export const ViceDeanDashboard = ({
         })}
       </section>
 
-      {/* Macro vs Supervised Portfolio Comparison KPIs (shown in units view) */}
+      {/* Macro vs Supervised Portfolio Comparison KPIs with Thin Progress Bars (WF-23 / WF-24) */}
       {viewMode === 'units' && (
-      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-[#f8fafc] rounded-2xl p-5 border border-slate-200">
+      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs space-y-2">
           <span className="text-xs font-bold text-[#79564b]">อ้างอิงภาพรวมทั้งคณะ (Macro)</span>
-          <div className="text-xl font-black text-[#181c20] mt-2 tabular-nums">
+          <div className="text-lg font-black text-[#181c20] tabular-nums">
             {formatMoney(facultySpent)} / {formatMoney(facultyAllocated)}
           </div>
-          <div className="text-xs text-[#366847] font-bold mt-1 tabular-nums">
+          <div className="w-full h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
+            <div className="h-full rounded-full bg-[#366847]" style={{ width: `${Math.min(100, facultyPct)}%` }} />
+          </div>
+          <div className="text-xs text-[#366847] font-bold tabular-nums">
             อัตราเบิกจ่ายรวมทั้งคณะ {formatPercent(facultyPct)}
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border-2 border-[#366847]/60 shadow-xs">
+        <div className="bg-white rounded-xl p-4 border-2 border-[#366847]/60 shadow-xs space-y-2">
           <span className="text-xs font-bold text-[#1d5031]">
             งบหน่วยงานในกำกับ ({formatCount(activePortfolio.unitCodes.length, 'หน่วย')})
           </span>
-          <div className="text-xl font-black text-[#181c20] mt-2 tabular-nums">
+          <div className="text-lg font-black text-[#181c20] tabular-nums">
             {formatMoney(portAllocated)}
           </div>
-          <div className="text-xs text-[#564337] mt-1 tabular-nums">
+          <div className="w-full h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
+            <div className="h-full rounded-full bg-[#366847]" style={{ width: `${Math.min(100, facultyAllocated > 0 ? (portAllocated / facultyAllocated) * 100 : 0)}%` }} />
+          </div>
+          <div className="text-xs text-[#564337] tabular-nums">
             ครอบคลุม {formatCount(portfolioProjects.length, 'โครงการ')}
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs">
+        <div className="bg-white rounded-xl p-4 border border-[#ddc1b2]/40 shadow-xs space-y-2">
           <span className="text-xs font-bold text-[#366847]">เบิกจ่ายจริงในสายงาน</span>
-          <div className="text-xl font-black text-[#366847] mt-2 tabular-nums">
+          <div className="text-lg font-black text-[#366847] tabular-nums">
             {formatMoney(portSpent)}
           </div>
-          <div className="text-xs font-bold text-[#366847] mt-1 tabular-nums">
+          <div className="w-full h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
+            <div className="h-full rounded-full bg-[#366847]" style={{ width: `${Math.min(100, portPct)}%` }} />
+          </div>
+          <div className="text-xs font-bold text-[#366847] tabular-nums">
             คิดเป็น {formatPercent(portPct)} (เหลือ {formatMoney(Math.max(0, portAllocated - portSpent))})
           </div>
         </div>
 
-        <div className="bg-[#fff5f5] rounded-2xl p-5 border border-[#ba1a1a]/30 shadow-xs">
+        <div className="bg-[#fff5f5] rounded-xl p-4 border border-[#ba1a1a]/30 shadow-xs space-y-2">
           <span className="text-xs font-bold text-[#ba1a1a]">จุดต้องติดตามในสายงาน</span>
-          <div className="text-xl font-black text-[#ba1a1a] mt-2 tabular-nums">
+          <div className="text-lg font-black text-[#ba1a1a] tabular-nums">
             {formatCount(portOverdue, 'โครงการเลยกำหนด')}
           </div>
-          <div className="text-xs text-[#994700] font-bold mt-1 tabular-nums">
+          <div className="w-full h-1.5 bg-[#ffdad6] rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#ba1a1a]"
+              style={{ width: `${Math.min(100, portfolioProjects.length > 0 ? (portOverdue / portfolioProjects.length) * 100 : 0)}%` }}
+            />
+          </div>
+          <div className="text-xs text-[#994700] font-bold tabular-nums">
             ขอเหลื่อมปี {formatCount(portCarryOverProjects.length, 'โครงการ')} ({formatMoney(portCarryOverAmount)})
           </div>
         </div>
       </section>
       )}
 
-      {/* Unit Matrix inside Vice Dean Portfolio */}
+      {/* Unit Matrix inside Vice Dean Portfolio (WF-23 / WF-24 Segmented Header + Inline Progress Bars) */}
       {viewMode === 'units' && (
-      <section className="bg-white rounded-2xl border border-[#ddc1b2]/40 shadow-xs p-5 space-y-4">
+      <section className="bg-white rounded-xl border border-[#ddc1b2]/40 shadow-xs p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#ebeef3]">
           <div>
             <h2 className="text-base font-bold text-[#181c20] flex items-center gap-2">
@@ -363,24 +379,43 @@ export const ViceDeanDashboard = ({
               ตารางเปรียบเทียบหน่วยงานภายใต้การกำกับ (เรียงจากเบิกจ่ายน้อยไปมาก)
             </h2>
             <p className="text-xs text-[#79564b] mt-0.5">
-              คลิกที่แถวหน่วยงานเพื่อดูเฉพาะโครงการของหน่วยนั้น หรือกดปุ่ม “สอบถามงานแผน” เพื่อแจ้งติดตามรายการที่มีปัญหา
+              คลิกที่แถวหน่วยงานเพื่อดูเฉพาะโครงการของหน่วยนั้น หรือสลับดูแยกตามประเภทส่วนงาน
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* WF-23/24 Right-Top Segmented Tabs */}
+            <div className="inline-flex p-0.5 bg-[#f1f4f9] rounded-lg border border-slate-200 text-xs font-bold">
+              <button
+                onClick={() => setUnitMatrixView('by_unit')}
+                className={`px-3 py-1 rounded-md cursor-pointer transition-colors ${
+                  unitMatrixView === 'by_unit' ? 'bg-[#181c20] text-white' : 'text-[#564337]'
+                }`}
+              >
+                รายหน่วยงาน
+              </button>
+              <button
+                onClick={() => setUnitMatrixView('by_type')}
+                className={`px-3 py-1 rounded-md cursor-pointer transition-colors ${
+                  unitMatrixView === 'by_type' ? 'bg-[#181c20] text-white' : 'text-[#564337]'
+                }`}
+              >
+                ตามประเภทหน่วยงาน
+              </button>
+            </div>
             <button
               onClick={() => setOnlyLagging(!onlyLagging)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors border ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors border ${
                 onlyLagging
                   ? 'bg-[#ba1a1a] text-white border-[#ba1a1a]'
                   : 'bg-[#f1f4f9] text-[#564337] border-slate-200 hover:bg-[#ebeef3]'
               }`}
             >
-              {onlyLagging ? 'กำลังแสดงเฉพาะหน่วยเบิกจ่ายช้า ✓' : 'กรองเฉพาะหน่วยที่เบิกช้า (< 60.00%)'}
+              {onlyLagging ? 'เฉพาะหน่วยเบิกช้า ✓' : 'กรองเบิกช้า (< 60%)'}
             </button>
             {selectedUnitFilter !== 'all' && (
               <button
                 onClick={() => setSelectedUnitFilter('all')}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold text-[#366847] bg-[#eef6f0] cursor-pointer"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold text-[#366847] bg-[#eef6f0] cursor-pointer"
               >
                 แสดงทุกหน่วย
               </button>
@@ -389,22 +424,83 @@ export const ViceDeanDashboard = ({
         </div>
 
         <div className="overflow-x-auto">
+          {unitMatrixView === 'by_type' ? (
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="bg-[#f8fafc] text-[#79564b] font-bold border-b border-[#e5e8ee]">
+                  <th className="py-2.5 px-3">ประเภทหน่วยงานในสายงาน</th>
+                  <th className="py-2.5 px-3 text-right">งบที่ได้รับจัดสรร (บาท)</th>
+                  <th className="py-2.5 px-3 text-right">เบิกจ่าย / ความคืบหน้า</th>
+                  <th className="py-2.5 px-3 text-right">คงเหลือ (บาท)</th>
+                  <th className="py-2.5 px-3 text-center">รายการติดปัญหา</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#ebeef3]">
+                {[
+                  {
+                    label: 'หน่วยงานสนับสนุน / สำนักวิชา',
+                    units: unitRows.filter((u) => /^(EDU|ADM|FIN|PLN|CEN|STR|ACA|DITC)/.test(u.code)),
+                  },
+                  {
+                    label: 'หลักสูตรระดับปริญญาตรี / บัณฑิตศึกษา',
+                    units: unitRows.filter((u) => /^(BSC|MST|PHD)/.test(u.code)),
+                  },
+                  {
+                    label: 'หน่วยงานวิจัยและวิเทศสัมพันธ์',
+                    units: unitRows.filter((u) => /^RES/.test(u.code)),
+                  },
+                ]
+                  .filter((grp) => grp.units.length > 0)
+                  .map((grp) => {
+                    const alloc = grp.units.reduce((s, x) => s + x.allocated, 0);
+                    const spent = grp.units.reduce((s, x) => s + x.spent, 0);
+                    const rem = Math.max(0, alloc - spent);
+                    const grpPct = alloc > 0 ? (spent / alloc) * 100 : 0;
+                    const issues = grp.units.reduce((s, x) => s + x.overdueCount + x.carryOverCount, 0);
+                    return (
+                      <tr key={grp.label} className="hover:bg-[#f8fafc]">
+                        <td className="py-3 px-3">
+                          <div className="font-bold text-[#181c20]">{grp.label}</div>
+                          <div className="text-[10.5px] text-[#79564b]">{formatCount(grp.units.length, 'ส่วนงาน')}</div>
+                        </td>
+                        <td className="py-3 px-3 text-right tabular-nums font-semibold">{formatMoney(alloc, false)}</td>
+                        <td className="py-3 px-3 text-right tabular-nums">
+                          <div className="flex items-center justify-end gap-2">
+                            <span className="font-bold text-[#366847]">{formatMoney(spent, false)}</span>
+                            <div className="w-20 h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
+                              <div className="h-full rounded-full bg-[#366847]" style={{ width: `${Math.min(100, grpPct)}%` }} />
+                            </div>
+                            <span className="font-extrabold text-[#181c20] w-14 text-right">{formatPercent(grpPct)}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-right tabular-nums font-bold text-[#994700]">{formatMoney(rem, false)}</td>
+                        <td className="py-3 px-3 text-center">
+                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#fff3e6] text-[#994700] font-extrabold text-[11px]">
+                            {issues}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          ) : (
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="bg-[#f8fafc] text-[#79564b] font-bold border-b border-[#e5e8ee]">
                 <th className="py-2.5 px-3">หน่วยงาน / หลักสูตร</th>
                 <th className="py-2.5 px-2 text-center">จำนวนโครงการ</th>
                 <th className="py-2.5 px-3 text-right">งบได้รับ (บาท)</th>
-                <th className="py-2.5 px-3 text-right">เบิกจ่ายจริง (บาท)</th>
+                <th className="py-2.5 px-3 text-right">เบิกจ่าย / ความคืบหน้า</th>
                 <th className="py-2.5 px-3 text-right">คงเหลือ (บาท)</th>
-                <th className="py-2.5 px-3 text-center">ความคืบหน้า</th>
-                <th className="py-2.5 px-3 text-center">ปัญหา / เหลื่อมปี</th>
+                <th className="py-2.5 px-3 text-center">ติดตาม</th>
                 <th className="py-2.5 px-3 text-right">สอบถาม/ติดตาม</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#ebeef3]">
               {unitRows.map((u) => {
                 const isSel = selectedUnitFilter === u.code;
+                const issueCount = u.overdueCount + u.carryOverCount;
                 return (
                   <tr
                     key={u.code}
@@ -425,39 +521,36 @@ export const ViceDeanDashboard = ({
                     </td>
                     <td className="py-3 px-2 text-center font-semibold">{formatCount(u.projectCount, 'โครงการ')}</td>
                     <td className="py-3 px-3 text-right tabular-nums">{formatMoney(u.allocated, false)}</td>
-                    <td className="py-3 px-3 text-right tabular-nums font-bold text-[#366847]">
-                      {formatMoney(u.spent, false)}
+                    <td className="py-3 px-3 text-right tabular-nums">
+                      <div className="flex items-center justify-end gap-2">
+                        <span className="font-bold text-[#366847]">{formatMoney(u.spent, false)}</span>
+                        <div className="w-20 h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden hidden sm:block">
+                          <div
+                            className={`h-full rounded-full ${
+                              u.utilizationPct >= 75
+                                ? 'bg-[#366847]'
+                                : u.utilizationPct >= 50
+                                ? 'bg-[#e87722]'
+                                : 'bg-[#ba1a1a]'
+                            }`}
+                            style={{ width: `${Math.min(100, u.utilizationPct)}%` }}
+                          />
+                        </div>
+                        <span className="font-extrabold text-[#181c20] w-14 text-right">{formatPercent(u.utilizationPct)}</span>
+                      </div>
                     </td>
                     <td className="py-3 px-3 text-right tabular-nums font-bold text-[#994700]">
                       {formatMoney(u.remaining, false)}
                     </td>
                     <td className="py-3 px-3 text-center">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
-                          u.utilizationPct >= 75
-                            ? 'bg-[#b8f0c5] text-[#1d5031]'
-                            : u.utilizationPct >= 50
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-[#ffdad6] text-[#ba1a1a]'
+                        className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-extrabold ${
+                          issueCount > 0 ? 'bg-[#ffdad6] text-[#ba1a1a]' : 'bg-[#eef6f0] text-[#1d5031]'
                         }`}
+                        title={`ล่าช้า ${u.overdueCount} • เหลื่อมปี ${u.carryOverCount}`}
                       >
-                        {formatPercent(u.utilizationPct)}
+                        {issueCount}
                       </span>
-                    </td>
-                    <td className="py-3 px-3 text-center space-x-1">
-                      {u.overdueCount > 0 && (
-                        <span className="px-2 py-0.5 rounded bg-[#ffdad6] text-[#ba1a1a] text-[10px] font-bold">
-                          ล่าช้า {u.overdueCount}
-                        </span>
-                      )}
-                      {u.carryOverCount > 0 && (
-                        <span className="px-2 py-0.5 rounded bg-[#ffdbc8] text-[#994700] text-[10px] font-bold">
-                          เหลื่อมปี {u.carryOverCount}
-                        </span>
-                      )}
-                      {u.overdueCount === 0 && u.carryOverCount === 0 && (
-                        <span className="text-[#366847] font-semibold">ปกติ</span>
-                      )}
                     </td>
                     <td className="py-3 px-3 text-right" onClick={(e) => e.stopPropagation()}>
                       <button
@@ -473,6 +566,7 @@ export const ViceDeanDashboard = ({
               })}
             </tbody>
           </table>
+          )}
         </div>
       </section>
       )}
@@ -684,7 +778,7 @@ export const UnitHeadDashboard = ({
   return (
     <div className="space-y-6">
       {/* Pinned Sticky Unit Header + Direct Unit Switcher */}
-      <section className="sticky top-20 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-2.5">
+      <section className="sticky top-16 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-2.5">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 flex-wrap">
             <span className="px-2.5 py-0.5 rounded-full bg-[#fff3e6] border border-[#e87722]/40 text-[#994700] text-[11px] font-bold">
@@ -783,52 +877,70 @@ export const UnitHeadDashboard = ({
         )}
       </section>
 
-      {/* Own Unit 4 KPIs */}
-      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs">
+      {/* Own Unit 4 KPIs with Thin Progress Bars (WF-13 / WF-23) */}
+      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div className="bg-white rounded-xl p-4 border border-[#ddc1b2]/40 shadow-xs space-y-2">
           <span className="text-xs font-bold text-[#79564b]">งบที่หน่วยงานได้รับทั้งหมด</span>
-          <div className="text-2xl font-black text-[#181c20] mt-2 tabular-nums">
+          <div className="text-xl font-black text-[#181c20] tabular-nums">
             {formatMoney(allocated)}
           </div>
-          <div className="text-xs text-[#564337] mt-1">
+          <div className="w-full h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
+            <div className="h-full rounded-full bg-[#181c20]" style={{ width: '100%' }} />
+          </div>
+          <div className="text-xs text-[#564337]">
             ครอบคลุม {formatCount(unitProjects.length, 'โครงการ')} ในขอบเขตหน่วย
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border-2 border-[#366847]/60 shadow-xs">
+        <div className="bg-white rounded-xl p-4 border-2 border-[#366847]/60 shadow-xs space-y-2">
           <span className="text-xs font-bold text-[#366847]">เบิกจ่ายจริงสะสมของหน่วย</span>
-          <div className="text-2xl font-black text-[#366847] mt-2 tabular-nums">
+          <div className="text-xl font-black text-[#366847] tabular-nums">
             {formatMoney(spent)}
           </div>
-          <div className="text-xs text-[#366847] font-bold mt-1 tabular-nums">
+          <div className="w-full h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
+            <div className="h-full rounded-full bg-[#366847]" style={{ width: `${Math.min(100, pct)}%` }} />
+          </div>
+          <div className="text-xs text-[#366847] font-bold tabular-nums">
             เบิกจ่ายแล้ว {formatPercent(pct)} (ผูกพัน PO: {formatMoney(encumbered)})
           </div>
         </div>
 
-        <div className="bg-[#FFF7F0] rounded-2xl p-5 border border-[#e87722]/40 shadow-xs">
+        <div className="bg-[#FFF7F0] rounded-xl p-4 border border-[#e87722]/40 shadow-xs space-y-2">
           <span className="text-xs font-bold text-[#994700]">คงเหลือใช้ได้ของหน่วยงาน</span>
-          <div className="text-2xl font-black text-[#994700] mt-2 tabular-nums">
+          <div className="text-xl font-black text-[#994700] tabular-nums">
             {formatMoney(remaining)}
           </div>
-          <div className="text-xs text-[#564337] mt-1 tabular-nums">
+          <div className="w-full h-1.5 bg-[#ffdbc8] rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#e87722]"
+              style={{ width: `${Math.min(100, allocated > 0 ? (remaining / allocated) * 100 : 0)}%` }}
+            />
+          </div>
+          <div className="text-xs text-[#564337] tabular-nums">
             คงเหลือคิดเป็น {formatPercent(allocated > 0 ? (remaining / allocated) * 100 : 0)} ของงบหน่วย
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs">
+        <div className="bg-white rounded-xl p-4 border border-[#ddc1b2]/40 shadow-xs space-y-2">
           <span className="text-xs font-bold text-[#994700]">สถานะโครงการในหน่วยงาน</span>
-          <div className="text-xl font-black text-[#181c20] mt-2 tabular-nums">
+          <div className="text-lg font-black text-[#181c20] tabular-nums">
             {formatCount(overdueCount, 'เลยกำหนด')} • {formatCount(carryOverCount, 'ขอเหลื่อมปี')}
           </div>
-          <div className="text-xs text-[#564337] mt-1">
+          <div className="w-full h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#ba1a1a]"
+              style={{ width: `${Math.min(100, unitProjects.length > 0 ? ((overdueCount + carryOverCount) / unitProjects.length) * 100 : 0)}%` }}
+            />
+          </div>
+          <div className="text-xs text-[#564337]">
             สัญญาเงินยืมทดรอง: {formatCount(unitImprestContracts.length, 'สัญญา')}
           </div>
         </div>
       </section>
 
-      {/* Monthly Bar Chart (12 months Plan vs Actual for Unit Head) + Expense Sub-category Breakdown */}
-      <section className="grid grid-cols-1 xl:grid-cols-5 gap-4">
-        <div className="xl:col-span-3 bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs space-y-3">
+      {/* Monthly Bar Chart (12 months Plan vs Actual for Unit Head) + Expense Sub-category Breakdown (WF-13 / WF-23 12-Col Split) */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-7 bg-white rounded-xl p-4 border border-[#ddc1b2]/40 shadow-xs space-y-3">
           <div>
             <h3 className="text-sm font-bold text-[#181c20] flex items-center gap-2">
               <span className="material-symbols-outlined text-[18px] text-[#e87722]">bar_chart</span>
@@ -860,7 +972,7 @@ export const UnitHeadDashboard = ({
           </ResponsiveContainer>
         </div>
 
-        <div className="xl:col-span-2 bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs space-y-3">
+        <div className="lg:col-span-5 bg-white rounded-xl p-4 border border-[#ddc1b2]/40 shadow-xs space-y-3">
           <h3 className="text-sm font-bold text-[#181c20] flex items-center gap-2">
             <span className="material-symbols-outlined text-[18px] text-[#e87722]">category</span>
             สรุปการใช้จ่ายตามหมวดรายจ่ายมาตรฐาน
@@ -938,8 +1050,17 @@ export const UnitHeadDashboard = ({
                     </td>
                     <td className="py-3 px-2 font-bold">Q{p.quarter.slice(1)}</td>
                     <td className="py-3 px-3 text-right tabular-nums">{formatMoney(p.allocated, false)}</td>
-                    <td className="py-3 px-3 text-right tabular-nums font-bold text-[#366847]">
-                      {formatMoney(p.spent, false)} ({formatPercent(pctVal)})
+                    <td className="py-3 px-3 text-right tabular-nums">
+                      <div className="flex items-center justify-end gap-2">
+                        <span className="font-bold text-[#366847]">{formatMoney(p.spent, false)}</span>
+                        <div className="w-16 h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden hidden sm:block">
+                          <div
+                            className={`h-full rounded-full ${pctVal >= 75 ? 'bg-[#366847]' : pctVal >= 50 ? 'bg-[#e87722]' : 'bg-[#ba1a1a]'}`}
+                            style={{ width: `${Math.min(100, pctVal)}%` }}
+                          />
+                        </div>
+                        <span className="font-bold text-[#181c20] w-14 text-right">{formatPercent(pctVal)}</span>
+                      </div>
                     </td>
                     <td className="py-3 px-3 text-right tabular-nums font-bold text-[#994700]">
                       {formatMoney(Math.max(0, p.allocated - p.spent), false)}

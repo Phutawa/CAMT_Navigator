@@ -80,11 +80,11 @@ export const Header = ({
 
   return (
     <header
-      className={`fixed top-0 right-0 h-20 bg-[#f7f9ff]/95 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.03)] z-40 border-b border-[#ddc1b2]/30 transition-all duration-300 ease-in-out ${
-        isPresentationMode ? 'left-0' : isCollapsed ? 'left-20' : 'left-64'
+      className={`fixed top-0 right-0 h-16 bg-[#f7f9ff]/95 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.03)] z-40 border-b border-[#ddc1b2]/30 transition-all duration-300 ease-in-out ${
+        isPresentationMode ? 'left-0' : isCollapsed ? 'left-20' : 'left-56'
       }`}
     >
-      <div className="h-20 w-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+      <div className="h-16 w-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         {/* Search Bar */}
         <div className="flex-1 max-w-lg flex items-center gap-3 min-w-0">
           <div className="relative flex items-center flex-1 z-40">

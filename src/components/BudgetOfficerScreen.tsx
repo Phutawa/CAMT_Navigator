@@ -137,6 +137,9 @@ export const BudgetOfficerScreen = ({
     const nextWeekPlanned = filteredProjects.reduce((s, x) => s + x.weekly.nextWeekPlanned, 0);
     const refunded = filteredProjects.reduce((s, x) => s + x.refund.refunded, 0);
     const refundedCount = filteredProjects.filter((x) => x.refund.refunded > 0).length;
+    const closedCount = filteredProjects.filter((x) => x.isClosed).length;
+    const overdueCount = filteredProjects.filter((x) => x.overdue).length;
+    const onPlanCount = Math.max(0, filteredProjects.length - closedCount - overdueCount);
     const remainingTotal = Math.max(0, quarterStatus.allocated - quarterStatus.spent);
     const spentPct =
       quarterStatus.allocated > 0 ? (quarterStatus.spent / quarterStatus.allocated) * 100 : 0;
@@ -145,6 +148,9 @@ export const BudgetOfficerScreen = ({
       nextWeekPlanned,
       refunded,
       refundedCount,
+      closedCount,
+      overdueCount,
+      onPlanCount,
       remainingTotal,
       spentPct,
     };
@@ -402,75 +408,111 @@ export const BudgetOfficerScreen = ({
             </div>
           </section>
 
-          {/* Weekly Dashboard Chart: This Week Spent vs Next Week Plan */}
-          <section className="bg-white rounded-2xl p-5 shadow-xs border border-[#ebeef3] space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-extrabold text-[#181c20] flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[18px] text-[#e87722]">bar_chart</span>
-                  เปรียบเทียบรายสัปดาห์: สัปดาห์นี้ใช้จริง vs สัปดาห์หน้าวางแผนใช้
-                </h2>
-                <p className="text-[11px] text-[#79564b]">
-                  แสดง 7 โครงการที่มียอดเคลื่อนไหวสูงสุดในช่วงเวลาที่เลือก
-                </p>
+          {/* Asymmetric 2-Column Split (WF-23): Weekly Chart (8 Cols) + สถานะรายการ Card (4 Cols) */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div className="lg:col-span-8 bg-white rounded-xl p-5 shadow-xs border border-[#ebeef3] space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-extrabold text-[#181c20] flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[18px] text-[#e87722]">bar_chart</span>
+                    เปรียบเทียบรายสัปดาห์: สัปดาห์นี้ใช้จริง vs สัปดาห์หน้าวางแผนใช้
+                  </h2>
+                  <p className="text-[11px] text-[#79564b]">
+                    แสดง 7 โครงการที่มียอดเคลื่อนไหวสูงสุดในช่วงเวลาที่เลือก
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 text-[11px] font-bold">
+                  <span className="flex items-center gap-1.5 text-[#1d5031]">
+                    <span className="w-2.5 h-2.5 rounded-sm bg-[#366847]" />
+                    สัปดาห์นี้ใช้จริง
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[#994700]">
+                    <span className="w-2.5 h-2.5 rounded-sm bg-[#f3b27a]" />
+                    แผนสัปดาห์หน้า
+                  </span>
+                </div>
               </div>
-              <div className="flex items-center gap-3 text-[11px] font-bold">
-                <span className="flex items-center gap-1.5 text-[#1d5031]">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#366847]" />
-                  สัปดาห์นี้ใช้จริง
-                </span>
-                <span className="flex items-center gap-1.5 text-[#994700]">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#f3b27a]" />
-                  แผนสัปดาห์หน้า
-                </span>
-              </div>
+
+              {weeklyChartData.length === 0 ? (
+                <div className="py-10 text-center text-xs text-[#79564b] bg-[#f8fafc] rounded-xl">
+                  ไตรมาสที่เลือกยังไม่มีรายการเบิกจ่ายรายสัปดาห์
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height={235}>
+                  <BarChart data={weeklyChartData} barGap={4}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#ebeef3" vertical={false} />
+                    <XAxis
+                      dataKey="code"
+                      tick={{ fontSize: 11, fill: '#564337' }}
+                      axisLine={{ stroke: '#e5e8ee' }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`}
+                      tick={{ fontSize: 10, fill: '#79564b' }}
+                      axisLine={false}
+                      tickLine={false}
+                      width={48}
+                    />
+                    <Tooltip
+                      formatter={(val: any, name: any) => [formatMoney(Number(val)), name]}
+                      labelFormatter={(_, payload) => {
+                        const row = payload?.[0]?.payload;
+                        return row ? `${row.code} · ${row.title}` : '';
+                      }}
+                    />
+                    <Bar
+                      dataKey="thisWeek"
+                      name="สัปดาห์นี้ใช้จริง"
+                      fill="#366847"
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={26}
+                    />
+                    <Bar
+                      dataKey="nextWeek"
+                      name="แผนสัปดาห์หน้า"
+                      fill="#f3b27a"
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={26}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </div>
 
-            {weeklyChartData.length === 0 ? (
-              <div className="py-10 text-center text-xs text-[#79564b] bg-[#f8fafc] rounded-xl">
-                ไตรมาสที่เลือกยังไม่มีรายการเบิกจ่ายรายสัปดาห์
+            {/* Right Card: สถานะรายการคุมงบ (Exact WF-23 Skeleton) */}
+            <div className="lg:col-span-4 bg-white rounded-xl p-5 shadow-xs border border-[#ebeef3] flex flex-col justify-between space-y-3">
+              <div>
+                <h2 className="text-sm font-extrabold text-[#181c20]">สถานะรายการคุมงบ</h2>
+                <p className="text-[11px] text-[#79564b]">สัดส่วนโครงการในขอบเขตที่กรองอยู่</p>
               </div>
-            ) : (
-              <ResponsiveContainer width="100%" height={240}>
-                <BarChart data={weeklyChartData} barGap={4}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#ebeef3" vertical={false} />
-                  <XAxis
-                    dataKey="code"
-                    tick={{ fontSize: 11, fill: '#564337' }}
-                    axisLine={{ stroke: '#e5e8ee' }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`}
-                    tick={{ fontSize: 10, fill: '#79564b' }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={48}
-                  />
-                  <Tooltip
-                    formatter={(val: any, name: any) => [formatMoney(Number(val)), name]}
-                    labelFormatter={(_, payload) => {
-                      const row = payload?.[0]?.payload;
-                      return row ? `${row.code} · ${row.title}` : '';
-                    }}
-                  />
-                  <Bar
-                    dataKey="thisWeek"
-                    name="สัปดาห์นี้ใช้จริง"
-                    fill="#366847"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={26}
-                  />
-                  <Bar
-                    dataKey="nextWeek"
-                    name="แผนสัปดาห์หน้า"
-                    fill="#f3b27a"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={26}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-lg bg-[#f4fbf6] border border-[#366847]/25 p-3">
+                  <div className="text-[11px] font-bold text-[#1d5031]">กำลังเบิกตามแผน</div>
+                  <div className="text-2xl font-black text-[#1d5031] mt-1 tabular-nums">{totals.onPlanCount}</div>
+                  <div className="text-[10.5px] text-[#366847]">โครงการ</div>
+                </div>
+                <div className="rounded-lg bg-[#f8fafc] border border-[#e5e8ee] p-3">
+                  <div className="text-[11px] font-bold text-[#564337]">ปิดโครงการแล้ว</div>
+                  <div className="text-2xl font-black text-[#181c20] mt-1 tabular-nums">{totals.closedCount}</div>
+                  <div className="text-[10.5px] text-[#79564b]">โครงการ</div>
+                </div>
+              </div>
+
+              <div className="rounded-lg bg-[#fff3e6] border border-[#e87722]/40 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-extrabold text-[#994700]">โครงการเบิกจ่ายล่าช้า</div>
+                  <div className="text-[10.5px] text-[#564337]">รอคำขอ &amp; PO ค้างตรวจ {pendingReqCount + pendingPOCount} รายการ</div>
+                </div>
+                <span className="text-xl font-black text-[#ba1a1a] tabular-nums shrink-0">{totals.overdueCount}</span>
+              </div>
+
+              <div className="pt-2 border-t border-[#ebeef3] flex items-center justify-between text-xs">
+                <span className="text-[#79564b] font-semibold">รายการทั้งหมด</span>
+                <strong className="text-[#181c20] tabular-nums">{formatCount(filteredProjects.length, 'โครงการ')}</strong>
+              </div>
+            </div>
           </section>
 
           {/* Minimal Project Ledger with Weekly + Refund & Confirmer */}
@@ -595,8 +637,18 @@ export const BudgetOfficerScreen = ({
                         </td>
                         <td className="py-3.5 px-3 text-right tabular-nums whitespace-nowrap">
                           <div className="font-semibold text-[#181c20]">{formatMoney(prj.allocated, false)}</div>
-                          <div className="text-[11px] text-[#366847] font-bold">
-                            จ่าย {formatMoney(prj.spent, false)}
+                          <div className="flex items-center justify-end gap-1.5 mt-1">
+                            <span className="text-[11px] text-[#366847] font-bold">
+                              จ่าย {formatMoney(prj.spent, false)}
+                            </span>
+                            <div className="w-14 h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${overdue ? 'bg-[#ba1a1a]' : 'bg-[#366847]'}`}
+                                style={{
+                                  width: `${Math.min(100, prj.allocated > 0 ? (prj.spent / prj.allocated) * 100 : 0)}%`,
+                                }}
+                              />
+                            </div>
                           </div>
                         </td>
                         <td className="py-3.5 px-3 text-right tabular-nums whitespace-nowrap">

@@ -92,13 +92,13 @@ export const Sidebar = ({
   return (
     <aside
       className={`fixed left-0 top-0 h-full bg-[#f1f4f9] z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-r border-[#ddc1b2]/30 transition-all duration-300 ease-in-out ${
-        isCollapsed ? 'w-20' : 'w-64'
+        isCollapsed ? 'w-20' : 'w-56'
       }`}
     >
       {/* Floating Circular Toggle Button */}
       <button
         onClick={onToggleCollapse}
-        className="absolute right-0 top-10 -translate-y-1/2 translate-x-1/2 z-[60] w-7 h-7 bg-white rounded-full border border-[#ddc1b2]/60 shadow-[0_2px_8px_rgba(0,0,0,0.1)] flex items-center justify-center text-[#564337] hover:text-[#181c20] hover:bg-slate-50 hover:shadow-md hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer group tooltip-side"
+        className="absolute right-0 top-8 -translate-y-1/2 translate-x-1/2 z-[60] w-7 h-7 bg-white rounded-full border border-[#ddc1b2]/60 shadow-[0_2px_8px_rgba(0,0,0,0.1)] flex items-center justify-center text-[#564337] hover:text-[#181c20] hover:bg-slate-50 hover:shadow-md hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer group tooltip-side"
         data-tooltip={isCollapsed ? 'ขยายแถบเมนู' : 'ย่อแถบเมนู'}
         aria-label={isCollapsed ? 'ขยายแถบเมนู' : 'ย่อแถบเมนู'}
       >
@@ -128,8 +128,8 @@ export const Sidebar = ({
       <div className={`flex flex-col flex-1 ${isCollapsed ? 'overflow-visible' : 'overflow-y-auto'}`}>
         {/* Brand Header */}
         <div
-          className={`h-20 flex items-center border-b border-[#ddc1b2]/20 transition-all duration-300 ${
-            isCollapsed ? 'justify-center px-2' : 'justify-start px-5'
+          className={`h-16 flex items-center border-b border-[#ddc1b2]/20 transition-all duration-300 ${
+            isCollapsed ? 'justify-center px-2' : 'justify-start px-4'
           }`}
         >
           <div className="flex items-center gap-3 overflow-hidden">
@@ -174,7 +174,7 @@ export const Sidebar = ({
         )}
 
         {/* Navigation Items */}
-        <nav className={`flex-1 px-3 py-2 space-y-1.5 ${isCollapsed ? 'overflow-visible' : ''}`}>
+        <nav className={`flex-1 px-2.5 py-2 space-y-1 ${isCollapsed ? 'overflow-visible' : ''}`}>
           {navItems.map((item) => {
             const isActive = currentTab === item.id;
             return (
@@ -182,7 +182,7 @@ export const Sidebar = ({
                 key={item.id}
                 onClick={() => onSelectTab(item.id)}
                 className={`relative group w-full flex items-center rounded-xl transition-all text-[0.875rem] font-bold text-left cursor-pointer ${
-                  isCollapsed ? 'justify-center p-3' : 'justify-between px-4 py-3'
+                  isCollapsed ? 'justify-center p-2.5' : 'justify-between px-3.5 py-2.5'
                 } ${
                   isActive
                     ? 'bg-[#e87722] text-white shadow-sm ring-2 ring-[#e87722]/30'

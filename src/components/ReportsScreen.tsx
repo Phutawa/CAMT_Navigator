@@ -180,7 +180,7 @@ export const ReportsScreen = ({
     <div className="space-y-6 w-full min-w-0">
       <div className="bg-white rounded-2xl shadow-xl border border-[#ddc1b2]/40 relative block w-full min-w-0">
         {/* Sticky Header */}
-        <div className="sticky top-20 z-30 bg-white rounded-t-2xl shadow-md border-b border-[#e5e8ee] w-full min-w-0">
+        <div className="sticky top-16 z-30 bg-white rounded-t-2xl shadow-md border-b border-[#e5e8ee] w-full min-w-0">
           <div className="h-1.5 w-full bg-gradient-to-r from-[#e87722] via-[#994700] to-[#366847] rounded-t-2xl"></div>
 
           <div className="px-6 py-4 sm:py-5 border-b border-[#e5e8ee] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
