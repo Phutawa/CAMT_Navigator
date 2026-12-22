@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import {
   BarChart,
   Bar,
@@ -19,14 +19,14 @@ import {
 import { MONTHLY_DISBURSEMENT_TREND } from '../data/chartData';
 import {
   VICE_DEAN_PORTFOLIOS,
-  UNIT_HEAD_PERSONAS,
-  IMPREST_ADVANCE_CONTRACTS,
   computeUnitStats,
   getCarryOverMeta,
   getProjectExpenseBreakdown,
   getProjectHealthDiagnostic,
 } from '../data/module4Data';
 import { formatMoney, formatPercent, formatCount } from '../utils/formatters';
+import { BudgetRequestItem } from '../data/roleData';
+import { UNIT_HEAD_WORKGROUPS, getUnitHeadWorkgroup } from '../data/unitHeadScope';
 
 interface LightNotifyModalProps {
   isOpen: boolean;
@@ -692,38 +692,38 @@ export const ViceDeanDashboard = ({
  * ============================================================================ */
 interface UnitHeadDashboardProps {
   projects: ProjectItem[];
+  requests: BudgetRequestItem[];
   selectedQuarter: QuarterType;
   onChangeQuarter: (q: QuarterType) => void;
   searchQuery: string;
   onOpenProjectModal: (prj: ProjectItem) => void;
   onSendFollowUpNotice?: (recipient: string, message: string) => void;
   onExportReport?: (projects?: ProjectItem[]) => void;
+  unitHeadGroupId: string;
+  onChangeUnitHeadGroup: (groupId: string) => void;
 }
 
 export const UnitHeadDashboard = ({
   projects,
+  requests,
   selectedQuarter,
   onChangeQuarter,
   searchQuery,
   onOpenProjectModal,
   onSendFollowUpNotice,
+  unitHeadGroupId,
+  onChangeUnitHeadGroup,
 }: UnitHeadDashboardProps) => {
-  const [selectedPersonaId, setSelectedPersonaId] = useState<string>(UNIT_HEAD_PERSONAS[0].id);
-  const [activeSubUnitCode, setActiveSubUnitCode] = useState<string>('ALL_SUPERVISED');
   const [notifyTarget, setNotifyTarget] = useState<string | null>(null);
-
-  const activePersona =
-    UNIT_HEAD_PERSONAS.find((p) => p.id === selectedPersonaId) || UNIT_HEAD_PERSONAS[0];
-
-  const effectiveUnitCodes = useMemo(() => {
-    if (selectedPersonaId === 'CUSTOM_UNIT' && activeSubUnitCode !== 'ALL_SUPERVISED') {
-      return [activeSubUnitCode];
-    }
-    if (activeSubUnitCode !== 'ALL_SUPERVISED' && activePersona.unitCodes.includes(activeSubUnitCode)) {
-      return [activeSubUnitCode];
-    }
-    return activePersona.unitCodes;
-  }, [selectedPersonaId, activeSubUnitCode, activePersona]);
+  const [pendingPage, setPendingPage] = useState(0);
+  const [delayedPage, setDelayedPage] = useState(0);
+  const [isSubunitModalOpen, setIsSubunitModalOpen] = useState(false);
+  const [projectPage, setProjectPage] = useState(0);
+  const [projectSearch, setProjectSearch] = useState('');
+  const [projectStatusFilter, setProjectStatusFilter] = useState<'all' | 'needs_action' | 'on_track'>('all');
+  const headWorkgroups = UNIT_HEAD_WORKGROUPS;
+  const selectedStrategicGroup = unitHeadGroupId;
+  const activeStrategicGroup = getUnitHeadWorkgroup(selectedStrategicGroup);
 
   const quarterProjects = useMemo(
     () => (selectedQuarter === 'all' ? projects : projects.filter((p) => p.quarter === selectedQuarter)),
@@ -733,12 +733,82 @@ export const UnitHeadDashboard = ({
   const unitProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return quarterProjects.filter((p) => {
-      const matchesUnit = effectiveUnitCodes.some((c) => p.dept.includes(`(${c})`));
+       const matchesUnit = activeStrategicGroup.codes.some((code) => p.dept.includes(`(${code})`));
       const matchesQuery =
         q === '' || p.title.toLowerCase().includes(q) || p.code.toLowerCase().includes(q);
       return matchesUnit && matchesQuery;
     });
-  }, [quarterProjects, effectiveUnitCodes, searchQuery]);
+  }, [quarterProjects, activeStrategicGroup, searchQuery]);
+
+  const unitProjectCodes = useMemo(() => new Set(unitProjects.map((project) => project.code)), [unitProjects]);
+  const pendingUnitRequests = useMemo(
+    () => requests.filter((request) => unitProjectCodes.has(request.projectCode) && request.currentStage !== 'erp_cleared'),
+    [requests, unitProjectCodes]
+  );
+  const delayedUnitProjects = useMemo(() => unitProjects.filter((project) => isProjectOverdue(project)), [unitProjects]);
+  const subunitRows = useMemo(() => {
+    return activeStrategicGroup.codes.map((code) => {
+      const department = INITIAL_DEPARTMENTS.find((item) => item.code === code);
+      const scopedProjects = unitProjects.filter((project) => project.dept.includes(`(${code})`));
+      const subAllocated = scopedProjects.reduce((sum, project) => sum + project.allocated, 0);
+      const subSpent = scopedProjects.reduce((sum, project) => sum + project.spent, 0);
+      return { code, name: department?.name || code, projects: scopedProjects.length, allocated: subAllocated, spent: subSpent, remaining: Math.max(0, subAllocated - subSpent) };
+    }).filter((row) => row.projects > 0);
+  }, [activeStrategicGroup, unitProjects]);
+
+  const pageSize = 5;
+  const pendingPageCount = Math.max(1, Math.ceil(pendingUnitRequests.length / pageSize));
+  const delayedPageCount = Math.max(1, Math.ceil(delayedUnitProjects.length / pageSize));
+  const visiblePendingRequests = pendingUnitRequests.slice(pendingPage * pageSize, (pendingPage + 1) * pageSize);
+  const visibleDelayedProjects = delayedUnitProjects.slice(delayedPage * pageSize, (delayedPage + 1) * pageSize);
+  const sortedSubunitRows = useMemo(
+    () => [...subunitRows].sort((a, b) => b.allocated - a.allocated),
+    [subunitRows]
+  );
+  const filteredUnitProjects = useMemo(() => {
+    const query = projectSearch.trim().toLowerCase();
+    return unitProjects.filter((project) => {
+      const diagnostic = getProjectHealthDiagnostic(project);
+      const matchesQuery =
+        query === '' ||
+        project.title.toLowerCase().includes(query) ||
+        project.code.toLowerCase().includes(query) ||
+        project.head.toLowerCase().includes(query) ||
+        project.dept.toLowerCase().includes(query);
+      const matchesStatus =
+        projectStatusFilter === 'all' ||
+        (projectStatusFilter === 'needs_action' && !diagnostic.isOnCostOnTime) ||
+        (projectStatusFilter === 'on_track' && diagnostic.isOnCostOnTime);
+      return matchesQuery && matchesStatus;
+    });
+  }, [unitProjects, projectSearch, projectStatusFilter]);
+  const projectFilterCounts = useMemo(() => {
+    const counts = { all: unitProjects.length, needs_action: 0, on_track: 0 };
+    unitProjects.forEach((project) => {
+      if (getProjectHealthDiagnostic(project).isOnCostOnTime) counts.on_track += 1;
+      else counts.needs_action += 1;
+    });
+    return counts;
+  }, [unitProjects]);
+  const projectPageSize = 10;
+  const projectPageCount = Math.max(1, Math.ceil(filteredUnitProjects.length / projectPageSize));
+  const visibleUnitProjects = filteredUnitProjects.slice(projectPage * projectPageSize, (projectPage + 1) * projectPageSize);
+
+  useEffect(() => {
+    setPendingPage(0);
+    setDelayedPage(0);
+    setProjectPage(0);
+  }, [activeStrategicGroup.id, selectedQuarter, searchQuery]);
+
+  useEffect(() => {
+    setPendingPage((page) => Math.min(page, pendingPageCount - 1));
+    setDelayedPage((page) => Math.min(page, delayedPageCount - 1));
+    setProjectPage((page) => Math.min(page, projectPageCount - 1));
+  }, [pendingPageCount, delayedPageCount, projectPageCount]);
+
+  useEffect(() => {
+    setProjectPage(0);
+  }, [projectSearch, projectStatusFilter]);
 
   const allocated = unitProjects.reduce((s, p) => s + p.allocated, 0);
   const spent = unitProjects.reduce((s, p) => s + p.spent, 0);
@@ -759,12 +829,6 @@ export const UnitHeadDashboard = ({
       isFuture: m.isFuture,
     }));
   }, [allocated]);
-
-  // Unit-linked Imprest Advance Contracts (`งยย.`)
-  const unitImprestContracts = useMemo(
-    () => IMPREST_ADVANCE_CONTRACTS.filter((c) => effectiveUnitCodes.includes(c.deptCode)),
-    [effectiveUnitCodes]
-  );
 
   // Aggregated standardized expense items across this unit's projects
   const unitExpenseTotals = useMemo(() => {
@@ -795,47 +859,17 @@ export const UnitHeadDashboard = ({
               หัวหน้าหน่วยงาน
             </span>
             <h1 className="text-lg lg:text-xl font-extrabold text-[#181c20] tracking-tight">
-              {selectedPersonaId === 'CUSTOM_UNIT'
-                ? INITIAL_DEPARTMENTS.find((d) => d.code === activeSubUnitCode)?.name || 'เลือกส่วนงาน'
-                : activePersona.label}
+              {activeStrategicGroup.label}
             </h1>
             <span className="text-xs text-[#79564b] hidden sm:inline">
-              • งบประมาณ 12 เดือน และสถานะโครงการในความรับผิดชอบ
+              • งบประมาณและสถานะโครงการในกลุ่มยุทธศาสตร์ที่รับผิดชอบ
             </span>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <select
-              value={selectedPersonaId}
-              aria-label="เลือกบทบาทหัวหน้าหน่วยงาน"
-              onChange={(e) => {
-                setSelectedPersonaId(e.target.value);
-                setActiveSubUnitCode('ALL_SUPERVISED');
-              }}
-              className="rounded-xl border border-[#e87722]/40 bg-white px-3 py-1.5 text-xs font-bold text-[#994700] outline-none cursor-pointer shadow-xs"
-            >
-              {UNIT_HEAD_PERSONAS.map((ps) => (
-                <option key={ps.id} value={ps.id}>
-                  {ps.label}
-                </option>
-              ))}
-              <option value="CUSTOM_UNIT">-- เลือกรายส่วนงาน (37 หน่วย) --</option>
+            <select value={selectedStrategicGroup} aria-label="เลือกกลุ่มงานที่รับผิดชอบ" onChange={(event) => onChangeUnitHeadGroup(event.target.value)} className="rounded-xl border border-[#e87722]/50 bg-white px-3 py-1.5 text-xs font-bold text-[#994700] outline-none cursor-pointer shadow-xs">
+              {headWorkgroups.map((group) => <option key={group.id} value={group.id}>{group.label}</option>)}
             </select>
-
-            {selectedPersonaId === 'CUSTOM_UNIT' && (
-              <select
-                value={activeSubUnitCode === 'ALL_SUPERVISED' ? INITIAL_DEPARTMENTS[0].code : activeSubUnitCode}
-                aria-label="เลือกส่วนงาน"
-                onChange={(e) => setActiveSubUnitCode(e.target.value)}
-                className="rounded-xl border border-[#e87722]/50 bg-white px-3 py-1.5 text-xs font-bold text-[#994700] outline-none cursor-pointer shadow-xs"
-              >
-                {INITIAL_DEPARTMENTS.map((d) => (
-                  <option key={d.code} value={d.code}>
-                    {d.code}: {d.name}
-                  </option>
-                ))}
-              </select>
-            )}
 
             <div className="inline-flex p-1 bg-[#ebeef3] rounded-xl text-xs font-bold">
               {(['all', 'q1', 'q2', 'q3', 'q4'] as const).map((q) => (
@@ -853,46 +887,34 @@ export const UnitHeadDashboard = ({
           </div>
         </div>
 
-        {/* Sub-unit quick switcher kept pinned cleanly when persona supervises >1 units */}
-        {activePersona.unitCodes.length > 1 && selectedPersonaId !== 'CUSTOM_UNIT' && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-[#ddc1b2]/30">
-            <span className="text-[11px] font-bold text-[#79564b] mr-1">{activePersona.note} • สลับหน่วย:</span>
-            <button
-              onClick={() => setActiveSubUnitCode('ALL_SUPERVISED')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
-                activeSubUnitCode === 'ALL_SUPERVISED'
-                  ? 'bg-[#e87722] text-white shadow-xs'
-                  : 'bg-white text-[#564337] border border-[#ddc1b2]/40 hover:bg-[#ebeef3]'
-              }`}
-            >
-              รวมทุกหน่วย ({activePersona.unitCodes.join(' + ')})
-            </button>
-            {activePersona.unitCodes.map((uCode) => {
-              const deptObj = INITIAL_DEPARTMENTS.find((d) => d.code === uCode);
-              return (
-                <button
-                  key={uCode}
-                  onClick={() => setActiveSubUnitCode(uCode)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
-                    activeSubUnitCode === uCode
-                      ? 'bg-[#e87722] text-white shadow-xs'
-                      : 'bg-white text-[#564337] border border-[#ddc1b2]/40 hover:bg-[#ebeef3]'
-                  }`}
-                >
-                  {deptObj?.name || uCode} ({uCode})
-                </button>
-              );
-            })}
-          </div>
-        )}
       </section>
+
+      <button
+        type="button"
+        onClick={() => setIsSubunitModalOpen(true)}
+        className="w-full text-left bg-white rounded-2xl p-5 border border-[#94a3b8]/45 shadow-xs hover:border-[#e87722]/65 hover:shadow-md transition-all cursor-pointer"
+      >
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-extrabold text-[#181c20]">หน่วยย่อยภายใต้กลุ่มงาน</h3>
+            <p className="text-[11px] text-[#79564b] mt-0.5">คลิกเพื่อดูรายละเอียดหน่วยงานทั้งหมดในกลุ่มนี้</p>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="text-right">
+              <div className="text-2xl font-black text-[#994700] tabular-nums">{subunitRows.length}</div>
+              <div className="text-[11px] font-bold text-[#79564b]">หน่วยงาน</div>
+            </div>
+            <span className="material-symbols-outlined text-[#e87722]">chevron_right</span>
+          </div>
+        </div>
+      </button>
 
       {/* Own Unit Asymmetric KPIs: Hero Available Balance >> Spent Pace >> Subordinate Allocated & Status */}
       <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 items-stretch">
         {/* TIER 1 HERO (5 Cols): Available Balance of Unit */}
         <div className="xl:col-span-5 bg-gradient-to-br from-[#fff5eb] via-white to-white rounded-2xl p-4 sm:p-5 border border-[#e87722]/60 border-l-4 border-l-[#e87722] shadow-xs flex flex-col justify-between space-y-2">
           <div className="flex items-center justify-between text-xs font-extrabold text-[#994700]">
-            <span>คงเหลือใช้ได้ของหน่วยงาน (ยอดพร้อมใช้จริง)</span>
+            <span>คงเหลือใช้ได้ในกลุ่มยุทธศาสตร์</span>
             <span className="px-2.5 py-0.5 rounded-full bg-[#e87722] text-white text-[11px] font-black tabular-nums">
               {formatPercent(allocated > 0 ? (remaining / allocated) * 100 : 0)}
             </span>
@@ -955,7 +977,7 @@ export const UnitHeadDashboard = ({
               />
             </div>
             <div className="text-[10.5px] text-[#564337]">
-              เหลื่อมปี {carryOverCount} • งยย. {unitImprestContracts.length} สัญญา
+              เหลื่อมปี {carryOverCount}
             </div>
           </div>
         </div>
@@ -967,7 +989,7 @@ export const UnitHeadDashboard = ({
           <div>
             <h3 className="text-sm font-bold text-[#181c20] flex items-center gap-2">
               <span className="material-symbols-outlined text-[18px] text-[#e87722]">bar_chart</span>
-              การใช้จ่ายรายเดือนเทียบแผนของหน่วยงาน (ต.ค. 68 – ก.ย. 69)
+              การใช้จ่ายรายเดือนเทียบแผนของกลุ่มยุทธศาสตร์ (ต.ค. 68 – ก.ย. 69)
             </h3>
             <p className="text-[11px] text-[#79564b]">
               งวด ก.ค. – ก.ย. 69 เป็นงวดอนาคต (แสดงเฉพาะยอดแผนเบิกจ่าย ยังไม่มีรายการเบิกจ่ายจริง)
@@ -1020,18 +1042,156 @@ export const UnitHeadDashboard = ({
         </div>
       </section>
 
+      {isSubunitModalOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#181c20]/55 p-4" onClick={() => setIsSubunitModalOpen(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="subunit-modal-title"
+            className="flex w-full max-w-4xl max-h-[82vh] flex-col overflow-hidden rounded-2xl border border-[#ddc1b2]/50 bg-white shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-[#ebeef3] bg-[#fffaf7] px-5 py-4">
+              <div>
+                <h2 id="subunit-modal-title" className="text-base font-extrabold text-[#181c20]">หน่วยย่อยภายใต้กลุ่มงาน</h2>
+                <p className="mt-0.5 text-xs text-[#79564b]">{activeStrategicGroup.label} · {subunitRows.length} หน่วยงาน</p>
+              </div>
+              <button type="button" aria-label="ปิดหน้าต่าง" onClick={() => setIsSubunitModalOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg text-[#564337] hover:bg-white cursor-pointer">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <div className="overflow-y-auto overscroll-contain p-4 sm:p-5">
+              {sortedSubunitRows.length ? (
+                <div className="space-y-2">
+                  {sortedSubunitRows.map((subunit) => {
+                    const subunitPct = subunit.allocated > 0 ? (subunit.spent / subunit.allocated) * 100 : 0;
+                    return (
+                      <div key={subunit.code} className="rounded-xl border border-[#cbd5e1]/75 bg-[#f8fafc] px-3 py-3 sm:px-4">
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#e87722]" />
+                              <p className="text-sm font-extrabold text-[#181c20]">{subunit.name}</p>
+                            </div>
+                            <p className="mt-1 pl-4 text-[11px] text-[#79564b]">{subunit.code} · {subunit.projects} โครงการ</p>
+                          </div>
+                          <div className="grid grid-cols-3 gap-4 text-right text-[11px] tabular-nums sm:min-w-[390px]">
+                            <div><p className="text-[#79564b]">จัดสรร</p><p className="mt-0.5 font-bold text-[#181c20]">{formatMoney(subunit.allocated, false)}</p></div>
+                            <div><p className="text-[#79564b]">ใช้จริง</p><p className="mt-0.5 font-bold text-[#366847]">{formatMoney(subunit.spent, false)}</p></div>
+                            <div><p className="text-[#79564b]">คงเหลือ</p><p className="mt-0.5 font-bold text-[#994700]">{formatMoney(subunit.remaining, false)}</p></div>
+                          </div>
+                        </div>
+                        <div className="mt-2 flex items-center gap-2">
+                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e2e8f0]">
+                            <div className="h-full rounded-full bg-[#366847]" style={{ width: `${Math.min(100, subunitPct)}%` }} />
+                          </div>
+                          <span className="w-14 text-right text-[11px] font-bold text-[#366847] tabular-nums">{formatPercent(subunitPct)}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="py-8 text-center text-xs text-[#79564b]">ยังไม่มีโครงการในหน่วยย่อยของกลุ่มงานนี้</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <section className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
+        <div className="h-full bg-[#fffafa] rounded-2xl p-5 border border-[#ba1a1a]/25 shadow-xs flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-3 pb-2 border-b border-[#ba1a1a]/15">
+            <div>
+              <h3 className="text-sm font-extrabold text-[#ba1a1a]">เอกสารคงค้าง</h3>
+              <p className="text-[11px] text-[#79564b] mt-0.5">รายการที่ต้องติดตามหรือดำเนินการต่อ</p>
+            </div>
+            <span className="rounded-full bg-[#ffdad6] px-2.5 py-1 text-xs font-black text-[#ba1a1a] tabular-nums">{pendingUnitRequests.length}</span>
+          </div>
+          {pendingUnitRequests.length ? visiblePendingRequests.map((request) => {
+            const project = unitProjects.find((item) => item.code === request.projectCode);
+            return <button key={request.id} type="button" onClick={() => project && onOpenProjectModal(project)} className="w-full text-left rounded-xl bg-white border border-[#ba1a1a]/15 px-3 py-2.5 hover:border-[#ba1a1a]/45 transition-colors cursor-pointer"><span className="block text-xs font-bold text-[#181c20] line-clamp-2">{request.projectTitle}</span><span className="block mt-1 text-[11px] text-[#ba1a1a]">{request.statusBadge} · {request.daysPending} วัน</span></button>;
+          }) : <p className="text-xs text-[#79564b] py-2">ไม่มีเอกสารค้างในกลุ่มงานนี้</p>}
+          {pendingPageCount > 1 && (
+            <div className="mt-auto flex items-center justify-between gap-2 pt-2 border-t border-[#ba1a1a]/15 text-[11px] text-[#79564b]">
+              <span>หน้า {pendingPage + 1} / {pendingPageCount}</span>
+              <div className="flex gap-1.5">
+                <button type="button" disabled={pendingPage === 0} onClick={() => setPendingPage((page) => Math.max(0, page - 1))} className="rounded-lg border border-[#ba1a1a]/20 bg-white px-2.5 py-1 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">ก่อนหน้า</button>
+                <button type="button" disabled={pendingPage >= pendingPageCount - 1} onClick={() => setPendingPage((page) => Math.min(pendingPageCount - 1, page + 1))} className="rounded-lg border border-[#ba1a1a]/20 bg-white px-2.5 py-1 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">ถัดไป</button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="h-full bg-[#fffaf7] rounded-2xl p-5 border border-[#e87722]/30 shadow-xs flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-3 pb-2 border-b border-[#e87722]/15">
+            <div>
+              <h3 className="text-sm font-extrabold text-[#994700]">โครงการล่าช้า</h3>
+              <p className="text-[11px] text-[#79564b] mt-0.5">โครงการที่ควรเร่งติดตามผลการเบิกจ่าย</p>
+            </div>
+            <span className="rounded-full bg-[#ffdbc8] px-2.5 py-1 text-xs font-black text-[#994700] tabular-nums">{delayedUnitProjects.length}</span>
+          </div>
+          {delayedUnitProjects.length ? visibleDelayedProjects.map((project) => {
+            const projectPct = project.allocated > 0 ? (project.spent / project.allocated) * 100 : 0;
+            return <button key={project.id} type="button" onClick={() => onOpenProjectModal(project)} className="w-full text-left rounded-xl bg-white border border-[#e87722]/20 px-3 py-2.5 hover:border-[#e87722]/60 transition-colors cursor-pointer"><span className="block text-xs font-bold text-[#181c20] line-clamp-2">{project.title}</span><div className="flex items-center justify-between gap-2 mt-1.5 text-[11px] text-[#ba1a1a]"><span>เบิกจ่าย {formatPercent(projectPct)}</span><span>คงเหลือ {formatMoney(Math.max(0, project.allocated - project.spent), false)}</span></div><div className="w-full h-1.5 bg-[#ffebea] rounded-full overflow-hidden mt-1.5"><div className="h-full rounded-full bg-[#e87722]" style={{ width: `${Math.min(100, projectPct)}%` }} /></div></button>;
+          }) : <p className="text-xs text-[#79564b] py-2">ไม่มีโครงการที่ระบบระบุว่าล่าช้า</p>}
+          {delayedPageCount > 1 && (
+            <div className="mt-auto flex items-center justify-between gap-2 pt-2 border-t border-[#e87722]/15 text-[11px] text-[#79564b]">
+              <span>หน้า {delayedPage + 1} / {delayedPageCount}</span>
+              <div className="flex gap-1.5">
+                <button type="button" disabled={delayedPage === 0} onClick={() => setDelayedPage((page) => Math.max(0, page - 1))} className="rounded-lg border border-[#e87722]/25 bg-white px-2.5 py-1 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">ก่อนหน้า</button>
+                <button type="button" disabled={delayedPage >= delayedPageCount - 1} onClick={() => setDelayedPage((page) => Math.min(delayedPageCount - 1, page + 1))} className="rounded-lg border border-[#e87722]/25 bg-white px-2.5 py-1 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">ถัดไป</button>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* Unit Projects Ledger */}
       <section className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs space-y-3">
-        <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-[#ebeef3]">
+        <div className="flex flex-col gap-3 border-b border-[#ebeef3] pb-2 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-sm font-bold text-[#181c20]">
-            รายชื่อโครงการในความดูแลของหน่วยงาน ({formatCount(unitProjects.length, 'โครงการ')})
+            รายชื่อโครงการในกลุ่มงานนี้ ({formatCount(unitProjects.length, 'โครงการ')})
           </h3>
-          <button
-            onClick={() => setNotifyTarget(`กลุ่มหน่วยงาน ${effectiveUnitCodes.join(', ')}`)}
-            className="px-3 py-1.5 rounded-lg bg-[#fff3e6] text-[#994700] text-xs font-bold hover:bg-[#ffdbc8] cursor-pointer"
-          >
-            สอบถามงานแผน/การเงินเพิ่มเติม
-          </button>
+          <label className="relative w-full sm:w-[360px]">
+            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-[#79564b]">search</span>
+            <input
+              type="search"
+              value={projectSearch}
+              onChange={(event) => setProjectSearch(event.target.value)}
+              placeholder="ค้นหารหัส ชื่อโครงการ หรือหัวหน้าโครงการ"
+              aria-label="ค้นหาโครงการ"
+              className="w-full rounded-lg border border-[#ddc1b2]/60 bg-white py-2 pl-10 pr-3 text-xs outline-none focus:border-[#e87722]"
+            />
+          </label>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-start gap-1.5 rounded-xl border border-[#ebeef3] bg-[#f8fafc] p-3" role="group" aria-label="กรองสถานะโครงการ">
+            {([
+              ['all', 'ทั้งหมด'],
+              ['needs_action', 'ต้องติดตาม'],
+              ['on_track', 'ตามแผน'],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={projectStatusFilter === value}
+                onClick={() => setProjectStatusFilter(value)}
+                className={`rounded-lg border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                  projectStatusFilter === value
+                    ? 'border-[#e87722] bg-[#e87722] text-white shadow-xs'
+                    : 'border-[#ddc1b2]/60 bg-white text-[#564337] hover:border-[#e87722]/60 hover:bg-[#fff3e6]'
+                }`}
+              >
+                {label} ({projectFilterCounts[value]})
+              </button>
+            ))}
+          </div>
+
+        <div className="flex items-center justify-between gap-2 text-[11px] text-[#79564b]">
+          <span>แสดง {visibleUnitProjects.length} จาก {filteredUnitProjects.length} โครงการ</span>
+          {projectSearch && <span className="font-bold text-[#994700]">ผลการค้นหา: {projectSearch}</span>}
         </div>
 
         <div className="overflow-x-auto">
@@ -1047,7 +1207,7 @@ export const UnitHeadDashboard = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#ebeef3]">
-              {unitProjects.map((p) => {
+              {visibleUnitProjects.map((p) => {
                 const diag = getProjectHealthDiagnostic(p);
                 const pctVal = p.allocated > 0 ? (p.spent / p.allocated) * 100 : 0;
                 const badgeCls =
@@ -1096,72 +1256,27 @@ export const UnitHeadDashboard = ({
                   </tr>
                 );
               })}
+              {!visibleUnitProjects.length && (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-xs text-[#79564b]">
+                    ไม่พบโครงการตามตัวกรองที่เลือก
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
-      </section>
 
-      {/* Unit Imprest Advance Contracts (งยย.) */}
-      {unitImprestContracts.length > 0 && (
-        <section className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs space-y-3">
-          <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-[#ebeef3]">
-            <h3 className="text-sm font-bold text-[#181c20] flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[18px] text-[#e87722]">receipt_long</span>
-              สัญญาเงินยืมทดรองจ่าย (งยย.) ของหน่วยงาน ({formatCount(unitImprestContracts.length, 'สัญญา')})
-            </h3>
-            <span className="text-xs font-bold text-[#994700] tabular-nums">
-              ค้างชดใช้รวม{' '}
-              {formatMoney(unitImprestContracts.reduce((s, c) => s + c.outstandingAmount, 0))}
-            </span>
+        {projectPageCount > 1 && (
+          <div className="flex items-center justify-between gap-2 border-t border-[#ebeef3] pt-3 text-[11px] text-[#79564b]">
+            <span>หน้า {projectPage + 1} / {projectPageCount}</span>
+            <div className="flex gap-1.5">
+              <button type="button" disabled={projectPage === 0} onClick={() => setProjectPage((page) => Math.max(0, page - 1))} className="rounded-lg border border-[#ddc1b2]/50 bg-white px-2.5 py-1 font-bold disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer">ก่อนหน้า</button>
+              <button type="button" disabled={projectPage >= projectPageCount - 1} onClick={() => setProjectPage((page) => Math.min(projectPageCount - 1, page + 1))} className="rounded-lg border border-[#ddc1b2]/50 bg-white px-2.5 py-1 font-bold disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer">ถัดไป</button>
+            </div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="bg-[#f8fafc] text-[#79564b] font-bold border-b border-[#e5e8ee]">
-                  <th className="py-2.5 px-3">เลขที่สัญญา / SMOF</th>
-                  <th className="py-2.5 px-3">รายการ / ผู้ยืม</th>
-                  <th className="py-2.5 px-3 text-right">วงเงินยืม (บาท)</th>
-                  <th className="py-2.5 px-3 text-right">คงค้าง (บาท)</th>
-                  <th className="py-2.5 px-3 text-center">ครบกำหนด / สถานะ</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ebeef3]">
-                {unitImprestContracts.map((c) => (
-                  <tr key={c.contractNo}>
-                    <td className="py-2.5 px-3">
-                      <div className="font-bold text-[#994700]">{c.contractNo}</div>
-                      <div className="text-[10.5px] font-mono text-[#79564b]">{c.smofNo}</div>
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <div className="font-bold text-[#181c20]">{c.loanType}</div>
-                      <div className="text-[10.5px] text-[#564337]">ผู้ยืม: {c.borrowerName}</div>
-                    </td>
-                    <td className="py-2.5 px-3 text-right tabular-nums">{formatMoney(c.loanAmount, false)}</td>
-                    <td className="py-2.5 px-3 text-right tabular-nums font-bold text-[#ba1a1a]">
-                      {formatMoney(c.outstandingAmount, false)}
-                    </td>
-                    <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                      {c.overdueDays > 0 ? (
-                        <span className="px-2 py-0.5 rounded-full bg-[#ffdad6] text-[#ba1a1a] text-[10.5px] font-bold">
-                          เกินกำหนด {c.overdueDays} วัน ({c.dueDateLabel})
-                        </span>
-                      ) : c.outstandingAmount === 0 ? (
-                        <span className="px-2 py-0.5 rounded-full bg-[#eef6f0] text-[#1d5031] text-[10.5px] font-bold">
-                          ชดใช้ครบแล้ว
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-[#fff3e6] text-[#994700] text-[10.5px] font-bold">
-                          ครบกำหนด {c.dueDateLabel}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+        )}
+      </section>
 
       <LightNotifyModal
         isOpen={Boolean(notifyTarget)}

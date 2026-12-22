@@ -18,6 +18,7 @@ import { CloseProjectModal } from './components/CloseProjectModal';
 import { PlanEditModal } from './components/PlanEditModal';
 import { DocumentExportPreviewModal, ExportDocumentType } from './components/DocumentExportPreviewModal';
 import { ToastContainer } from './components/Toast';
+import { getUnitHeadProjects, getUnitHeadWorkgroup } from './data/unitHeadScope';
 import {
   INITIAL_CATEGORIES,
   INITIAL_DEPARTMENTS,
@@ -60,6 +61,7 @@ export default function App() {
 
   // Interactive Live Data State
   const [projects, setProjects] = useState<ProjectItem[]>(INITIAL_PROJECTS);
+  const [unitHeadGroupId, setUnitHeadGroupId] = useState('general');
   const [departments, setDepartments] = useState<DepartmentSummary[]>(INITIAL_DEPARTMENTS);
   const [commitments, setCommitments] = useState<CommitmentItem[]>(INITIAL_COMMITMENTS);
   const [requests, setRequests] = useState<BudgetRequestItem[]>(INITIAL_BUDGET_REQUESTS);
@@ -397,6 +399,10 @@ export default function App() {
   // Total sums
   const totalAllocated = 12000000;
   const totalSpent = projects.reduce((acc, p) => acc + p.spent, 0);
+  const unitHeadProjects = getUnitHeadProjects(projects, unitHeadGroupId);
+  const unitHeadGroup = getUnitHeadWorkgroup(unitHeadGroupId);
+  const unitHeadAllocated = unitHeadProjects.reduce((sum, project) => sum + project.allocated, 0);
+  const unitHeadSpent = unitHeadProjects.reduce((sum, project) => sum + project.spent, 0);
 
   // Projects filtered by current quarter
   const exportProjects =
@@ -535,6 +541,9 @@ export default function App() {
           {currentTab === 'unit_dashboard' && (
             <UnitHeadDashboard
               projects={projects}
+              unitHeadGroupId={unitHeadGroupId}
+              onChangeUnitHeadGroup={setUnitHeadGroupId}
+              requests={requests}
               selectedQuarter={selectedQuarter}
               onChangeQuarter={(q) => {
                 setSelectedQuarter(q);
@@ -556,13 +565,14 @@ export default function App() {
               currentRole={currentRole}
               categories={INITIAL_CATEGORIES}
               departments={departments}
-              projects={projects}
+              projects={currentRole === 'unit_head' ? unitHeadProjects : projects}
               requests={requests}
               searchQuery={searchQuery}
               syncTime={syncTime}
-              centralReserve={centralReserve}
-              totalAllocated={totalAllocated}
-              totalSpent={totalSpent}
+              centralReserve={currentRole === 'unit_head' ? Math.max(0, unitHeadAllocated - unitHeadSpent) : centralReserve}
+              totalAllocated={currentRole === 'unit_head' ? unitHeadAllocated : totalAllocated}
+              totalSpent={currentRole === 'unit_head' ? unitHeadSpent : totalSpent}
+              unitHeadGroupLabel={currentRole === 'unit_head' ? unitHeadGroup.label : undefined}
               selectedQuarter={selectedQuarter}
               onChangeQuarter={(q) => {
                 setSelectedQuarter(q);
@@ -692,7 +702,8 @@ export default function App() {
           {currentTab === 'reports' && (
             <ReportsScreen
               currentRole={currentRole}
-              projects={projects}
+              projects={currentRole === 'unit_head' ? unitHeadProjects : projects}
+              unitHeadGroupLabel={currentRole === 'unit_head' ? unitHeadGroup.label : undefined}
               onOpenProject={handleOpenDetailModal}
               onExportReport={(customProjects) => handleTriggerExportPreview('reports', undefined, customProjects)}
               onExportProjectReport={(prj) => handleTriggerExportPreview('project_detail', prj)}

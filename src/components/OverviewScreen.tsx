@@ -33,6 +33,7 @@ import { formatMoney, formatPercent, formatCount } from '../utils/formatters';
 
 interface OverviewScreenProps {
   currentRole?: UserRole;
+  unitHeadGroupLabel?: string;
   categories: StrategicCategory[];
   departments?: DepartmentSummary[];
   projects: ProjectItem[];
@@ -59,6 +60,8 @@ interface OverviewScreenProps {
 type InYearTimeframe = 'month' | 'quarter';
 type YearEndFocus = 'summary_policy' | 'historical_trend';
 export const OverviewScreen = ({
+  currentRole,
+  unitHeadGroupLabel,
   categories,
   projects,
   requests = [],
@@ -68,6 +71,7 @@ export const OverviewScreen = ({
   selectedQuarter,
   onChangeQuarter,
 }: OverviewScreenProps) => {
+  const isUnitHead = currentRole === 'unit_head';
   const [reportPurpose, setReportPurpose] = useState<'in_year' | 'year_end'>('in_year');
   const [inYearTimeframe, setInYearTimeframe] = useState<InYearTimeframe>('quarter');
   const [yearEndFocus, setYearEndFocus] = useState<YearEndFocus>('summary_policy');
@@ -200,7 +204,11 @@ export const OverviewScreen = ({
       <section className="sticky top-16 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-2.5 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 flex-wrap min-w-0">
           <h1 className="text-2xl sm:text-[26px] font-black text-[#181c20] tracking-tight whitespace-nowrap">
-            {activeUnit ? `หน่วยงาน: ${activeUnit.name}` : 'ภาพรวมงบประมาณ ปีงบประมาณ 2569'}
+            {unitHeadGroupLabel
+              ? `ภาพรวมงบประมาณ ${unitHeadGroupLabel}`
+              : activeUnit
+              ? `หน่วยงาน: ${activeUnit.name}`
+              : 'ภาพรวมงบประมาณ ปีงบประมาณ 2569'}
           </h1>
           <span
             className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
@@ -350,14 +358,14 @@ export const OverviewScreen = ({
                   งบประมาณคงเหลือ
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#e87722] text-white text-[11px] font-extrabold tabular-nums">
-                  {formatPercent((centralReserve / 12000000) * 100)} ของคณะ
+                  {formatPercent((centralReserve / Math.max(1, isUnitHead ? totalAllocated : 12000000)) * 100)} {isUnitHead ? 'ของกลุ่มงาน' : 'ของคณะ'}
                 </span>
               </div>
               <div className="text-2xl sm:text-[26px] font-black text-[#994700] tabular-nums leading-tight">
                 {formatMoney(centralReserve)}
               </div>
               <div className="flex items-center justify-between text-xs pt-1.5 border-t border-[#e87722]/20">
-                <span className="text-[#564337]">วงเงินสำรองส่วนกลาง</span>
+                <span className="text-[#564337]">{isUnitHead ? 'คงเหลือใช้ได้ในกลุ่มงาน' : 'วงเงินสำรองส่วนกลาง'}</span>
                 <span className="text-[#1d5031] font-extrabold">พร้อมอนุมัติทันที</span>
               </div>
             </div>
@@ -703,9 +711,9 @@ export const OverviewScreen = ({
             </div>
 
             <div className="lg:col-span-3 bg-white rounded-xl p-4 border border-[#e87722]/45 shadow-xs flex flex-col justify-between space-y-2">
-              <div className="text-base sm:text-[17px] font-black text-[#79564b]">ยอดคืนงบกลาง (ตลอดปี)</div>
+                  <div className="text-base sm:text-[17px] font-black text-[#79564b]">{isUnitHead ? 'คงเหลือในกลุ่มงาน (ตลอดปี)' : 'ยอดคืนงบกลาง (ตลอดปี)'}</div>
               <div className="text-xl font-black text-[#e87722] tabular-nums">
-                {formatMoney(CENTRAL_RESERVE_BREAKDOWN.returnedToCentral)}
+                {formatMoney(isUnitHead ? yearEndPolicy.totalRemaining : CENTRAL_RESERVE_BREAKDOWN.returnedToCentral)}
               </div>
               <div className="w-full h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
                 <div
@@ -714,7 +722,7 @@ export const OverviewScreen = ({
                 />
               </div>
               <div className="text-[11px] text-[#564337] tabular-nums">
-                งบสำรองรวม {formatMoney(centralReserve)}
+                {isUnitHead ? `งบจัดสรรกลุ่มงาน ${formatMoney(totalAllocated)}` : `งบสำรองรวม ${formatMoney(centralReserve)}`}
               </div>
             </div>
 
