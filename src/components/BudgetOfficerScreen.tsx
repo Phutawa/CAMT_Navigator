@@ -324,7 +324,7 @@ export const BudgetOfficerScreen = ({
                     {QUARTER_LABELS[selectedQuarter]} • {formatCount(filteredProjects.length, 'โครงการ')}
                   </span>
                 </div>
-                <p className={`text-xl sm:text-2xl font-black mt-1 tabular-nums ${isOver ? 'text-[#93000a]' : 'text-[#1d5031]'}`}>
+                <p className={`text-2xl sm:text-3xl font-black mt-1 tabular-nums ${isOver ? 'text-[#93000a]' : 'text-[#1d5031]'}`}>
                   {isOver
                     ? `เกินกรอบ ${formatMoney(Math.abs(quarterStatus.netBalance))}`
                     : `งบเหลือสุทธิ ${formatMoney(quarterStatus.netBalance)}`}

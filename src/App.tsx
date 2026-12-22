@@ -10,6 +10,7 @@ import { SettingsScreen } from './components/SettingsScreen';
 import { BudgetOfficerScreen } from './components/BudgetOfficerScreen';
 import { ProjectOwnerScreen } from './components/ProjectOwnerScreen';
 import { ViceDeanDashboard, UnitHeadDashboard } from './components/RoleDashboards';
+import { PresentationOverlay } from './components/PresentationOverlay';
 import { formatMoney } from './utils/formatters';
 import { ProjectDetailModal } from './components/ProjectDetailModal';
 import { BudgetReductionModal } from './components/BudgetReductionModal';
@@ -432,21 +433,23 @@ export default function App() {
           isPresentationMode ? 'pl-0' : isSidebarCollapsed ? 'pl-20' : 'pl-56'
         }`}
       >
-        <Header
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          syncTime={syncTime}
-          onRefreshSync={handleRefreshSync}
-          isCollapsed={isSidebarCollapsed}
-          onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-          onNavigate={(tab) => setCurrentTab(tab)}
-          projects={projects}
-          onSelectProject={handleOpenDetailModal}
-          currentRole={currentRole}
-          onChangeRole={handleChangeRole}
-          isPresentationMode={isPresentationMode}
-          onTogglePresentationMode={() => setIsPresentationMode((v) => !v)}
-        />
+        {!isPresentationMode && (
+          <Header
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            syncTime={syncTime}
+            onRefreshSync={handleRefreshSync}
+            isCollapsed={isSidebarCollapsed}
+            onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+            onNavigate={(tab) => setCurrentTab(tab)}
+            projects={projects}
+            onSelectProject={handleOpenDetailModal}
+            currentRole={currentRole}
+            onChangeRole={handleChangeRole}
+            isPresentationMode={isPresentationMode}
+            onTogglePresentationMode={() => setIsPresentationMode((v) => !v)}
+          />
+        )}
 
         <main className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-8 min-w-0">
           {currentTab === 'budget_officer' && (
@@ -711,6 +714,22 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {/* Full-Screen Interactive Layer 1 -> Layer 2 -> Layer 3 Presentation Mode */}
+      {isPresentationMode && (
+        <PresentationOverlay
+          projects={projects}
+          departments={departments}
+          requests={requests}
+          centralReserve={centralReserve}
+          totalAllocated={totalAllocated}
+          onClose={() => setIsPresentationMode(false)}
+          onOpenProjectModal={handleOpenDetailModal}
+          onContactBudgetTeam={(recipientName) => {
+            addToast('success', 'ส่งข้อความถึงทีมงานแล้ว', `ส่งข้อสั่งการถึง ${recipientName} เรียบร้อย`);
+          }}
+        />
+      )}
 
       {/* Modal for Project Detail Preview */}
       <ProjectDetailModal

@@ -378,33 +378,40 @@ export function ProjectOwnerScreen({
         </section>
       )}
 
-      {/* 4 Budget Summary KPI Cards (Explicit Data Sources + Comparisons) */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs flex flex-col justify-between">
+      {/* Asymmetric Budget Spotlight: Hero Available Balance >> Actual Spent >> Subordinate Allocated & PO */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-4 items-stretch">
+        {/* TIER 1 HERO (5 Cols): Net Available to Spend */}
+        <div className="xl:col-span-5 bg-gradient-to-br from-[#fff5eb] via-white to-white rounded-2xl p-5 border-2 border-[#e87722]/70 border-l-4 border-l-[#e87722] shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
-              <span>งบได้รับจัดสรร ({QUARTER_LABELS[selectedQuarter]})</span>
-              <span className="material-symbols-outlined text-[18px] text-[#e87722]">
-                account_balance_wallet
+            <div className="flex items-center justify-between text-xs font-extrabold text-[#994700]">
+              <span>คงเหลือใช้ได้จริง (Available — ยอดพร้อมใช้สุทธิ)</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#e87722] text-white text-[10.5px] font-bold">
+                สุทธิ
               </span>
             </div>
-            <p className="text-xl lg:text-2xl font-black text-[#181c20] mt-2 tabular-nums">
-              {formatMoney(budget.allocated)}
+            <p className="text-2xl sm:text-3xl font-black text-[#e87722] mt-2 tabular-nums">
+              {formatMoney(budget.available)}
             </p>
             <p className="text-xs text-[#564337] mt-1">
-              รวม <strong>{formatCount(filteredProjects.length, 'โครงการ')}</strong> ในมุมมองนี้
+              หักเบิกจ่ายจริงและยอดผูกพัน PO เรียบร้อยแล้ว ({formatCount(filteredProjects.length, 'โครงการ')})
             </p>
           </div>
-          <div className="mt-4 pt-2.5 border-t border-[#ebeef3] flex justify-between text-[10px] text-[#79564b] font-semibold">
-            <span>ที่มา: CMU ERP (FM)</span>
-            <span>ปีงบ 2569</span>
+          <div className="mt-4 pt-2.5 border-t border-[#e87722]/25 flex justify-between text-[11px] text-[#994700] font-semibold">
+            <span>ที่มา: คำนวณสุทธิจาก CMU ERP</span>
+            <button
+              onClick={() => openCreateModalForProject()}
+              className="font-extrabold hover:underline cursor-pointer"
+            >
+              + ขอโอน/ใช้จ่าย
+            </button>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs flex flex-col justify-between">
+        {/* TIER 2 (3 Cols): Actual Disbursement Pace */}
+        <div className="xl:col-span-3 bg-white rounded-2xl p-5 border border-[#366847]/45 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
-              <span>เบิกจ่ายจริง เทียบเกณฑ์งวด (70.00%)</span>
+            <div className="flex items-center justify-between text-xs font-bold text-[#1d5031]">
+              <span>เบิกจ่ายจริง (เกณฑ์ 70.00%)</span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
                   budget.spentPct >= 70
@@ -415,7 +422,7 @@ export function ProjectOwnerScreen({
                 {formatPercent(budget.spentPct)}
               </span>
             </div>
-            <p className="text-xl lg:text-2xl font-black text-[#1d5031] mt-2 tabular-nums">
+            <p className="text-xl font-black text-[#1d5031] mt-2 tabular-nums">
               {formatMoney(budget.spent)}
             </p>
             <div className="w-full bg-[#ebeef3] rounded-full h-2 overflow-hidden mt-2">
@@ -426,52 +433,43 @@ export function ProjectOwnerScreen({
             </div>
           </div>
           <div className="mt-4 pt-2.5 border-t border-[#ebeef3] flex justify-between text-[10px] text-[#79564b] font-semibold">
-            <span>ที่มา: CMU ERP (GL)</span>
-            <span>{budget.overdueCount > 0 ? `ต้องเร่ง ${formatCount(budget.overdueCount, 'โครงการ')}` : 'เป็นไปตามแผน'}</span>
+            <span>CMU ERP (GL)</span>
+            <span>{budget.overdueCount > 0 ? `ต้องเร่ง ${formatCount(budget.overdueCount, 'โครงการ')}` : 'ตามแผน'}</span>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between text-xs font-bold text-[#79564b]">
-              <span>ติดผูกพันใบสั่งซื้อ (PO)</span>
-              <span className="material-symbols-outlined text-[18px] text-[#994700]">receipt_long</span>
+        {/* TIER 3 (4 Cols Split): Allocated & Encumbered PO */}
+        <div className="xl:col-span-4 grid grid-cols-2 gap-3">
+          <div className="bg-[#f8fafc] rounded-2xl p-4 border border-slate-200 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between text-[11px] font-bold text-[#79564b]">
+                <span>งบจัดสรร ({QUARTER_LABELS[selectedQuarter]})</span>
+                <span className="material-symbols-outlined text-[16px] text-[#e87722]">
+                  account_balance_wallet
+                </span>
+              </div>
+              <p className="text-base sm:text-lg font-black text-[#181c20] mt-2 tabular-nums">
+                {formatMoney(budget.allocated)}
+              </p>
             </div>
-            <p className="text-xl lg:text-2xl font-black text-[#994700] mt-2 tabular-nums">
-              {formatMoney(budget.encumbered)}
-            </p>
-            <p className="text-xs text-[#564337] mt-1">
-              วงเงินที่กันไว้สำหรับ PO / รอตรวจรับงวดงาน
-            </p>
+            <div className="mt-3 pt-2 border-t border-slate-200 text-[10px] text-[#79564b] font-semibold">
+              CMU ERP (FM) • ปี 2569
+            </div>
           </div>
-          <div className="mt-4 pt-2.5 border-t border-[#ebeef3] flex justify-between text-[10px] text-[#79564b] font-semibold">
-            <span>ที่มา: CMU e-Procurement</span>
-          </div>
-        </div>
 
-        <div className="bg-[#FFF7F0] rounded-2xl p-5 border-2 border-[#e87722]/70 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between text-xs font-extrabold text-[#994700]">
-              <span>คงเหลือใช้ได้จริง (Available)</span>
-              <span className="px-2 py-0.5 rounded-full bg-[#e87722] text-white text-[10px] font-bold">
-                สุทธิ
-              </span>
+          <div className="bg-[#fff9f5] rounded-2xl p-4 border border-[#ddc1b2]/50 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between text-[11px] font-bold text-[#994700]">
+                <span>ผูกพัน PO รอตรวจรับ</span>
+                <span className="material-symbols-outlined text-[16px] text-[#994700]">receipt_long</span>
+              </div>
+              <p className="text-base sm:text-lg font-black text-[#994700] mt-2 tabular-nums">
+                {formatMoney(budget.encumbered)}
+              </p>
             </div>
-            <p className="text-xl lg:text-2xl font-black text-[#994700] mt-2 tabular-nums">
-              {formatMoney(budget.available)}
-            </p>
-            <p className="text-xs text-[#564337] mt-1">
-              งบได้รับ - เบิกจ่ายจริง - ผูกพัน PO แล้ว
-            </p>
-          </div>
-          <div className="mt-4 pt-2.5 border-t border-[#e87722]/25 flex justify-between text-[10px] text-[#994700] font-semibold">
-            <span>ที่มา: คำนวณสุทธิจาก CMU ERP</span>
-            <button
-              onClick={() => openCreateModalForProject()}
-              className="font-extrabold hover:underline cursor-pointer"
-            >
-              + ขอโอน/ใช้จ่าย
-            </button>
+            <div className="mt-3 pt-2 border-t border-[#ddc1b2]/35 text-[10px] text-[#79564b] font-semibold">
+              CMU e-Procurement
+            </div>
           </div>
         </div>
       </section>

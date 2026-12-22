@@ -307,27 +307,34 @@ export const ViceDeanDashboard = ({
         })}
       </section>
 
-      {/* Macro vs Supervised Portfolio Comparison KPIs with Thin Progress Bars (WF-23 / WF-24) */}
+      {/* Asymmetric Portfolio KPIs: Hero Portfolio Spend >> Allocated >> Subordinate Macro & Overdue */}
       {viewMode === 'units' && (
-      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs space-y-2">
-          <span className="text-xs font-bold text-[#79564b]">อ้างอิงภาพรวมทั้งคณะ (Macro)</span>
-          <div className="text-lg font-black text-[#181c20] tabular-nums">
-            {formatMoney(facultySpent)} / {formatMoney(facultyAllocated)}
+      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 items-stretch">
+        {/* TIER 1 HERO (5 Cols): Actual Spend & % in Supervised Portfolio */}
+        <div className="xl:col-span-5 bg-gradient-to-br from-[#f2faf5] via-white to-white rounded-2xl p-4 sm:p-5 border border-[#366847]/60 border-l-4 border-l-[#366847] shadow-xs flex flex-col justify-between space-y-2">
+          <div className="flex items-center justify-between text-xs font-extrabold text-[#1d5031]">
+            <span>เบิกจ่ายจริงในสายงานที่กำกับ</span>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#366847] text-white text-[11px] font-black tabular-nums">
+              {formatPercent(portPct)}
+            </span>
           </div>
-          <div className="w-full h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
-            <div className="h-full rounded-full bg-[#366847]" style={{ width: `${Math.min(100, facultyPct)}%` }} />
+          <div className="text-2xl sm:text-3xl font-black text-[#1d5031] tabular-nums">
+            {formatMoney(portSpent)}
           </div>
-          <div className="text-xs text-[#366847] font-bold tabular-nums">
-            อัตราเบิกจ่ายรวมทั้งคณะ {formatPercent(facultyPct)}
+          <div className="w-full h-2 bg-[#e8f2ec] rounded-full overflow-hidden">
+            <div className="h-full rounded-full bg-[#366847]" style={{ width: `${Math.min(100, portPct)}%` }} />
+          </div>
+          <div className="text-xs font-bold text-[#366847] tabular-nums">
+            คงเหลือในสายงาน {formatMoney(Math.max(0, portAllocated - portSpent))}
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border-2 border-[#366847]/60 shadow-xs space-y-2">
+        {/* TIER 2 (3 Cols): Supervised Portfolio Allocated */}
+        <div className="xl:col-span-3 bg-white rounded-2xl p-4 border border-[#ddc1b2]/50 shadow-xs flex flex-col justify-between space-y-2">
           <span className="text-xs font-bold text-[#1d5031]">
-            งบหน่วยงานในกำกับ ({formatCount(activePortfolio.unitCodes.length, 'หน่วย')})
+            กรอบงบสายงาน ({formatCount(activePortfolio.unitCodes.length, 'หน่วย')})
           </span>
-          <div className="text-lg font-black text-[#181c20] tabular-nums">
+          <div className="text-xl font-black text-[#181c20] tabular-nums">
             {formatMoney(portAllocated)}
           </div>
           <div className="w-full h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
@@ -338,32 +345,35 @@ export const ViceDeanDashboard = ({
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-[#ddc1b2]/40 shadow-xs space-y-2">
-          <span className="text-xs font-bold text-[#366847]">เบิกจ่ายจริงในสายงาน</span>
-          <div className="text-lg font-black text-[#366847] tabular-nums">
-            {formatMoney(portSpent)}
+        {/* TIER 3 (4 Cols Split): Muted Macro Benchmark + Overdue Signal */}
+        <div className="xl:col-span-4 grid grid-cols-2 gap-3">
+          <div className="bg-[#f8fafc] rounded-2xl p-3.5 border border-slate-200 flex flex-col justify-between space-y-1.5">
+            <span className="text-[11px] font-bold text-[#79564b]">อ้างอิงทั้งคณะ (Macro)</span>
+            <div className="text-base font-black text-[#181c20] tabular-nums">
+              {formatPercent(facultyPct)}
+            </div>
+            <div className="w-full h-1 bg-slate-200 rounded-full overflow-hidden">
+              <div className="h-full rounded-full bg-[#366847]" style={{ width: `${Math.min(100, facultyPct)}%` }} />
+            </div>
+            <div className="text-[10.5px] text-[#564337] tabular-nums">
+              {formatMoney(facultySpent, false)} / {formatMoney(facultyAllocated, false)}
+            </div>
           </div>
-          <div className="w-full h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
-            <div className="h-full rounded-full bg-[#366847]" style={{ width: `${Math.min(100, portPct)}%` }} />
-          </div>
-          <div className="text-xs font-bold text-[#366847] tabular-nums">
-            คิดเป็น {formatPercent(portPct)} (เหลือ {formatMoney(Math.max(0, portAllocated - portSpent))})
-          </div>
-        </div>
 
-        <div className="bg-[#fff5f5] rounded-xl p-4 border border-[#ba1a1a]/30 shadow-xs space-y-2">
-          <span className="text-xs font-bold text-[#ba1a1a]">จุดต้องติดตามในสายงาน</span>
-          <div className="text-lg font-black text-[#ba1a1a] tabular-nums">
-            {formatCount(portOverdue, 'โครงการเลยกำหนด')}
-          </div>
-          <div className="w-full h-1.5 bg-[#ffdad6] rounded-full overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#ba1a1a]"
-              style={{ width: `${Math.min(100, portfolioProjects.length > 0 ? (portOverdue / portfolioProjects.length) * 100 : 0)}%` }}
-            />
-          </div>
-          <div className="text-xs text-[#994700] font-bold tabular-nums">
-            ขอเหลื่อมปี {formatCount(portCarryOverProjects.length, 'โครงการ')} ({formatMoney(portCarryOverAmount)})
+          <div className="bg-[#fff5f5] rounded-2xl p-3.5 border border-[#ba1a1a]/30 flex flex-col justify-between space-y-1.5">
+            <span className="text-[11px] font-bold text-[#ba1a1a]">จุดต้องเร่งติดตาม</span>
+            <div className="text-base font-black text-[#ba1a1a] tabular-nums">
+              {formatCount(portOverdue, 'โครงการเลยกำหนด')}
+            </div>
+            <div className="w-full h-1 bg-[#ffdad6] rounded-full overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[#ba1a1a]"
+                style={{ width: `${Math.min(100, portfolioProjects.length > 0 ? (portOverdue / portfolioProjects.length) * 100 : 0)}%` }}
+              />
+            </div>
+            <div className="text-[10.5px] text-[#994700] font-bold tabular-nums">
+              เหลื่อมปี {portCarryOverProjects.length} งาน ({formatMoney(portCarryOverAmount, false)})
+            </div>
           </div>
         </div>
       </section>
@@ -877,63 +887,76 @@ export const UnitHeadDashboard = ({
         )}
       </section>
 
-      {/* Own Unit 4 KPIs with Thin Progress Bars (WF-13 / WF-23) */}
-      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-        <div className="bg-white rounded-xl p-4 border border-[#ddc1b2]/40 shadow-xs space-y-2">
-          <span className="text-xs font-bold text-[#79564b]">งบที่หน่วยงานได้รับทั้งหมด</span>
-          <div className="text-xl font-black text-[#181c20] tabular-nums">
-            {formatMoney(allocated)}
+      {/* Own Unit Asymmetric KPIs: Hero Available Balance >> Spent Pace >> Subordinate Allocated & Status */}
+      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 items-stretch">
+        {/* TIER 1 HERO (5 Cols): Available Balance of Unit */}
+        <div className="xl:col-span-5 bg-gradient-to-br from-[#fff5eb] via-white to-white rounded-2xl p-4 sm:p-5 border border-[#e87722]/60 border-l-4 border-l-[#e87722] shadow-xs flex flex-col justify-between space-y-2">
+          <div className="flex items-center justify-between text-xs font-extrabold text-[#994700]">
+            <span>คงเหลือใช้ได้ของหน่วยงาน (ยอดพร้อมใช้จริง)</span>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#e87722] text-white text-[11px] font-black tabular-nums">
+              {formatPercent(allocated > 0 ? (remaining / allocated) * 100 : 0)}
+            </span>
           </div>
-          <div className="w-full h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
-            <div className="h-full rounded-full bg-[#181c20]" style={{ width: '100%' }} />
+          <div className="text-2xl sm:text-3xl font-black text-[#994700] tabular-nums">
+            {formatMoney(remaining)}
           </div>
-          <div className="text-xs text-[#564337]">
-            ครอบคลุม {formatCount(unitProjects.length, 'โครงการ')} ในขอบเขตหน่วย
+          <div className="w-full h-2 bg-[#ffdbc8] rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#e87722] to-[#994700]"
+              style={{ width: `${Math.min(100, allocated > 0 ? (remaining / allocated) * 100 : 0)}%` }}
+            />
+          </div>
+          <div className="text-xs text-[#564337] tabular-nums">
+            หักจ่ายจริงและผูกพัน PO ({formatMoney(encumbered)}) เรียบร้อยแล้ว
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border-2 border-[#366847]/60 shadow-xs space-y-2">
-          <span className="text-xs font-bold text-[#366847]">เบิกจ่ายจริงสะสมของหน่วย</span>
+        {/* TIER 2 (3 Cols): Unit Actual Spent */}
+        <div className="xl:col-span-3 bg-white rounded-2xl p-4 border border-[#366847]/45 shadow-xs flex flex-col justify-between space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-[#366847]">
+            <span>เบิกจ่ายจริงสะสม</span>
+            <span className="tabular-nums font-black">{formatPercent(pct)}</span>
+          </div>
           <div className="text-xl font-black text-[#366847] tabular-nums">
             {formatMoney(spent)}
           </div>
           <div className="w-full h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
             <div className="h-full rounded-full bg-[#366847]" style={{ width: `${Math.min(100, pct)}%` }} />
           </div>
-          <div className="text-xs text-[#366847] font-bold tabular-nums">
-            เบิกจ่ายแล้ว {formatPercent(pct)} (ผูกพัน PO: {formatMoney(encumbered)})
-          </div>
-        </div>
-
-        <div className="bg-[#FFF7F0] rounded-xl p-4 border border-[#e87722]/40 shadow-xs space-y-2">
-          <span className="text-xs font-bold text-[#994700]">คงเหลือใช้ได้ของหน่วยงาน</span>
-          <div className="text-xl font-black text-[#994700] tabular-nums">
-            {formatMoney(remaining)}
-          </div>
-          <div className="w-full h-1.5 bg-[#ffdbc8] rounded-full overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#e87722]"
-              style={{ width: `${Math.min(100, allocated > 0 ? (remaining / allocated) * 100 : 0)}%` }}
-            />
-          </div>
           <div className="text-xs text-[#564337] tabular-nums">
-            คงเหลือคิดเป็น {formatPercent(allocated > 0 ? (remaining / allocated) * 100 : 0)} ของงบหน่วย
+            ผูกพัน PO: {formatMoney(encumbered)}
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-[#ddc1b2]/40 shadow-xs space-y-2">
-          <span className="text-xs font-bold text-[#994700]">สถานะโครงการในหน่วยงาน</span>
-          <div className="text-lg font-black text-[#181c20] tabular-nums">
-            {formatCount(overdueCount, 'เลยกำหนด')} • {formatCount(carryOverCount, 'ขอเหลื่อมปี')}
+        {/* TIER 3 (4 Cols Split): Unit Total Allocated & Project Status */}
+        <div className="xl:col-span-4 grid grid-cols-2 gap-3">
+          <div className="bg-[#f8fafc] rounded-2xl p-3.5 border border-slate-200 flex flex-col justify-between space-y-1.5">
+            <span className="text-[11px] font-bold text-[#79564b]">งบที่หน่วยได้รับ</span>
+            <div className="text-base font-black text-[#181c20] tabular-nums">
+              {formatMoney(allocated)}
+            </div>
+            <div className="w-full h-1 bg-slate-200 rounded-full overflow-hidden">
+              <div className="h-full rounded-full bg-[#79564b]" style={{ width: '100%' }} />
+            </div>
+            <div className="text-[10.5px] text-[#564337]">
+              {formatCount(unitProjects.length, 'โครงการ')} ในขอบเขต
+            </div>
           </div>
-          <div className="w-full h-1.5 bg-[#f1f4f9] rounded-full overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#ba1a1a]"
-              style={{ width: `${Math.min(100, unitProjects.length > 0 ? ((overdueCount + carryOverCount) / unitProjects.length) * 100 : 0)}%` }}
-            />
-          </div>
-          <div className="text-xs text-[#564337]">
-            สัญญาเงินยืมทดรอง: {formatCount(unitImprestContracts.length, 'สัญญา')}
+
+          <div className="bg-[#fff5f5] rounded-2xl p-3.5 border border-[#ba1a1a]/25 flex flex-col justify-between space-y-1.5">
+            <span className="text-[11px] font-bold text-[#994700]">สถานะค้าง / เหลื่อมปี</span>
+            <div className="text-base font-black text-[#ba1a1a] tabular-nums">
+              {formatCount(overdueCount, 'เลยกำหนด')}
+            </div>
+            <div className="w-full h-1 bg-[#ffdad6] rounded-full overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[#ba1a1a]"
+                style={{ width: `${Math.min(100, unitProjects.length > 0 ? ((overdueCount + carryOverCount) / unitProjects.length) * 100 : 0)}%` }}
+              />
+            </div>
+            <div className="text-[10.5px] text-[#564337]">
+              เหลื่อมปี {carryOverCount} • งยย. {unitImprestContracts.length} สัญญา
+            </div>
           </div>
         </div>
       </section>

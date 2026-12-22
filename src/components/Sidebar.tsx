@@ -239,9 +239,6 @@ export const Sidebar = ({
                   </span>
                   เปลี่ยนบทบาทผู้ใช้งาน (Switch Role)
                 </h3>
-                <p className="text-[11px] text-[#79564b]">
-                  เลือกมุมมองเพื่อดูข้อมูลและเครื่องมือตามหน้าที่รับผิดชอบ
-                </p>
               </div>
             </div>
 
@@ -274,11 +271,6 @@ export const Sidebar = ({
                             <span className="text-xs font-extrabold text-[#181c20]">
                               {role.label}
                             </span>
-                            {roleKey === 'budget_officer' && (
-                              <span className="px-1.5 py-0.5 rounded bg-[#e87722] text-white text-[9px] font-bold">
-                                เจ้าหน้าที่งบ
-                              </span>
-                            )}
                           </div>
                           <p className="text-[11px] text-[#79564b]">{role.userName}</p>
                         </div>
@@ -290,9 +282,6 @@ export const Sidebar = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-[#564337] mt-2 leading-relaxed">
-                      {role.description}
-                    </p>
                   </button>
                 );
               })}
