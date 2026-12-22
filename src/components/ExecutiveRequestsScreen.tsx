@@ -25,8 +25,6 @@ export const ExecutiveRequestsScreen = ({
   requests,
   selectedQuarter = 'all',
   onChangeQuarter,
-  onApproveRequest,
-  onReturnRequestToOfficer,
   searchQuery = '',
 }: ExecutiveRequestsScreenProps) => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'in_progress' | 'exec_approval' | 'completed'>('all');
@@ -325,25 +323,9 @@ export const ExecutiveRequestsScreen = ({
                     </div>
 
                     {req.currentStage === 'exec_approval' && (
-                      <div className="flex items-center gap-2 shrink-0">
-                        {onReturnRequestToOfficer && (
-                          <button
-                            onClick={() => onReturnRequestToOfficer(req.id)}
-                            className="px-3 py-1.5 rounded-xl border border-amber-400 bg-amber-50 text-amber-900 text-xs font-bold hover:bg-amber-100 cursor-pointer"
-                          >
-                            ส่งกลับทบทวน
-                          </button>
-                        )}
-                        {onApproveRequest && (
-                          <button
-                            onClick={() => onApproveRequest(req.id)}
-                            className="px-3.5 py-1.5 rounded-xl bg-[#366847] hover:bg-[#1d5031] text-white text-xs font-bold cursor-pointer flex items-center gap-1 shadow-xs"
-                          >
-                            <span className="material-symbols-outlined text-[15px]">verified</span>
-                            ลงนามอนุมัติ → บันทึก CMU ERP
-                          </button>
-                        )}
-                      </div>
+                      <span className="px-2.5 py-1 rounded-full bg-[#fff3e6] text-[#994700] text-[11px] font-bold shrink-0">
+                        อยู่ระหว่างรอพิจารณา (ดูอย่างเดียว)
+                      </span>
                     )}
                   </div>
                 </div>

@@ -5,6 +5,7 @@ import { ROLE_PROFILES, UserRole } from '../data/roleData';
 export type NavTab =
   | 'overview'
   | 'vice_dean_portfolio'
+  | 'vice_dean_projects'
   | 'unit_dashboard'
   | 'exec_requests'
   | 'allocation'
@@ -64,7 +65,8 @@ export const Sidebar = ({
       { id: 'reports', label: 'รายงานและแนวโน้มสถิติ', icon: 'monitoring' },
     ],
     vice_dean: [
-      { id: 'vice_dean_portfolio', label: 'หน่วยงานในกำกับ (รองคณบดี)', icon: 'supervised_user_circle' },
+      { id: 'vice_dean_portfolio', label: 'เปรียบเทียบหน่วยงาน', icon: 'supervised_user_circle' },
+      { id: 'vice_dean_projects', label: 'โครงการในสายงาน', icon: 'folder_open' },
       { id: 'overview', label: 'ภาพรวมงบทั้งคณะ', icon: 'dashboard' },
       { id: 'reports', label: 'รายงานและสถิติ', icon: 'monitoring' },
     ],

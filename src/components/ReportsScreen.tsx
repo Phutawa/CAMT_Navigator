@@ -225,7 +225,7 @@ export const ReportsScreen = ({
                 className="px-4 py-2 rounded-xl bg-[#e87722] hover:bg-[#994700] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">print</span>
-                ดูตัวอย่างก่อนพิมพ์ PDF
+                PDF
               </button>
             </div>
           </div>

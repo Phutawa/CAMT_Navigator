@@ -29,6 +29,9 @@ export interface ProjectItem {
   isCarryOver?: boolean;
   carryOverAmount?: number;
   carryOverReason?: string;
+  refundAmount?: number;
+  refundConfirmedBy?: string;
+  refundConfirmedAt?: string;
 }
 
 export interface ProjectCommitteeMember {
@@ -711,6 +714,149 @@ export const isProjectOverdue = (prj: ProjectItem): boolean =>
 export const deriveProjectEncumbered = (prj: ProjectItem): number => {
   if (isProjectClosed(prj) || prj.quarter !== 'q3') return 0;
   return Math.round(Math.max(0, prj.allocated - prj.spent) * 0.35);
+};
+
+export interface ProjectWeeklySummary {
+  thisWeekSpent: number;
+  nextWeekPlanned: number;
+  thisWeekLabel: string;
+  nextWeekLabel: string;
+  nextWeekNote: string;
+}
+
+const WEEKLY_NEXT_ACTIVITIES = [
+  'เบิกจ่ายค่าวัสดุและอุปกรณ์ตามแผน',
+  'ชำระงวดงานจ้างเหมาบริการและวิทยากร',
+  'เคลียร์ใบสำคัญเงินยืมทดรองจ่าย',
+  'ตรวจรับพัสดุและตั้งเบิกในระบบ e-Procurement',
+  'สรุปค่าใช้จ่ายเดินทางและที่พักกิจกรรม',
+];
+
+export const getProjectWeeklySummary = (prj: ProjectItem): ProjectWeeklySummary => {
+  const closed = isProjectClosed(prj);
+  const remaining = Math.max(0, prj.allocated - prj.spent);
+  let hash = 0;
+  for (let i = 0; i < prj.code.length; i++) hash = (hash * 31 + prj.code.charCodeAt(i)) >>> 0;
+
+  if (closed) {
+    return {
+      thisWeekSpent: 0,
+      nextWeekPlanned: 0,
+      thisWeekLabel: 'สัปดาห์นี้ (16–22 พ.ค. 69)',
+      nextWeekLabel: 'สัปดาห์หน้า (23–29 พ.ค. 69)',
+      nextWeekNote: 'ปิดโครงการเรียบร้อยแล้ว',
+    };
+  }
+
+  if (prj.quarter === 'q4') {
+    const plannedFirst = Math.round((prj.allocated * (0.04 + (hash % 4) * 0.01)) / 100) * 100;
+    return {
+      thisWeekSpent: 0,
+      nextWeekPlanned: plannedFirst,
+      thisWeekLabel: 'สัปดาห์นี้ (16–22 พ.ค. 69)',
+      nextWeekLabel: 'สัปดาห์หน้า (23–29 พ.ค. 69)',
+      nextWeekNote: 'เตรียมเปิดโครงการงวดไตรมาส 4',
+    };
+  }
+
+  const thisWeekRatio = 0.06 + (hash % 7) * 0.015;
+  const nextWeekRatio = 0.08 + ((hash >> 3) % 8) * 0.02;
+  const thisWeekSpent = Math.min(prj.spent, Math.round((prj.allocated * thisWeekRatio) / 100) * 100);
+  const nextWeekPlanned = Math.min(remaining, Math.round((remaining * nextWeekRatio) / 100) * 100);
+
+  return {
+    thisWeekSpent,
+    nextWeekPlanned,
+    thisWeekLabel: 'สัปดาห์นี้ (16–22 พ.ค. 69)',
+    nextWeekLabel: 'สัปดาห์หน้า (23–29 พ.ค. 69)',
+    nextWeekNote: remaining > 0 ? WEEKLY_NEXT_ACTIVITIES[hash % WEEKLY_NEXT_ACTIVITIES.length] : 'เบิกจ่ายครบตามกรอบแล้ว',
+  };
+};
+
+export interface ProjectRefundInfo {
+  remaining: number;
+  refunded: number;
+  confirmedBy: string | null;
+  confirmedDate: string | null;
+  status: 'confirmed' | 'pending' | 'none';
+}
+
+const REFUND_CONFIRMERS = [
+  'นางสาวสมใจ รักษ์คลัง (การเงิน)',
+  'เจ้าหน้าที่งบประมาณ (งานแผนและงบ)',
+  'ผศ.ดร. พัฒนพงษ์ (รองคณบดีฯ)',
+];
+
+export const getProjectRefundInfo = (prj: ProjectItem): ProjectRefundInfo => {
+  const remaining = Math.max(0, prj.allocated - prj.spent);
+  if (typeof prj.refundAmount === 'number') {
+    return {
+      remaining,
+      refunded: prj.refundAmount,
+      confirmedBy: prj.refundConfirmedBy || null,
+      confirmedDate: prj.refundConfirmedAt || null,
+      status: prj.refundAmount > 0 ? (prj.refundConfirmedBy ? 'confirmed' : 'pending') : 'none',
+    };
+  }
+
+  let hash = 0;
+  for (let i = 0; i < prj.code.length; i++) hash = (hash * 17 + prj.code.charCodeAt(i)) >>> 0;
+
+  if (isProjectClosed(prj)) {
+    const refunded = Math.max(0, Math.round((prj.allocated * (0.03 + (hash % 5) * 0.01)) / 100) * 100);
+    const dates = ['28 ธ.ค. 68', '15 ม.ค. 69', '27 มี.ค. 69', '2 เม.ย. 69'];
+    return {
+      remaining,
+      refunded,
+      confirmedBy: REFUND_CONFIRMERS[hash % REFUND_CONFIRMERS.length],
+      confirmedDate: dates[hash % dates.length],
+      status: 'confirmed',
+    };
+  }
+
+  if (prj.quarter === 'q3' && hash % 4 === 0 && remaining > 0) {
+    const refunded = Math.round((remaining * 0.1) / 100) * 100;
+    return {
+      remaining,
+      refunded,
+      confirmedBy: REFUND_CONFIRMERS[hash % 2],
+      confirmedDate: '12 พ.ค. 69',
+      status: 'confirmed',
+    };
+  }
+
+  return {
+    remaining,
+    refunded: 0,
+    confirmedBy: null,
+    confirmedDate: null,
+    status: 'none',
+  };
+};
+
+export interface QuarterBudgetStatus {
+  allocated: number;
+  spent: number;
+  encumbered: number;
+  netBalance: number;
+  isOverBudget: boolean;
+  overBudgetCount: number;
+}
+
+export const getQuarterBudgetStatus = (items: ProjectItem[]): QuarterBudgetStatus => {
+  const allocated = items.reduce((s, p) => s + p.allocated, 0);
+  const spent = items.reduce((s, p) => s + p.spent, 0);
+  const encumbered = items.reduce((s, p) => s + deriveProjectEncumbered(p), 0);
+  const netBalance = allocated - spent - encumbered;
+  const overBudgetCount = items.filter((p) => p.spent + deriveProjectEncumbered(p) > p.allocated).length;
+  return {
+    allocated,
+    spent,
+    encumbered,
+    netBalance,
+    isOverBudget: netBalance < 0,
+    overBudgetCount,
+  };
 };
 
 export const OFFICIAL_REPORT_2569_DG_P1_001: OfficialProjectReportData = {

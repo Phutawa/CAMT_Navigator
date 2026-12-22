@@ -886,21 +886,28 @@ export function ProjectOwnerScreen({
                       </div>
                     </div>
 
-                    {/* 5-Stage Pipeline */}
-                    <div className="bg-[#f7f9ff] rounded-xl p-3.5 border border-[#ddc1b2]/30">
-                      <WorkflowPipeline
-                        currentStage={req.currentStage}
-                        statusBadge={req.statusBadge}
-                      />
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                      <div className="text-[#564337] flex items-start gap-1.5">
-                        <span className="material-symbols-outlined text-[15px] text-[#366847] mt-0.5">
-                          info
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <span
+                          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-sm sm:text-[15px] font-extrabold shadow-xs ${
+                            req.currentStage === 'erp_cleared'
+                              ? 'bg-[#eef6f0] border-[#366847]/35 text-[#1d5031]'
+                              : needsOwnerReply
+                                ? 'bg-amber-50 border-amber-400 text-amber-900'
+                                : 'bg-[#fff3e6] border-[#e87722]/45 text-[#994700]'
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[19px]">
+                            {req.currentStage === 'erp_cleared'
+                              ? 'check_circle'
+                              : needsOwnerReply
+                                ? 'priority_high'
+                                : 'schedule'}
+                          </span>
+                          ขั้น {stageMeta?.step || 1}/5 · {stageMeta?.shortLabel}
                         </span>
-                        <span>
-                          <strong>บันทึกจากเจ้าหน้าที่งบ:</strong> {req.officerNote || 'กำลังดำเนินการตามขั้นตอน'}
+                        <span className="text-xs sm:text-[13px] text-[#564337]">
+                          {req.officerNote || 'กำลังดำเนินการตามขั้นตอน'}
                         </span>
                       </div>
 
@@ -911,7 +918,7 @@ export function ProjectOwnerScreen({
                           }
                           className="px-3 py-1.5 rounded-lg bg-[#ebeef3] hover:bg-[#e0e3e8] text-[#181c20] text-xs font-bold cursor-pointer"
                         >
-                          {isTimelineOpen ? 'ซ่อนลำดับขั้น' : 'ดูลำดับขั้นละเอียด'}
+                          {isTimelineOpen ? 'ซ่อนขั้นตอน' : 'ดูขั้นตอน'}
                         </button>
                         {needsOwnerReply && (
                           <button
@@ -929,7 +936,11 @@ export function ProjectOwnerScreen({
 
                     {/* Expandable Detailed Step Log */}
                     {isTimelineOpen && (
-                      <div className="bg-white rounded-xl p-4 border border-[#ddc1b2]/40 space-y-2">
+                      <div className="bg-[#f8fafc] rounded-xl p-4 space-y-3">
+                        <WorkflowPipeline
+                          currentStage={req.currentStage}
+                          statusBadge={req.statusBadge}
+                        />
                         <p className="text-xs font-extrabold text-[#181c20]">
                           รายละเอียดเส้นทางเอกสาร ({req.id})
                         </p>

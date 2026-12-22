@@ -54,6 +54,8 @@ export default function App() {
 
   // Quarter selection state (All, Q1, Q2, Q3, Q4)
   const [selectedQuarter, setSelectedQuarter] = useState<QuarterType>('q3');
+  const [viceDeanPortfolioId, setViceDeanPortfolioId] = useState<'academic_curriculum' | 'admin_strategy' | 'research_inter'>('academic_curriculum');
+  const [viceDeanUnitFilter, setViceDeanUnitFilter] = useState<string>('all');
 
   // Interactive Live Data State
   const [projects, setProjects] = useState<ProjectItem[]>(INITIAL_PROJECTS);
@@ -156,6 +158,9 @@ export default function App() {
             allocated: newAllocated,
             status: isNowClosed ? 'approved' : p.status,
             completionPct: Math.min(100, newPct),
+            refundAmount: (p.refundAmount || 0) + reduceAmount,
+            refundConfirmedBy: 'เจ้าหน้าที่งบประมาณ (งานแผนและงบ)',
+            refundConfirmedAt: 'วันนี้',
           };
         }
         return p;
@@ -214,6 +219,9 @@ export default function App() {
             status: 'approved',
             allocated: p.spent,
             completionPct: 100,
+            refundAmount: (p.refundAmount || 0) + refund,
+            refundConfirmedBy: 'เจ้าหน้าที่งบประมาณ (งานแผนและงบ)',
+            refundConfirmedAt: 'วันนี้',
           };
         }
         return p;
@@ -492,8 +500,17 @@ export default function App() {
             />
           )}
 
-          {currentTab === 'vice_dean_portfolio' && (
+          {(currentTab === 'vice_dean_portfolio' || currentTab === 'vice_dean_projects') && (
             <ViceDeanDashboard
+              viewMode={currentTab === 'vice_dean_projects' ? 'projects' : 'units'}
+              portfolioId={viceDeanPortfolioId}
+              onChangePortfolioId={setViceDeanPortfolioId}
+              unitFilter={viceDeanUnitFilter}
+              onChangeUnitFilter={setViceDeanUnitFilter}
+              onOpenUnitProjects={(unitCode) => {
+                setViceDeanUnitFilter(unitCode);
+                setCurrentTab('vice_dean_projects');
+              }}
               projects={projects}
               departments={departments}
               selectedQuarter={selectedQuarter}

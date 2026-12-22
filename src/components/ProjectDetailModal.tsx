@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LAB_IMG, ProjectItem } from '../data/mockData';
+import { LAB_IMG, ProjectItem, getProjectWeeklySummary, getProjectRefundInfo } from '../data/mockData';
 import { OfficialProjectReportDocument } from './OfficialProjectReportDocument';
 import { UserRole } from '../data/roleData';
 import { formatMoney, formatPercent } from '../utils/formatters';
@@ -20,21 +20,12 @@ export const ProjectDetailModal = ({
   currentRole = 'budget_officer',
   project,
   onClose,
-  onApproveSuccess,
   onExportPreview,
   onOpenReduceModal,
 }: ProjectDetailModalProps) => {
   const [activeTab, setActiveTab] = useState<1 | 2 | 3>(1);
-  const [approved, setApproved] = useState(false);
 
   if (!isOpen) return null;
-
-  const handleApprove = () => {
-    setApproved(true);
-    if (onApproveSuccess) onApproveSuccess();
-    onClose();
-    setApproved(false);
-  };
 
   const defaultProject: ProjectItem = {
     id: 'prj-1',
@@ -181,30 +172,30 @@ export const ProjectDetailModal = ({
 
               {/* Financial Metrics Cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-white p-4 rounded-xl shadow-xs border border-[#ddc1b2]/30">
-                  <div className="text-xs text-[#79564b] uppercase font-bold tracking-wider">
+                <div className="bg-white p-5 rounded-2xl shadow-xs">
+                  <div className="text-xs text-[#79564b] font-bold">
                     งบประมาณจัดสรรอนุมัติ
                   </div>
-                  <div className="text-xl font-black text-[#181c20] my-2 tabular-nums">
+                  <div className="text-2xl font-black text-[#181c20] my-1.5 tabular-nums">
                     {formatMoney(currentProject.allocated)}
                   </div>
                   <div className="text-xs text-[#79564b]">แหล่งทุน: งบดำเนินการวิทยาลัย 2569</div>
                 </div>
-                <div className="bg-white p-4 rounded-xl shadow-xs border-2 border-[#e87722]">
-                  <div className="text-xs text-[#e87722] uppercase font-bold flex justify-between">
+                <div className="bg-white p-5 rounded-2xl shadow-xs">
+                  <div className="text-xs text-[#79564b] font-bold flex justify-between">
                     <span>เบิกจ่ายจริงสะสม</span>
                     <span className="text-[#366847] tabular-nums">
                       {formatPercent(currentProject.allocated > 0 ? (currentProject.spent / currentProject.allocated) * 100 : currentProject.completionPct)}
                     </span>
                   </div>
-                  <div className="text-xl font-black text-[#e87722] my-2 tabular-nums">
+                  <div className="text-2xl font-black text-[#e87722] my-1.5 tabular-nums">
                     {formatMoney(currentProject.spent)}
                   </div>
                   <div className="text-xs text-[#366847] font-semibold">เชื่อมโยงยอดจริง CMU ERP</div>
                 </div>
-                <div className="bg-white p-4 rounded-xl shadow-xs border border-[#366847]/40">
-                  <div className="text-xs text-[#366847] uppercase font-bold">คงเหลือเบิกจ่ายได้อีก</div>
-                  <div className="text-xl font-black text-[#366847] my-2 tabular-nums">
+                <div className="bg-white p-5 rounded-2xl shadow-xs">
+                  <div className="text-xs text-[#79564b] font-bold">คงเหลือเบิกจ่ายได้อีก</div>
+                  <div className="text-2xl font-black text-[#366847] my-1.5 tabular-nums">
                     {formatMoney(remaining)}
                   </div>
                   <div className="text-xs text-[#564337] tabular-nums">
@@ -212,6 +203,52 @@ export const ProjectDetailModal = ({
                   </div>
                 </div>
               </div>
+
+              {/* Weekly Activity & Refund Confirmation Strip */}
+              {(() => {
+                const weekly = getProjectWeeklySummary(currentProject);
+                const refund = getProjectRefundInfo(currentProject);
+                return (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="bg-[#FFF7F0] p-4 rounded-2xl flex items-center justify-between gap-3">
+                      <div className="text-xs space-y-1">
+                        <div className="font-extrabold text-[#181c20] flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[16px] text-[#e87722]">calendar_today</span>
+                          ความเคลื่อนไหวรายสัปดาห์
+                        </div>
+                        <p className="text-[#564337]">{weekly.nextWeekNote}</p>
+                      </div>
+                      <div className="text-right shrink-0 text-xs tabular-nums space-y-0.5">
+                        <div className="text-[#1d5031] font-bold">
+                          สัปดาห์นี้: {formatMoney(weekly.thisWeekSpent)}
+                        </div>
+                        <div className="text-[#e87722] font-bold">
+                          แผนหน้า: {formatMoney(weekly.nextWeekPlanned)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-[#f4fbf6] p-4 rounded-2xl flex items-center justify-between gap-3">
+                      <div className="text-xs space-y-1">
+                        <div className="font-extrabold text-[#1d5031] flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[16px]">assignment_return</span>
+                          สถานะคืนงบประมาณ
+                        </div>
+                        <p className="text-[#564337]">
+                          {refund.refunded > 0
+                            ? `ยืนยันโดย: ${refund.confirmedBy || 'รอยืนยัน'}${refund.confirmedDate ? ` (${refund.confirmedDate})` : ''}`
+                            : 'ยังไม่มีรายการคืนงบในโครงการนี้'}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className={`text-base font-black tabular-nums ${refund.refunded > 0 ? 'text-[#1d5031]' : 'text-[#79564b]'}`}>
+                          {refund.refunded > 0 ? formatMoney(refund.refunded) : '-'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Items Breakdown Table (Standardized Thai Expense Sub-categories) */}
               <div className="bg-white p-5 rounded-xl shadow-xs border border-[#ddc1b2]/30 overflow-x-auto">
@@ -387,15 +424,13 @@ export const ProjectDetailModal = ({
                   className="px-4 py-2 rounded-xl bg-white border border-[#e87722] hover:bg-[#fff5ef] text-xs font-bold text-[#e87722] transition-colors cursor-pointer flex items-center gap-1.5"
                 >
                   <span className="material-symbols-outlined text-[16px]">trending_down</span>
-                  ปรับลดงบ
+                  ปรับลด / คืนงบ
                 </button>
                 <button
-                  onClick={handleApprove}
-                  className={`px-5 py-2 rounded-xl text-xs font-bold text-white transition-all flex items-center gap-1.5 shadow-sm cursor-pointer ${approved ? 'bg-[#366847]' : 'bg-[#e87722] hover:bg-[#994700]'
-                    }`}
+                  onClick={onClose}
+                  className="px-4 py-2 rounded-xl bg-[#e87722] hover:bg-[#994700] text-xs font-bold text-white transition-colors cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                  {approved ? 'อนุมัติรับรองแล้ว ✓' : 'อนุมัติรับรองรายงาน'}
+                  ปิดหน้าต่าง
                 </button>
               </>
             ) : (

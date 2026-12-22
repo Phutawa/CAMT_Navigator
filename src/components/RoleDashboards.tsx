@@ -44,12 +44,12 @@ const LightNotifyModal = ({ isOpen, targetTitle, onClose, onSend }: LightNotifyM
   return (
     <div className="fixed inset-0 z-[80] bg-[#181c20]/60 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-[#ddc1b2]/40 overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#ebeef3] flex items-center justify-between bg-[#eef4ff]">
+        <div className="px-6 py-4 border-b border-[#ebeef3] flex items-center justify-between bg-[#eef6f0]">
           <div>
             <h3 className="text-base font-extrabold text-[#181c20]">
               ส่งข้อสอบถาม / แจ้งติดตามผลการเบิกจ่าย
             </h3>
-            <p className="text-xs text-[#1e40af]">
+            <p className="text-xs text-[#1d5031]">
               อ้างอิง: {targetTitle} (สำหรับส่งถึงงานแผนหรือหัวหน้าหน่วย • ไม่แก้ไขตัวเลขงบประมาณ)
             </p>
           </div>
@@ -67,7 +67,7 @@ const LightNotifyModal = ({ isOpen, targetTitle, onClose, onSend }: LightNotifyM
             <select
               value={recipient}
               onChange={(e) => setRecipient(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#ddc1b2]/60 bg-white px-3 py-2 font-semibold outline-none focus:border-[#2563eb]"
+              className="mt-1.5 w-full rounded-xl border border-[#ddc1b2]/60 bg-white px-3 py-2 font-semibold outline-none focus:border-[#366847]"
             >
               <option value="เจ้าหน้าที่งานแผนและการเงิน (CAMT)">เจ้าหน้าที่งานแผนและการเงิน (CAMT)</option>
               <option value="หัวหน้าหน่วยงานที่รับผิดชอบโดยตรง">หัวหน้าหน่วยงานที่รับผิดชอบโดยตรง</option>
@@ -82,7 +82,7 @@ const LightNotifyModal = ({ isOpen, targetTitle, onClose, onSend }: LightNotifyM
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="เช่น พบว่าอัตราเบิกจ่ายไตรมาส 3 ต่ำกว่า 55.00% รบกวนงานแผนตรวจสอบสาเหตุหรือเร่งรัดเอกสาร..."
-              className="mt-1.5 w-full rounded-xl border border-[#ddc1b2]/60 p-3 outline-none resize-none focus:border-[#2563eb]"
+              className="mt-1.5 w-full rounded-xl border border-[#ddc1b2]/60 p-3 outline-none resize-none focus:border-[#366847]"
             />
           </label>
         </div>
@@ -101,7 +101,7 @@ const LightNotifyModal = ({ isOpen, targetTitle, onClose, onSend }: LightNotifyM
               setMessage('');
               onClose();
             }}
-            className="px-4 py-2 rounded-xl bg-[#2563eb] hover:bg-[#1e40af] text-white text-xs font-bold cursor-pointer disabled:opacity-40 flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-[#366847] hover:bg-[#1d5031] text-white text-xs font-bold cursor-pointer disabled:opacity-40 flex items-center gap-1.5"
           >
             <span className="material-symbols-outlined text-[16px]">send</span>
             ส่งข้อสอบถาม
@@ -124,6 +124,12 @@ interface ViceDeanDashboardProps {
   onOpenProjectModal: (prj: ProjectItem) => void;
   onSendFollowUpNotice?: (recipient: string, message: string) => void;
   onExportReport?: (projects?: ProjectItem[]) => void;
+  viewMode?: 'units' | 'projects';
+  portfolioId?: (typeof VICE_DEAN_PORTFOLIOS)[number]['id'];
+  onChangePortfolioId?: (id: (typeof VICE_DEAN_PORTFOLIOS)[number]['id']) => void;
+  unitFilter?: string;
+  onChangeUnitFilter?: (code: string) => void;
+  onOpenUnitProjects?: (unitCode: string) => void;
 }
 
 export const ViceDeanDashboard = ({
@@ -134,13 +140,24 @@ export const ViceDeanDashboard = ({
   onOpenProjectModal,
   onSendFollowUpNotice,
   onExportReport,
+  viewMode = 'units',
+  portfolioId,
+  onChangePortfolioId,
+  unitFilter,
+  onChangeUnitFilter,
+  onOpenUnitProjects,
 }: ViceDeanDashboardProps) => {
-  const [selectedPortfolioId, setSelectedPortfolioId] = useState<ViceDeanPortfolioId>('academic_curriculum');
-  const [selectedUnitFilter, setSelectedUnitFilter] = useState<string>('all');
+  type ViceDeanPortfolioId = (typeof VICE_DEAN_PORTFOLIOS)[number]['id'];
+  const [localPortfolioId, setLocalPortfolioId] = useState<ViceDeanPortfolioId>('academic_curriculum');
+  const [localUnitFilter, setLocalUnitFilter] = useState<string>('all');
   const [onlyLagging, setOnlyLagging] = useState(false);
   const [notifyTarget, setNotifyTarget] = useState<string | null>(null);
 
-  type ViceDeanPortfolioId = (typeof VICE_DEAN_PORTFOLIOS)[number]['id'];
+  const selectedPortfolioId = portfolioId ?? localPortfolioId;
+  const setSelectedPortfolioId = onChangePortfolioId ?? setLocalPortfolioId;
+  const selectedUnitFilter = unitFilter ?? localUnitFilter;
+  const setSelectedUnitFilter = onChangeUnitFilter ?? setLocalUnitFilter;
+
   const activePortfolio =
     VICE_DEAN_PORTFOLIOS.find((p) => p.id === selectedPortfolioId) || VICE_DEAN_PORTFOLIOS[0];
 
@@ -200,7 +217,7 @@ export const ViceDeanDashboard = ({
       <section className="sticky top-20 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-2.5">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full bg-[#eef4ff] border border-[#3b82f6]/40 text-[#1e40af] text-[11px] font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#eef6f0] border border-[#366847]/40 text-[#1d5031] text-[11px] font-bold">
               รองคณบดี
             </span>
             <h1 className="text-lg lg:text-xl font-extrabold text-[#181c20] tracking-tight">
@@ -217,7 +234,7 @@ export const ViceDeanDashboard = ({
               value={selectedUnitFilter}
               onChange={(e) => setSelectedUnitFilter(e.target.value)}
               aria-label="เลือกหน่วยงานในกำกับ"
-              className="rounded-xl border border-[#2563eb]/40 bg-white px-3 py-1.5 text-xs font-bold text-[#1e40af] outline-none cursor-pointer shadow-xs"
+              className="rounded-xl border border-[#366847]/40 bg-white px-3 py-1.5 text-xs font-bold text-[#1d5031] outline-none cursor-pointer shadow-xs"
             >
               <option value="all">ทุกหน่วยงานในสายงาน ({activePortfolio.unitCodes.length} หน่วย)</option>
               {activePortfolio.unitCodes.map((uCode) => {
@@ -236,7 +253,7 @@ export const ViceDeanDashboard = ({
                   key={q}
                   onClick={() => onChangeQuarter(q)}
                   className={`px-2.5 py-1 rounded-lg cursor-pointer transition-all ${
-                    selectedQuarter === q ? 'bg-white text-[#1e40af] shadow-xs font-extrabold' : 'text-[#564337]'
+                    selectedQuarter === q ? 'bg-white text-[#1d5031] shadow-xs font-extrabold' : 'text-[#564337]'
                   }`}
                 >
                   {q === 'all' ? 'ทั้งปี' : q.toUpperCase()}
@@ -246,7 +263,7 @@ export const ViceDeanDashboard = ({
 
             <button
               onClick={() => setNotifyTarget(activePortfolio.title)}
-              className="px-3 py-1.5 rounded-xl bg-[#2563eb] hover:bg-[#1e40af] text-white text-xs font-bold flex items-center gap-1 cursor-pointer shadow-xs"
+              className="px-3 py-1.5 rounded-xl bg-[#366847] hover:bg-[#1d5031] text-white text-xs font-bold flex items-center gap-1 cursor-pointer shadow-xs"
             >
               <span className="material-symbols-outlined text-[15px]">forward_to_inbox</span>
               สอบถามงานแผน
@@ -276,16 +293,16 @@ export const ViceDeanDashboard = ({
               }}
               className={`text-left p-4 rounded-2xl border transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-white border-2 border-[#2563eb] shadow-md ring-2 ring-[#2563eb]/15'
-                  : 'bg-white border-[#ddc1b2]/40 hover:border-[#2563eb]/40 shadow-xs'
+                  ? 'bg-white border-2 border-[#366847] shadow-md ring-2 ring-[#366847]/15'
+                  : 'bg-white border-[#ddc1b2]/40 hover:border-[#366847]/40 shadow-xs'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-[#1e40af] bg-[#eef4ff] px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-bold text-[#1d5031] bg-[#eef6f0] px-2 py-0.5 rounded-full">
                   {formatCount(pf.unitCodes.length, 'หน่วยงานในกำกับ')}
                 </span>
                 {isSelected && (
-                  <span className="text-[10px] font-bold bg-[#2563eb] text-white px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-bold bg-[#366847] text-white px-2 py-0.5 rounded-full">
                     กำลังดูสายงานนี้
                   </span>
                 )}
@@ -298,7 +315,8 @@ export const ViceDeanDashboard = ({
         })}
       </section>
 
-      {/* Macro vs Supervised Portfolio Comparison KPIs */}
+      {/* Macro vs Supervised Portfolio Comparison KPIs (shown in units view) */}
+      {viewMode === 'units' && (
       <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="bg-[#f8fafc] rounded-2xl p-5 border border-slate-200">
           <span className="text-xs font-bold text-[#79564b]">อ้างอิงภาพรวมทั้งคณะ (Macro)</span>
@@ -310,8 +328,8 @@ export const ViceDeanDashboard = ({
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border-2 border-[#2563eb]/60 shadow-xs">
-          <span className="text-xs font-bold text-[#1e40af]">
+        <div className="bg-white rounded-2xl p-5 border-2 border-[#366847]/60 shadow-xs">
+          <span className="text-xs font-bold text-[#1d5031]">
             งบหน่วยงานในกำกับ ({formatCount(activePortfolio.unitCodes.length, 'หน่วย')})
           </span>
           <div className="text-xl font-black text-[#181c20] mt-2 tabular-nums">
@@ -342,13 +360,15 @@ export const ViceDeanDashboard = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* Unit Matrix inside Vice Dean Portfolio */}
+      {viewMode === 'units' && (
       <section className="bg-white rounded-2xl border border-[#ddc1b2]/40 shadow-xs p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#ebeef3]">
           <div>
             <h2 className="text-base font-bold text-[#181c20] flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#2563eb]">fact_check</span>
+              <span className="material-symbols-outlined text-[#366847]">fact_check</span>
               ตารางเปรียบเทียบหน่วยงานภายใต้การกำกับ (เรียงจากเบิกจ่ายน้อยไปมาก)
             </h2>
             <p className="text-xs text-[#79564b] mt-0.5">
@@ -369,7 +389,7 @@ export const ViceDeanDashboard = ({
             {selectedUnitFilter !== 'all' && (
               <button
                 onClick={() => setSelectedUnitFilter('all')}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold text-[#2563eb] bg-[#eef4ff] cursor-pointer"
+                className="px-3 py-1.5 rounded-xl text-xs font-bold text-[#366847] bg-[#eef6f0] cursor-pointer"
               >
                 แสดงทุกหน่วย
               </button>
@@ -397,9 +417,15 @@ export const ViceDeanDashboard = ({
                 return (
                   <tr
                     key={u.code}
-                    onClick={() => setSelectedUnitFilter(isSel ? 'all' : u.code)}
+                    onClick={() => {
+                      if (onOpenUnitProjects) {
+                        onOpenUnitProjects(u.code);
+                      } else {
+                        setSelectedUnitFilter(isSel ? 'all' : u.code);
+                      }
+                    }}
                     className={`cursor-pointer transition-colors ${
-                      isSel ? 'bg-[#eef4ff]/80' : 'hover:bg-[#f8fafc]'
+                      isSel ? 'bg-[#eef6f0]/80' : 'hover:bg-[#f8fafc]'
                     }`}
                   >
                     <td className="py-3 px-3">
@@ -445,7 +471,7 @@ export const ViceDeanDashboard = ({
                     <td className="py-3 px-3 text-right" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => setNotifyTarget(`${u.name} (${u.code})`)}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#eef4ff] text-[#1e40af] hover:bg-[#dbeafe] text-[11px] font-bold cursor-pointer inline-flex items-center gap-1"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#eef6f0] text-[#1d5031] hover:bg-[#d4f0dc] text-[11px] font-bold cursor-pointer inline-flex items-center gap-1"
                       >
                         <span className="material-symbols-outlined text-[14px]">outgoing_mail</span>
                         สอบถาม
@@ -458,8 +484,10 @@ export const ViceDeanDashboard = ({
           </table>
         </div>
       </section>
+      )}
 
       {/* Clean Scannable Table for Supervised Projects (Click row to inspect modal — zero card/button clutter) */}
+      {viewMode === 'projects' && (
       <section className="bg-white rounded-2xl border border-[#ddc1b2]/40 shadow-xs overflow-hidden">
         <div className="px-5 py-3.5 border-b border-[#ebeef3] flex items-center justify-between flex-wrap gap-2">
           <div>
@@ -537,7 +565,7 @@ export const ViceDeanDashboard = ({
                               setNotifyTarget(`${p.code} • ${p.dept}`);
                             }}
                             title="สอบถามงานแผน / ติดตาม"
-                            className="px-2 py-0.5 rounded border border-[#2563eb]/40 text-[#1e40af] hover:bg-[#eef4ff] text-[10px] font-bold cursor-pointer"
+                            className="px-2 py-0.5 rounded border border-[#366847]/40 text-[#1d5031] hover:bg-[#eef6f0] text-[10px] font-bold cursor-pointer"
                           >
                             สอบถาม
                           </button>
@@ -551,6 +579,7 @@ export const ViceDeanDashboard = ({
           </table>
         </div>
       </section>
+      )}
 
       <LightNotifyModal
         isOpen={Boolean(notifyTarget)}
@@ -945,6 +974,68 @@ export const UnitHeadDashboard = ({
           </table>
         </div>
       </section>
+
+      {/* Unit Imprest Advance Contracts (งยย.) */}
+      {unitImprestContracts.length > 0 && (
+        <section className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs space-y-3">
+          <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-[#ebeef3]">
+            <h3 className="text-sm font-bold text-[#181c20] flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[18px] text-[#e87722]">receipt_long</span>
+              สัญญาเงินยืมทดรองจ่าย (งยย.) ของหน่วยงาน ({formatCount(unitImprestContracts.length, 'สัญญา')})
+            </h3>
+            <span className="text-xs font-bold text-[#994700] tabular-nums">
+              ค้างชดใช้รวม{' '}
+              {formatMoney(unitImprestContracts.reduce((s, c) => s + c.outstandingAmount, 0))}
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="bg-[#f8fafc] text-[#79564b] font-bold border-b border-[#e5e8ee]">
+                  <th className="py-2.5 px-3">เลขที่สัญญา / SMOF</th>
+                  <th className="py-2.5 px-3">รายการ / ผู้ยืม</th>
+                  <th className="py-2.5 px-3 text-right">วงเงินยืม (บาท)</th>
+                  <th className="py-2.5 px-3 text-right">คงค้าง (บาท)</th>
+                  <th className="py-2.5 px-3 text-center">ครบกำหนด / สถานะ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#ebeef3]">
+                {unitImprestContracts.map((c) => (
+                  <tr key={c.contractNo}>
+                    <td className="py-2.5 px-3">
+                      <div className="font-bold text-[#994700]">{c.contractNo}</div>
+                      <div className="text-[10.5px] font-mono text-[#79564b]">{c.smofNo}</div>
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <div className="font-bold text-[#181c20]">{c.loanType}</div>
+                      <div className="text-[10.5px] text-[#564337]">ผู้ยืม: {c.borrowerName}</div>
+                    </td>
+                    <td className="py-2.5 px-3 text-right tabular-nums">{formatMoney(c.loanAmount, false)}</td>
+                    <td className="py-2.5 px-3 text-right tabular-nums font-bold text-[#ba1a1a]">
+                      {formatMoney(c.outstandingAmount, false)}
+                    </td>
+                    <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                      {c.overdueDays > 0 ? (
+                        <span className="px-2 py-0.5 rounded-full bg-[#ffdad6] text-[#ba1a1a] text-[10.5px] font-bold">
+                          เกินกำหนด {c.overdueDays} วัน ({c.dueDateLabel})
+                        </span>
+                      ) : c.outstandingAmount === 0 ? (
+                        <span className="px-2 py-0.5 rounded-full bg-[#eef6f0] text-[#1d5031] text-[10.5px] font-bold">
+                          ชดใช้ครบแล้ว
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full bg-[#fff3e6] text-[#994700] text-[10.5px] font-bold">
+                          ครบกำหนด {c.dueDateLabel}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       <LightNotifyModal
         isOpen={Boolean(notifyTarget)}
