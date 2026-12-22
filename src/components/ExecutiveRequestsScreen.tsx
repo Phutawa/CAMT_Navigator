@@ -96,14 +96,14 @@ export const ExecutiveRequestsScreen = ({
                 {(['all', 'q1', 'q2', 'q3', 'q4'] as const).map((q) => {
                   const label =
                     q === 'all'
-                      ? 'ทุกไตรมาส'
+                      ? 'ทั้งหมด'
                       : q === 'q1'
-                        ? 'ไตรมาส 1'
+                        ? 'Q1'
                         : q === 'q2'
-                          ? 'ไตรมาส 2'
+                          ? 'Q2'
                           : q === 'q3'
-                            ? 'ไตรมาส 3'
-                            : 'ไตรมาส 4';
+                            ? 'Q3'
+                            : 'Q4';
                   const isActive = selectedQuarter === q;
                   return (
                     <button

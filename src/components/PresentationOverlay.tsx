@@ -1435,11 +1435,8 @@ export const PresentationOverlay = ({
             <section className="space-y-4">
               <div>
                 <h2 className="text-lg font-black text-[#181c20]">
-                  โครงการที่ผู้บริหารควรโฟกัสเป็นลำดับแรก (คลิกเพื่อเปิด Layer 3)
+                  โครงการที่ผู้บริหารควรโฟกัสเป็นลำดับแรก
                 </h2>
-                <p className="text-xs text-[#79564b]">
-                  เน้นโครงการอันดับ 1 ที่ส่งผลกระทบสูงสุดให้โดดเด่นชัดเจนกว่าโครงการรอง
-                </p>
               </div>
 
               {featuredProject && (
@@ -1480,7 +1477,7 @@ export const PresentationOverlay = ({
                             color={diag.isOnCostOnTime ? '#366847' : '#e87722'}
                           />
                           <span className="px-4 py-2 rounded-full bg-[#e87722] text-white text-xs font-extrabold whitespace-nowrap">
-                            ดู Layer 3
+                            ดูรายละเอียด
                           </span>
                         </div>
                       </div>
@@ -1505,9 +1502,6 @@ export const PresentationOverlay = ({
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#ffdbc8] text-[#743400]">
-                              {prj.code}
-                            </span>
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 req
@@ -1538,7 +1532,7 @@ export const PresentationOverlay = ({
                         <span className="text-[#564337]">
                           ใช้จริง <strong className="text-[#181c20]">{formatMoney(prj.spent)}</strong>
                         </span>
-                        <span className="font-bold text-[#e87722]">ดู Layer 3</span>
+                        <span className="font-bold text-[#e87722]">ดูรายละเอียด</span>
                       </div>
                     </TiltInteractiveCard>
                   );

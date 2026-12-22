@@ -47,7 +47,7 @@ export const ProjectDetailModal = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-[#181c20]/65 backdrop-blur-[6px] flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-      <div className="relative w-full max-w-[980px] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col my-auto max-h-[92vh] border border-[#ddc1b2]/40">
+      <div className="relative w-full max-w-[980px] h-[90vh] max-h-[90vh] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col my-auto border border-[#ddc1b2]/40">
         {/* Top color ribbon */}
         <div className="h-1.5 w-full bg-gradient-to-r from-[#e87722] via-[#994700] to-[#366847]"></div>
 
@@ -73,7 +73,7 @@ export const ProjectDetailModal = ({
                 data-tooltip="รายงานโครงการนี้ก่อนพิมพ์"
               >
                 <span className="material-symbols-outlined text-[18px] text-[#e87722]">print</span>
-                <span>พิมพ์</span>
+                <span>PDF</span>
               </button>
               <button
                 onClick={onClose}
@@ -116,7 +116,7 @@ export const ProjectDetailModal = ({
                 }`}
             >
               <span className="material-symbols-outlined text-[18px]">analytics</span>
-              ภาพรวมและงบประมาณ (Overview &amp; Financials)
+              ภาพรวมและงบประมาณ
             </button>
             <button
               onClick={() => setActiveTab(2)}
@@ -126,7 +126,7 @@ export const ProjectDetailModal = ({
                 }`}
             >
               <span className="material-symbols-outlined text-[18px]">menu_book</span>
-              แบบฟอร์มรายงานเสนอโครงการทางการ (CMU Form 2569)
+              แบบฟอร์มรายงาน
             </button>
             <button
               onClick={() => setActiveTab(3)}
@@ -136,7 +136,7 @@ export const ProjectDetailModal = ({
                 }`}
             >
               <span className="material-symbols-outlined text-[18px]">receipt_long</span>
-              ไทม์ไลน์และหลักฐานการเบิกจ่าย (Disbursement Log)
+              ประวัติการเบิกจ่าย
             </button>
           </div>
         </div>
@@ -155,7 +155,7 @@ export const ProjectDetailModal = ({
                       <span className="material-symbols-outlined text-[20px] text-[#c25a0a] shrink-0 mt-0.5">event_repeat</span>
                       <div>
                         <div className="font-bold text-[#743400]">
-                          สถานะงบเหลื่อมปี: {carryOver.approvalStatus} ({carryOver.targetQuarter})
+                          สถานะงบเหลื่อมปี: {carryOver.approvalStatus}
                         </div>
                         <p className="text-[#994700] mt-0.5">{carryOver.reason}</p>
                       </div>
@@ -179,7 +179,6 @@ export const ProjectDetailModal = ({
                   <div className="text-2xl font-black text-[#181c20] my-1.5 tabular-nums">
                     {formatMoney(currentProject.allocated)}
                   </div>
-                  <div className="text-xs text-[#79564b]">แหล่งทุน: งบดำเนินการวิทยาลัย 2569</div>
                 </div>
                 <div className="bg-white p-5 rounded-2xl shadow-xs">
                   <div className="text-xs text-[#79564b] font-bold flex justify-between">
@@ -191,7 +190,6 @@ export const ProjectDetailModal = ({
                   <div className="text-2xl font-black text-[#e87722] my-1.5 tabular-nums">
                     {formatMoney(currentProject.spent)}
                   </div>
-                  <div className="text-xs text-[#366847] font-semibold">เชื่อมโยงยอดจริง CMU ERP</div>
                 </div>
                 <div className="bg-white p-5 rounded-2xl shadow-xs">
                   <div className="text-xs text-[#79564b] font-bold">คงเหลือเบิกจ่ายได้อีก</div>
@@ -270,7 +268,7 @@ export const ProjectDetailModal = ({
                       <tr key={line.exCode + line.subCategory}>
                         <td className="py-3 px-3">
                           <div className="font-semibold text-[#181c20]">{line.subCategory}</div>
-                          <div className="text-[11px] text-[#79564b]">{line.expenseGroup} • รหัส {line.exCode}</div>
+                          <div className="text-[11px] text-[#79564b]">{line.expenseGroup}</div>
                         </td>
                         <td className="py-3 px-3 text-right font-medium tabular-nums">
                           {formatMoney(line.allocatedAmount, false)}
@@ -339,22 +337,6 @@ export const ProjectDetailModal = ({
 
           {activeTab === 2 && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between bg-white p-3.5 rounded-xl border border-[#ddc1b2]/40 shadow-xs">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#366847]"></span>
-                  <span className="font-bold text-xs text-[#181c20]">
-                    แบบฟอร์มเอกสารเสนอโครงการและงบประมาณ (ฉบับรับรอง มช. CMU ERP)
-                  </span>
-                </div>
-                <button
-                  onClick={() => onExportPreview(currentProject)}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#e87722] hover:bg-[#994700] text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-                >
-                  <span className="material-symbols-outlined text-[16px]">print</span>
-                  พิมพ์ / ส่งออกเอกสารนี้
-                </button>
-              </div>
-
               <OfficialProjectReportDocument project={currentProject} interactive={true} />
             </div>
           )}
@@ -363,45 +345,60 @@ export const ProjectDetailModal = ({
             <div className="bg-white p-6 rounded-2xl border border-[#ddc1b2]/30 space-y-4">
               <h3 className="text-sm font-bold text-[#181c20] flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[18px] text-[#e87722]">history</span>
-                บันทึกประวัติการเบิกจ่าย (Disbursement Log)
+                บันทึกประวัติการเบิกจ่าย
               </h3>
               <div className="space-y-3 text-xs">
-                <div className="p-3.5 bg-[#f1f4f9] rounded-xl flex justify-between items-center">
-                  <div>
+                <div className="p-3.5 bg-[#f1f4f9] rounded-xl flex justify-between items-center gap-4">
+                  <div className="min-w-0 flex-1">
                     <strong className="text-[#181c20]">
                       อนุมัติเบิกจ่ายงวดที่ 2 (ตรวจรับงานเรียบร้อย)
                     </strong>
                     <div className="text-[#79564b]">
-                      ยอดเงิน {formatMoney(156250)} (เลขที่ ตร-69/410 • CMU ERP #GL-9921)
+                      เลขที่ ตร-69/410 • CMU ERP #GL-9921
                     </div>
                   </div>
-                  <span className="text-[#366847] font-bold bg-[#b8f0c5] px-2.5 py-1 rounded-full">
-                    14 ก.ค. 2569
-                  </span>
+                  <div className="flex items-center gap-4 shrink-0">
+                    <span className="text-sm font-black text-[#181c20] tabular-nums">
+                      {formatMoney(156250)}
+                    </span>
+                    <span className="text-[#366847] font-bold bg-[#b8f0c5] px-2.5 py-1 rounded-full">
+                      14 ก.ค. 2569
+                    </span>
+                  </div>
                 </div>
-                <div className="p-3.5 bg-[#f1f4f9] rounded-xl flex justify-between items-center">
-                  <div>
+                <div className="p-3.5 bg-[#f1f4f9] rounded-xl flex justify-between items-center gap-4">
+                  <div className="min-w-0 flex-1">
                     <strong className="text-[#181c20]">
                       อนุมัติเบิกจ่ายงวดที่ 1 (จัดซื้อจัดจ้างงวดแรก)
                     </strong>
                     <div className="text-[#79564b]">
-                      ยอดเงิน {formatMoney(380000)} (เลขที่ ตร-69/302 • CMU ERP #GL-9214)
+                      เลขที่ ตร-69/302 • CMU ERP #GL-9214
                     </div>
                   </div>
-                  <span className="text-[#366847] font-bold bg-[#b8f0c5] px-2.5 py-1 rounded-full">
-                    28 พ.ค. 2569
-                  </span>
+                  <div className="flex items-center gap-4 shrink-0">
+                    <span className="text-sm font-black text-[#181c20] tabular-nums">
+                      {formatMoney(380000)}
+                    </span>
+                    <span className="text-[#366847] font-bold bg-[#b8f0c5] px-2.5 py-1 rounded-full">
+                      28 พ.ค. 2569
+                    </span>
+                  </div>
                 </div>
-                <div className="p-3.5 bg-[#f1f4f9] rounded-xl flex justify-between items-center">
-                  <div>
+                <div className="p-3.5 bg-[#f1f4f9] rounded-xl flex justify-between items-center gap-4">
+                  <div className="min-w-0 flex-1">
                     <strong className="text-[#181c20]">อนุมัติจัดสรรงบประมาณโครงการ</strong>
                     <div className="text-[#79564b]">
-                      กรอบวงเงินอนุมัติ {formatMoney(currentProject.allocated)} (มติที่ประชุมสภาวิทยาลัย)
+                      มติที่ประชุมสภาวิทยาลัย
                     </div>
                   </div>
-                  <span className="text-[#e87722] font-bold bg-[#ffdbc8] px-2.5 py-1 rounded-full">
-                    12 มี.ค. 2569
-                  </span>
+                  <div className="flex items-center gap-4 shrink-0">
+                    <span className="text-sm font-black text-[#e87722] tabular-nums">
+                      {formatMoney(currentProject.allocated)}
+                    </span>
+                    <span className="text-[#e87722] font-bold bg-[#ffdbc8] px-2.5 py-1 rounded-full">
+                      12 มี.ค. 2569
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -430,7 +427,7 @@ export const ProjectDetailModal = ({
                   onClick={onClose}
                   className="px-4 py-2 rounded-xl bg-[#e87722] hover:bg-[#994700] text-xs font-bold text-white transition-colors cursor-pointer"
                 >
-                  ปิดหน้าต่าง
+                  ปิด
                 </button>
               </>
             ) : (
@@ -438,7 +435,7 @@ export const ProjectDetailModal = ({
                 onClick={onClose}
                 className="px-4 py-2 rounded-xl bg-[#ebeef3] hover:bg-[#e0e3e8] text-xs font-bold text-[#564337] transition-colors cursor-pointer"
               >
-                ปิดหน้าต่าง
+                ปิด
               </button>
             )}
           </div>

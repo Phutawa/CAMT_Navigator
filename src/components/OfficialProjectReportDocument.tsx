@@ -260,31 +260,6 @@ export const OfficialProjectReportDocument = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] text-[#79564b]">เลือกดูหน้า:</span>
-            {(['all', '1', '2', '3', '4', '5'] as const).map((mode) => (
-              <button
-                key={mode}
-                onClick={() => setViewMode(mode)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  viewMode === mode
-                    ? 'bg-[#e87722] text-white shadow-xs'
-                    : 'bg-[#f1f4f9] text-[#564337] hover:bg-[#ebeef3]'
-                }`}
-              >
-                {mode === 'all' ? 'ทุกหน้า (1-5)' : `หน้า ${mode}`}
-              </button>
-            ))}
-
-            <button
-              onClick={() => window.print()}
-              className="ml-2 px-3 py-1 rounded-lg bg-[#FFF7F0] border border-[#ddc1b2] text-[#994700] hover:bg-[#ffdbc8] font-bold flex items-center gap-1 transition-colors cursor-pointer"
-              title="พิมพ์เอกสารราชการนี้"
-            >
-              <span className="material-symbols-outlined text-[16px]">print</span>
-              พิมพ์
-            </button>
-          </div>
         </div>
       )}
 

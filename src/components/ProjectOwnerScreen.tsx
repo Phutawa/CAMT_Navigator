@@ -180,6 +180,16 @@ export function ProjectOwnerScreen({
         if (!hay.includes(effectiveSearch)) return false;
       }
       return true;
+    }).sort((a, b) => {
+      const rank = (r: BudgetRequestItem) =>
+        r.statusBadge === 'ขอเอกสารเพิ่มเติม'
+          ? 0
+          : r.currentStage !== 'erp_cleared'
+            ? 1
+            : 2;
+      const diff = rank(a) - rank(b);
+      if (diff !== 0) return diff;
+      return (b.daysPending || 0) - (a.daysPending || 0);
     });
   }, [ownerRequests, requestFilter, effectiveSearch]);
 
@@ -242,30 +252,41 @@ export function ProjectOwnerScreen({
     <div className="space-y-6">
       {/* Sticky Top Role Banner & Sub-navigation */}
       <section className="sticky top-16 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-3">
-        <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
-          <div className="space-y-1.5 min-w-0">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div className="min-w-0">
             <h1 className="text-2xl lg:text-3xl font-extrabold text-[#181c20] tracking-tight">
               โครงการและคำขอของฉัน
             </h1>
-            <p className="text-xs sm:text-sm text-[#564337]">
-              เจ้าหน้าที่โครงการ · ดูงบและสถานะโครงการตามกลุ่มยุทธศาสตร์ที่รับผิดชอบ
-            </p>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <select
+              id="owner-strategic-group"
+              aria-label="กลุ่มยุทธศาสตร์"
+              value={selectedStrategicGroup}
+              onChange={(event) => setSelectedStrategicGroup(event.target.value)}
+              className="w-full sm:w-auto min-w-[220px] rounded-xl border border-[#ddc1b2]/60 bg-white px-3 py-1.5 text-xs font-bold text-[#181c20]"
+            >
+              {INITIAL_CATEGORIES.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.code}: {group.title}
+                </option>
+              ))}
+            </select>
+
             {/* Quarter Selector */}
             <div className="inline-flex p-1 bg-[#ebeef3] rounded-xl shadow-xs text-xs font-bold overflow-x-auto max-w-full">
               {(['all', 'q1', 'q2', 'q3', 'q4'] as const).map((q) => {
                 const label =
                   q === 'all'
-                    ? 'ทุกไตรมาส'
+                    ? 'ทั้งหมด'
                     : q === 'q1'
-                      ? 'ไตรมาส 1'
+                      ? 'Q1'
                       : q === 'q2'
-                        ? 'ไตรมาส 2'
+                        ? 'Q2'
                         : q === 'q3'
-                          ? 'ไตรมาส 3'
-                          : 'ไตรมาส 4';
+                          ? 'Q3'
+                          : 'Q4';
                 const isActive = selectedQuarter === q;
                 return (
                   <button
@@ -289,18 +310,12 @@ export function ProjectOwnerScreen({
               className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#e87722] hover:bg-[#994700] px-4 py-2 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[17px]">post_add</span>
-              ยื่นคำขอใหม่ถึงงานงบประมาณ
+              ยื่นคำขอใหม่
             </button>
           </div>
         </div>
 
         {/* Sub-Tabs */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <label className="text-sm font-bold text-[#181c20]" htmlFor="owner-strategic-group">กลุ่มยุทธศาสตร์</label>
-          <select id="owner-strategic-group" value={selectedStrategicGroup} onChange={(event) => setSelectedStrategicGroup(event.target.value)} className="w-full sm:w-auto min-w-[280px] rounded-xl border border-[#ddc1b2]/60 bg-white px-4 py-2.5 text-sm font-semibold text-[#181c20]">
-            {INITIAL_CATEGORIES.map((group) => <option key={group.id} value={group.id}>{group.code}: {group.title}</option>)}
-          </select>
-        </div>
         <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
           {[
             {
@@ -375,7 +390,7 @@ export function ProjectOwnerScreen({
             }}
             className="self-start sm:self-center px-3.5 py-2 rounded-xl bg-[#e87722] hover:bg-[#994700] text-white text-xs font-bold cursor-pointer shrink-0"
           >
-            แนบข้อมูลส่งกลับตอนนี้ →
+            แนบข้อมูลส่งกลับตอนนี้
           </button>
         </section>
       )}
@@ -385,8 +400,8 @@ export function ProjectOwnerScreen({
         {/* TIER 1 HERO (5 Cols): Net Available to Spend */}
         <div className="xl:col-span-5 bg-gradient-to-br from-[#fff5eb] via-white to-white rounded-2xl p-5 border-2 border-[#e87722]/70 border-l-4 border-l-[#e87722] shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between text-xs font-extrabold text-[#994700]">
-              <span>คงเหลือใช้ได้จริง (Available — ยอดพร้อมใช้สุทธิ)</span>
+            <div className="flex items-center justify-between text-[#994700]">
+              <span className="text-base font-extrabold">คงเหลือใช้ได้จริง</span>
               <span className="px-2.5 py-0.5 rounded-full bg-[#e87722] text-white text-[10.5px] font-bold">
                 สุทธิ
               </span>
@@ -398,24 +413,15 @@ export function ProjectOwnerScreen({
               หักเบิกจ่ายจริงและยอดผูกพัน PO เรียบร้อยแล้ว ({formatCount(filteredProjects.length, 'โครงการ')})
             </p>
           </div>
-          <div className="mt-4 pt-2.5 border-t border-[#e87722]/25 flex justify-between text-[11px] text-[#994700] font-semibold">
-            <span>ที่มา: คำนวณสุทธิจาก CMU ERP</span>
-            <button
-              onClick={() => openCreateModalForProject()}
-              className="font-extrabold hover:underline cursor-pointer"
-            >
-              + ขอโอน/ใช้จ่าย
-            </button>
-          </div>
         </div>
 
         {/* TIER 2 (3 Cols): Actual Disbursement Pace */}
         <div className="xl:col-span-3 bg-white rounded-2xl p-5 border border-[#366847]/45 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between text-xs font-bold text-[#1d5031]">
-              <span>เบิกจ่ายจริง (เกณฑ์ 70.00%)</span>
+            <div className="flex items-center justify-between gap-2 text-[#1d5031]">
+              <span className="text-base font-extrabold">เบิกจ่ายจริง (เกณฑ์ 70.00%)</span>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
+                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums shrink-0 ${
                   budget.spentPct >= 70
                     ? 'bg-[#eef6f0] text-[#1d5031]'
                     : 'bg-amber-50 text-amber-800 border border-amber-200'
@@ -434,19 +440,15 @@ export function ProjectOwnerScreen({
               />
             </div>
           </div>
-          <div className="mt-4 pt-2.5 border-t border-[#ebeef3] flex justify-between text-[10px] text-[#79564b] font-semibold">
-            <span>CMU ERP (GL)</span>
-            <span>{budget.overdueCount > 0 ? `ต้องเร่ง ${formatCount(budget.overdueCount, 'โครงการ')}` : 'ตามแผน'}</span>
-          </div>
         </div>
 
         {/* TIER 3 (4 Cols Split): Allocated & Encumbered PO */}
         <div className="xl:col-span-4 grid grid-cols-2 gap-3">
           <div className="bg-[#f8fafc] rounded-2xl p-4 border border-slate-200 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between text-[11px] font-bold text-[#79564b]">
-                <span>งบจัดสรร ({QUARTER_LABELS[selectedQuarter]})</span>
-                <span className="material-symbols-outlined text-[16px] text-[#e87722]">
+              <div className="flex items-center justify-between gap-1 text-[#79564b]">
+                <span className="text-base font-extrabold">งบจัดสรร</span>
+                <span className="material-symbols-outlined text-[18px] text-[#e87722] shrink-0">
                   account_balance_wallet
                 </span>
               </div>
@@ -454,23 +456,17 @@ export function ProjectOwnerScreen({
                 {formatMoney(budget.allocated)}
               </p>
             </div>
-            <div className="mt-3 pt-2 border-t border-slate-200 text-[10px] text-[#79564b] font-semibold">
-              CMU ERP (FM) • ปี 2569
-            </div>
           </div>
 
           <div className="bg-[#fff9f5] rounded-2xl p-4 border border-[#ddc1b2]/50 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between text-[11px] font-bold text-[#994700]">
-                <span>ผูกพัน PO รอตรวจรับ</span>
-                <span className="material-symbols-outlined text-[16px] text-[#994700]">receipt_long</span>
+              <div className="flex items-center justify-between gap-1 text-[#994700]">
+                <span className="text-base font-extrabold">ผูกพัน PO รอตรวจรับ</span>
+                <span className="material-symbols-outlined text-[18px] text-[#994700] shrink-0">receipt_long</span>
               </div>
               <p className="text-base sm:text-lg font-black text-[#994700] mt-2 tabular-nums">
                 {formatMoney(budget.encumbered)}
               </p>
-            </div>
-            <div className="mt-3 pt-2 border-t border-[#ddc1b2]/35 text-[10px] text-[#79564b] font-semibold">
-              CMU e-Procurement
             </div>
           </div>
         </div>
@@ -483,11 +479,8 @@ export function ProjectOwnerScreen({
             <div>
               <h2 className="text-base sm:text-lg font-extrabold text-[#181c20] flex items-center gap-2">
                 <span className="material-symbols-outlined text-[#e87722]">analytics</span>
-                เปรียบเทียบการใช้จ่ายรายโครงการของฉัน ({filteredProjects.length} โครงการ)
+                เปรียบเทียบการใช้จ่ายรายโครงการ
               </h2>
-              <p className="text-xs text-[#564337] mt-0.5">
-                เปรียบเทียบงบที่ได้รับ จ่ายจริง ผูกพัน PO และยอดคงเหลือ เลือกโครงการเพื่อดูรายละเอียด
-              </p>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-bold flex-wrap">
               <span className="flex items-center gap-1.5 text-[#1d5031]">
@@ -520,9 +513,9 @@ export function ProjectOwnerScreen({
             <div className="flex items-center gap-1.5 flex-wrap">
               {[
                 { id: 'all' as const, label: 'ทั้งหมด' },
-                { id: 'overdue' as const, label: 'ต้องเร่งเบิกจ่าย' },
+                { id: 'overdue' as const, label: 'เร่งเบิก' },
                 { id: 'on_track' as const, label: 'ตามแผน' },
-                { id: 'closed' as const, label: 'ปิดโครงการแล้ว' },
+                { id: 'closed' as const, label: 'ปิดโครงการ' },
               ].map((st) => (
                 <button
                   key={st.id}
@@ -676,46 +669,8 @@ export function ProjectOwnerScreen({
                 <div>
                   <h2 className="text-base sm:text-lg font-extrabold text-[#181c20] flex items-center gap-2">
                     <span className="material-symbols-outlined text-[#e87722]">timeline</span>
-                    ติดตามสถานะคำขอของฉัน ({filteredRequests.length} รายการ • {QUARTER_LABELS[selectedQuarter]})
+                    ติดตามสถานะคำขอของฉัน ({filteredRequests.length} รายการ)
                   </h2>
-                  <p className="text-xs text-[#564337] mt-0.5">
-                    {selectedQuarter === 'q1' || selectedQuarter === 'q2'
-                      ? 'ไตรมาสที่ผ่านมาแล้ว: ทุกโครงการดำเนินการเสร็จสิ้นครบสมบูรณ์ทั้ง 5 ขั้นตอน (บันทึก CMU ERP แล้ว)'
-                      : selectedQuarter === 'q4'
-                        ? 'ไตรมาสที่ 4 ยังไม่ถึงช่วงเวลาดำเนินงาน จึงยังไม่มีโครงการหรือ Process คำขอในไตรมาสนี้'
-                        : 'แสดงครบทั้ง 5 ขั้นตอน: ส่งคำขอ → เจ้าหน้าที่งบตรวจงบ → พัสดุ/บัญชี → ผู้บริหารอนุมัติ → ลง CMU ERP'}
-                  </p>
-                </div>
-
-                {/* Quarter Filter inside Tracking Card */}
-                <div className="inline-flex p-1 bg-[#ebeef3] rounded-xl shadow-xs text-xs font-bold overflow-x-auto max-w-full">
-                  {(['all', 'q1', 'q2', 'q3', 'q4'] as const).map((q) => {
-                    const label =
-                      q === 'all'
-                        ? 'ทุกไตรมาส'
-                        : q === 'q1'
-                          ? 'ไตรมาส 1'
-                          : q === 'q2'
-                            ? 'ไตรมาส 2'
-                            : q === 'q3'
-                              ? 'ไตรมาส 3'
-                              : 'ไตรมาส 4';
-                    const isActive = selectedQuarter === q;
-                    return (
-                      <button
-                        key={q}
-                        onClick={() => onChangeQuarter(q)}
-                        className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center whitespace-nowrap gap-1 ${
-                          isActive
-                            ? 'bg-white text-[#994700] font-extrabold shadow-xs'
-                            : 'text-[#564337] hover:text-[#181c20]'
-                        }`}
-                      >
-                        <span>{label}</span>
-                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#e87722]"></span>}
-                      </button>
-                    );
-                  })}
                 </div>
               </div>
 
@@ -824,10 +779,6 @@ export function ProjectOwnerScreen({
                         <p className="text-sm sm:text-base font-extrabold text-[#181c20]">
                           {req.requestType} · {req.projectTitle}
                         </p>
-                        <p className="text-xs text-[#564337]">{req.reason}</p>
-                        <p className="text-[11px] text-[#366847] font-semibold">
-                          แหล่งข้อมูล: {req.sourceSystem}
-                        </p>
                       </div>
 
                       <div className="text-left sm:text-right shrink-0">
@@ -842,99 +793,167 @@ export function ProjectOwnerScreen({
                       </div>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <span
-                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl border text-sm sm:text-[15px] font-extrabold shadow-xs ${
-                            req.currentStage === 'erp_cleared'
-                              ? 'bg-[#eef6f0] border-[#366847]/35 text-[#1d5031]'
-                              : needsOwnerReply
-                                ? 'bg-[#fff5f5] border-[#ba1a1a]/60 text-[#ba1a1a]'
-                                : 'bg-[#fff3e6] border-[#e87722]/45 text-[#994700]'
-                          }`}
-                        >
-                          ขั้น {stageMeta?.step || 1}/5 · {stageMeta?.shortLabel}
-                        </span>
-                        <span className="text-xs sm:text-[13px] text-[#564337]">
-                          {req.officerNote || 'กำลังดำเนินการตามขั้นตอน'}
-                        </span>
-                      </div>
+                    {/* Minimalist 5-Segment Progress Bar (Default) + Expandable Circle Stepper Details */}
+                    {(() => {
+                      const activeIdx = WORKFLOW_STAGES.findIndex(
+                        (s) => s.id === req.currentStage
+                      );
+                      const hasProblem = needsOwnerReply;
+                      const isAllDone = req.currentStage === 'erp_cleared';
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          onClick={() =>
-                            setExpandedTimelineId(isTimelineOpen ? null : req.id)
-                          }
-                          className="px-3 py-1.5 rounded-lg bg-[#ebeef3] hover:bg-[#e0e3e8] text-[#181c20] text-xs font-bold cursor-pointer"
-                        >
-                          {isTimelineOpen ? 'ซ่อนขั้นตอน' : 'ดูขั้นตอน'}
-                        </button>
-                        {needsOwnerReply && (
-                          <button
-                            onClick={() => {
-                              setReplyTargetId(req.id);
-                              setReplyText('');
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-[#e87722] text-white text-xs font-bold hover:bg-[#994700] cursor-pointer"
-                          >
-                            แนบข้อมูลส่งกลับเจ้าหน้าที่งบ →
-                          </button>
-                        )}
-                      </div>
-                    </div>
+                      return (
+                        <div className="space-y-3 pt-1">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            {/* Minimalist 5-Segment Pill Bar inline with buttons when collapsed */}
+                            {!isTimelineOpen ? (
+                              <div className="flex-1 max-w-2xl space-y-1.5">
+                                <div className="grid grid-cols-5 gap-1.5">
+                                  {WORKFLOW_STAGES.map((stage) => {
+                                    const stageIdx = stage.step - 1;
+                                    const isDone = isAllDone
+                                      ? stageIdx <= activeIdx
+                                      : stageIdx < activeIdx;
+                                    const isCurrent = !isAllDone && stageIdx === activeIdx;
 
-                    {/* Expandable Detailed Step Log */}
-                    {isTimelineOpen && (
-                      <div className="bg-[#f8fafc] rounded-xl p-4 space-y-3">
-                        <WorkflowPipeline
-                          currentStage={req.currentStage}
-                          statusBadge={req.statusBadge}
-                        />
-                        <p className="text-xs font-extrabold text-[#181c20]">
-                          รายละเอียดเส้นทางเอกสาร ({req.id})
-                        </p>
-                        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
-                          {WORKFLOW_STAGES.map((stage) => {
-                            const activeIdx = WORKFLOW_STAGES.findIndex(
-                              (s) => s.id === req.currentStage
-                            );
-                            const stageIdx = stage.step - 1;
-                            const isDone =
-                              req.currentStage === 'erp_cleared'
-                                ? stageIdx <= activeIdx
-                                : stageIdx < activeIdx;
-                            const isCurrent =
-                              req.currentStage !== 'erp_cleared' && stageIdx === activeIdx;
-                            return (
-                              <div
-                                key={stage.id}
-                                className={`p-2.5 rounded-xl border text-[11px] ${
-                                  isDone
-                                    ? 'bg-[#eef6f0]/70 border-[#366847]/30 text-[#1d5031]'
-                                    : isCurrent
-                                      ? needsOwnerReply
-                                        ? 'bg-[#fff5f5] border-[#ba1a1a]/60 text-[#ba1a1a]'
-                                        : 'bg-[#FFF7F0] border-[#e87722] text-[#994700]'
-                                      : 'bg-[#f7f9ff] border-[#ebeef3] text-[#79564b]'
-                                }`}
-                              >
-                                <div className="font-extrabold">
-                                  ขั้น {stage.step}: {stage.shortLabel}
+                                    const segColor = isDone
+                                      ? 'bg-[#366847]'
+                                      : isCurrent
+                                        ? hasProblem
+                                          ? 'bg-[#dc2626]'
+                                          : 'bg-[#f59e0b]'
+                                        : 'bg-[#f3eadf]';
+
+                                    return (
+                                      <div
+                                        key={stage.id}
+                                        className={`h-2 rounded-full transition-colors ${segColor}`}
+                                        title={`${stage.step}. ${stage.shortLabel}`}
+                                      />
+                                    );
+                                  })}
                                 </div>
-                                <div className="mt-0.5">{stage.ownerLabel}</div>
-                                <div className="mt-1 font-bold">
-                                  {isDone
-                                    ? 'ผ่านขั้นนี้แล้ว'
-                                    : isCurrent
-                                      ? 'กำลังดำเนินการ'
-                                      : 'รอดำเนินการ'}
-                                </div>
+                                {hasProblem && (
+                                  <p className="text-xs text-[#ba1a1a] font-semibold">
+                                    {req.officerNote || 'กรุณาตรวจสอบและแนบเอกสารเพิ่มเติม'}
+                                  </p>
+                                )}
                               </div>
-                            );
-                          })}
+                            ) : (
+                              <div />
+                            )}
+
+                            <div className="flex items-center justify-end gap-2 shrink-0">
+                              <button
+                                onClick={() =>
+                                  setExpandedTimelineId(isTimelineOpen ? null : req.id)
+                                }
+                                className="px-3 py-1.5 rounded-lg bg-[#ebeef3] hover:bg-[#e0e3e8] text-[#181c20] text-xs font-bold cursor-pointer"
+                              >
+                                {isTimelineOpen ? 'ซ่อนรายละเอียด' : 'ดูรายละเอียด'}
+                              </button>
+                              {needsOwnerReply && (
+                                <button
+                                  onClick={() => {
+                                    setReplyTargetId(req.id);
+                                    setReplyText('');
+                                  }}
+                                  className="px-3 py-1.5 rounded-lg bg-[#e87722] text-white text-xs font-bold hover:bg-[#994700] cursor-pointer"
+                                >
+                                  แนบข้อมูลส่งกลับ
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Expanded: 5-Node Connected Circle Stepper + Centered Reason under Active Step */}
+                          {isTimelineOpen && (
+                            <div className="bg-[#f8fafc] rounded-xl p-4 border border-[#ebeef3]">
+                              <div className="grid grid-cols-5 items-start">
+                                {WORKFLOW_STAGES.map((stage, idx) => {
+                                  const stageIdx = stage.step - 1;
+                                  const isDone = isAllDone
+                                    ? stageIdx <= activeIdx
+                                    : stageIdx < activeIdx;
+                                  const isCurrent = !isAllDone && stageIdx === activeIdx;
+                                  const showReasonHere = isAllDone
+                                    ? idx === WORKFLOW_STAGES.length - 1
+                                    : isCurrent;
+
+                                  const circleClass = isDone
+                                    ? 'bg-[#366847] border-[#366847] text-white'
+                                    : isCurrent
+                                      ? hasProblem
+                                        ? 'bg-[#dc2626] border-[#dc2626] text-white ring-4 ring-[#fee2e2]'
+                                        : 'bg-[#f59e0b] border-[#f59e0b] text-white ring-4 ring-[#fef3c7]'
+                                      : 'bg-white border-[#cbd5e1] text-[#64748b]';
+
+                                  const leftLineClass =
+                                    idx === 0
+                                      ? 'opacity-0'
+                                      : isDone || isCurrent
+                                        ? 'bg-[#366847]'
+                                        : 'bg-[#e2e8f0]';
+
+                                  const rightLineClass =
+                                    idx === WORKFLOW_STAGES.length - 1
+                                      ? 'opacity-0'
+                                      : isDone
+                                        ? 'bg-[#366847]'
+                                        : 'bg-[#e2e8f0]';
+
+                                  const labelClass = isDone
+                                    ? 'text-[#1d5031] font-bold'
+                                    : isCurrent
+                                      ? hasProblem
+                                        ? 'text-[#dc2626] font-extrabold'
+                                        : 'text-amber-700 font-extrabold'
+                                      : 'text-[#64748b] font-medium';
+
+                                  return (
+                                    <div key={stage.id} className="flex flex-col items-center text-center">
+                                      <div className="w-full flex items-center">
+                                        <div className={`h-[2px] flex-1 ${leftLineClass}`} />
+                                        <div
+                                          className={`w-7 h-7 rounded-full border-2 flex items-center justify-center text-xs font-extrabold shrink-0 transition-all ${circleClass}`}
+                                        >
+                                          {isDone ? (
+                                            <span className="material-symbols-outlined text-[15px] leading-none">
+                                              check
+                                            </span>
+                                          ) : isCurrent && hasProblem ? (
+                                            '!'
+                                          ) : (
+                                            stage.step
+                                          )}
+                                        </div>
+                                        <div className={`h-[2px] flex-1 ${rightLineClass}`} />
+                                      </div>
+                                      <span className={`mt-1.5 text-[11px] leading-tight px-1 ${labelClass}`}>
+                                        {stage.shortLabel}
+                                      </span>
+
+                                      {showReasonHere && (
+                                        <div
+                                          className={`mt-2.5 w-full max-w-[200px] rounded-xl px-2.5 py-2 text-[11px] leading-snug text-center border break-words ${
+                                            hasProblem
+                                              ? 'bg-[#fff5f5] border-[#fecaca] text-[#ba1a1a] font-semibold'
+                                              : isAllDone
+                                                ? 'bg-[#f4fbf6] border-[#bbf7d0] text-[#1d5031]'
+                                                : 'bg-amber-50/80 border-amber-200 text-amber-950'
+                                          }`}
+                                        >
+                                          {req.officerNote || 'กำลังดำเนินการตามขั้นตอน'}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    )}
+                      );
+                    })()}
 
                     {/* Reply box for requested docs */}
                     {replyTargetId === req.id && (
