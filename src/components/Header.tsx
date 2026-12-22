@@ -157,8 +157,8 @@ export const Header = ({
 
         {/* Right Info & Actions (No Clutter / No Return-Fund button in top navbar) */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          {/* Presentation Mode Toggle */}
-          {onTogglePresentationMode && (
+          {/* Presentation Mode Toggle (Executive / Dean only) */}
+          {onTogglePresentationMode && currentRole === 'executive' && (
             <button
               onClick={onTogglePresentationMode}
               className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border shadow-xs text-[0.75rem] font-bold transition-colors cursor-pointer ${

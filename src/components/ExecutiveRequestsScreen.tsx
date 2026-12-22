@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { PageHeroBanner } from './PageHeroBanner';
 import { QuarterType } from '../data/mockData';
 import { BudgetRequestItem, WORKFLOW_STAGES } from '../data/roleData';
 import { WorkflowPipeline } from './WorkflowPipeline';
@@ -77,19 +78,17 @@ export const ExecutiveRequestsScreen = ({
   return (
     <div className="space-y-6">
       {/* Sticky Header */}
-      <section className="sticky top-20 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-3">
-        <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
-          <div className="space-y-1.5 min-w-0">
-            <h1 className="text-2xl lg:text-3xl font-extrabold text-[#181c20] tracking-tight flex items-center gap-2.5">
-              <span className="material-symbols-outlined text-[#e87722] text-[30px]">fact_check</span>
-              <span>ติดตามสถานะคำขอ & ขั้นตอนการดำเนินงานทั้งคณะ</span>
-            </h1>
-            <p className="text-xs sm:text-sm text-[#564337]">
-              ติดตามความคืบหน้าทั้ง 5 ขั้นตอนของทุกโครงการจาก 37 หน่วยงาน ({QUARTER_LABELS[selectedQuarter]} • รวมทั้งปี {requests.length} โครงการ)
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5 flex-wrap">
+      <PageHeroBanner
+        sticky
+        compact
+        codeTag="#REQ-2569-TRACK"
+        statusLabel="ติดตาม 5 ขั้นตอน"
+        statusTone="green"
+        contextLabel={`${QUARTER_LABELS[selectedQuarter]} • รวมทั้งปี ${requests.length} โครงการ`}
+        title="ติดตามสถานะคำขอ & ขั้นตอนการดำเนินงานทั้งคณะ"
+        subtitle="วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่ • ติดตามความคืบหน้าทั้ง 5 ขั้นตอนของทุกโครงการจาก 37 หน่วยงาน"
+        rightSlot={
+          <>
             {/* Quarter Selector */}
             {onChangeQuarter && (
               <div className="inline-flex p-1 bg-[#ebeef3] rounded-xl shadow-xs text-xs font-bold overflow-x-auto max-w-full">
@@ -153,9 +152,9 @@ export const ExecutiveRequestsScreen = ({
                 );
               })}
             </div>
-          </div>
-        </div>
-      </section>
+          </>
+        }
+      />
 
       {/* Summary Strip */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">

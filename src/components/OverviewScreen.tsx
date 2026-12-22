@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { PageHeroBanner } from './PageHeroBanner';
 import {
   ResponsiveContainer,
   BarChart,
@@ -200,30 +201,33 @@ export const OverviewScreen = ({
 
   return (
     <div className="space-y-4 max-w-[1360px] mx-auto">
-      {/* Zone 1: Clean Title Row + Purpose Switcher */}
-      <section className="sticky top-16 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-2.5 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5 flex-wrap min-w-0">
-          <h1 className="text-2xl sm:text-[26px] font-black text-[#181c20] tracking-tight whitespace-nowrap">
-            {unitHeadGroupLabel
-              ? `ภาพรวมงบประมาณ ${unitHeadGroupLabel}`
-              : activeUnit
+      {/* Zone 1: Hero Banner + Purpose Switcher */}
+      <PageHeroBanner
+        compact={reportPurpose === 'in_year'}
+        codeTag="#EXEC-2569-OVERVIEW"
+        statusLabel={reportPurpose === 'in_year' ? 'ระหว่างปี' : 'สรุปปลายปี'}
+        statusTone={reportPurpose === 'in_year' ? 'amber' : 'green'}
+        contextLabel={
+          unitHeadGroupLabel
+            ? `ขอบเขต: ${unitHeadGroupLabel}`
+            : activeUnit
+              ? `ส่วนงาน: ${activeUnit.code}`
+              : 'ปีงบประมาณ 2569 • 37 ส่วนงาน'
+        }
+        title={
+          unitHeadGroupLabel
+            ? `ภาพรวมงบประมาณ ${unitHeadGroupLabel}`
+            : activeUnit
               ? `หน่วยงาน: ${activeUnit.name}`
-              : 'ภาพรวมงบประมาณ ปีงบประมาณ 2569'}
-          </h1>
-          <span
-            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-              reportPurpose === 'in_year'
-                ? 'bg-[#fff3e6] text-[#994700] border-[#e87722]/40'
-                : 'bg-[#eef6f0] text-[#1d5031] border-[#366847]/40'
-            }`}
-          >
-            {reportPurpose === 'in_year' ? 'ระหว่างปี' : 'สรุปปลายปี'}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          {/* Primary Purpose Toggle: Switches entire KPI set, charts & workflow focus */}
-          <div className="inline-flex p-0.5 bg-white border border-[#ddc1b2]/60 rounded-xl text-xs font-bold">
+              : 'ภาพรวมงบประมาณ ปีงบประมาณ 2569'
+        }
+        subtitle={
+          reportPurpose === 'in_year'
+            ? undefined
+            : 'วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่'
+        }
+        rightSlot={
+          <div className="inline-flex p-0.5 bg-[#f1f4f9] border border-[#ddc1b2]/60 rounded-xl text-xs font-bold">
             <button
               onClick={() => handleSwitchPurpose('in_year')}
               className={`px-3 py-1.5 rounded-lg cursor-pointer transition-all whitespace-nowrap ${
@@ -245,8 +249,8 @@ export const OverviewScreen = ({
               สรุปปลายปี
             </button>
           </div>
-        </div>
-      </section>
+        }
+      />
 
       {/* =====================================================================
        * MODE 1: โหมดติดตามระหว่างปี (Module 3 Layout: Filter Strip + 4 KPI + 12-Col Split)

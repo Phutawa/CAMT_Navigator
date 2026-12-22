@@ -235,13 +235,27 @@ export const ReportsScreen = ({
           <div className="h-1.5 w-full bg-gradient-to-r from-[#e87722] via-[#994700] to-[#366847] rounded-t-2xl"></div>
 
           <div className="px-6 py-4 sm:py-5 border-b border-[#e5e8ee] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h1 className="text-xl lg:text-2xl font-extrabold text-[#181c20] tracking-tight">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#ffdbc8] text-[#743400] text-[11px] font-extrabold tracking-wide">
+                  #RPT-2569-STATS
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#b8f0c5]/65 text-[#1d5031] text-[11px] font-bold inline-flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[#366847]" />
+                  {ROLE_PROFILES[currentRole].label}
+                </span>
+                {unitHeadGroupLabel && (
+                  <span className="text-xs font-medium text-[#79564b]">
+                    ขอบเขตข้อมูล: {unitHeadGroupLabel}
+                  </span>
+                )}
+              </div>
+              <h1 className="text-2xl lg:text-[26px] font-black text-[#181c20] tracking-tight">
                 รายงานสรุป สถิติเปรียบเทียบ
               </h1>
-              {unitHeadGroupLabel && (
-                <p className="mt-1 text-xs font-bold text-[#994700]">ขอบเขตข้อมูล: {unitHeadGroupLabel}</p>
-              )}
+              <p className="text-xs sm:text-sm text-[#564337]">
+                วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่
+              </p>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -768,7 +782,7 @@ export const ReportsScreen = ({
                   <div>
                     <h3 className="text-sm font-extrabold text-[#743400] flex items-center gap-2">
                       <span className="material-symbols-outlined text-[18px]">event_repeat</span>
-                      รายงานโครงการขอกันเงินเหลื่อมปี (Carry-over Projects ปีงบ 2569 → 2570)
+                      รายงานโครงการขอกันเงินเหลื่อมปี (ปีงบ 2569 → 2570)
                     </h3>
                     <p className="text-xs text-[#564337] mt-0.5">
                       แสดงเพื่อให้ผู้บริหารตรวจสอบได้ชัดเจนว่าโครงการใดที่ครบไตรมาส 4 แล้วไม่ได้ปิดคืนคลังกลาง แต่ยื่นขออนุมัติ “กันเงินเหลื่อมปี” เพื่อดำเนินการต่อเนื่อง

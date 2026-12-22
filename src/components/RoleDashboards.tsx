@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
+import { PageHeroBanner } from './PageHeroBanner';
 import {
   BarChart,
   Bar,
@@ -213,22 +214,18 @@ export const ViceDeanDashboard = ({
 
   return (
     <div className="space-y-6">
-      {/* Pinned Sticky Top Bar (Keeps active Portfolio & Unit Selection visible while scrolling) */}
-      <section className="sticky top-16 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-2.5">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full bg-[#eef6f0] border border-[#366847]/40 text-[#1d5031] text-[11px] font-bold">
-              รองคณบดี
-            </span>
-            <h1 className="text-lg lg:text-xl font-extrabold text-[#181c20] tracking-tight">
-              {activePortfolio.title}
-            </h1>
-            <span className="text-xs text-[#79564b] hidden sm:inline">
-              • มุมมองสายงานและหน่วยงานในกำกับ
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
+      {/* Pinned Sticky Hero Banner (Keeps active Portfolio & Unit Selection visible while scrolling) */}
+      <PageHeroBanner
+        sticky
+        compact
+        codeTag="#VD-2569-SUPERVISE"
+        statusLabel="รองคณบดี"
+        statusTone="green"
+        contextLabel={`กำกับดูแล ${activePortfolio.unitCodes.length} ส่วนงาน`}
+        title={activePortfolio.title}
+        subtitle="วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่ • มุมมองสายงานและหน่วยงานในกำกับ"
+        rightSlot={
+          <>
             {/* Pinned Direct Unit Filter inside Sticky Header */}
             <select
               value={selectedUnitFilter}
@@ -256,7 +253,7 @@ export const ViceDeanDashboard = ({
                     selectedQuarter === q ? 'bg-white text-[#1d5031] shadow-xs font-extrabold' : 'text-[#564337]'
                   }`}
                 >
-                  {q === 'all' ? 'ทั้งปี' : q.toUpperCase()}
+                  {q === 'all' ? 'ทั้งหมด' : q.toUpperCase()}
                 </button>
               ))}
             </div>
@@ -268,9 +265,9 @@ export const ViceDeanDashboard = ({
               <span className="material-symbols-outlined text-[15px]">forward_to_inbox</span>
               สอบถามงานแผน
             </button>
-          </div>
-        </div>
-      </section>
+          </>
+        }
+      />
 
       {/* Vice Dean Portfolio Switcher */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -851,24 +848,29 @@ export const UnitHeadDashboard = ({
 
   return (
     <div className="space-y-6">
-      {/* Pinned Sticky Unit Header + Direct Unit Switcher */}
-      <section className="sticky top-16 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-2.5">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full bg-[#fff3e6] border border-[#e87722]/40 text-[#994700] text-[11px] font-bold">
-              หัวหน้าหน่วยงาน
-            </span>
-            <h1 className="text-lg lg:text-xl font-extrabold text-[#181c20] tracking-tight">
-              {activeStrategicGroup.label}
-            </h1>
-            <span className="text-xs text-[#79564b] hidden sm:inline">
-              • งบประมาณและสถานะโครงการในกลุ่มยุทธศาสตร์ที่รับผิดชอบ
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <select value={selectedStrategicGroup} aria-label="เลือกกลุ่มงานที่รับผิดชอบ" onChange={(event) => onChangeUnitHeadGroup(event.target.value)} className="rounded-xl border border-[#e87722]/50 bg-white px-3 py-1.5 text-xs font-bold text-[#994700] outline-none cursor-pointer shadow-xs">
-              {headWorkgroups.map((group) => <option key={group.id} value={group.id}>{group.label}</option>)}
+      {/* Pinned Sticky Unit Hero Banner + Direct Unit Switcher */}
+      <PageHeroBanner
+        sticky
+        compact
+        codeTag="#UNIT-2569-SUPERVISE"
+        statusLabel="หัวหน้าหน่วยงาน"
+        statusTone="amber"
+        contextLabel={`${subunitRows.length} หน่วยงานในกลุ่ม`}
+        title={activeStrategicGroup.label}
+        subtitle="วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่ • งบประมาณและสถานะโครงการในกลุ่มยุทธศาสตร์ที่รับผิดชอบ"
+        rightSlot={
+          <>
+            <select
+              value={selectedStrategicGroup}
+              aria-label="เลือกกลุ่มงานที่รับผิดชอบ"
+              onChange={(event) => onChangeUnitHeadGroup(event.target.value)}
+              className="rounded-xl border border-[#e87722]/50 bg-white px-3 py-1.5 text-xs font-bold text-[#994700] outline-none cursor-pointer shadow-xs"
+            >
+              {headWorkgroups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.label}
+                </option>
+              ))}
             </select>
 
             <div className="inline-flex p-1 bg-[#ebeef3] rounded-xl text-xs font-bold">
@@ -877,17 +879,18 @@ export const UnitHeadDashboard = ({
                   key={q}
                   onClick={() => onChangeQuarter(q)}
                   className={`px-2.5 py-1 rounded-lg cursor-pointer transition-all ${
-                    selectedQuarter === q ? 'bg-white text-[#994700] shadow-xs font-extrabold' : 'text-[#564337]'
+                    selectedQuarter === q
+                      ? 'bg-white text-[#994700] shadow-xs font-extrabold'
+                      : 'text-[#564337]'
                   }`}
                 >
-                  {q === 'all' ? 'ทั้งปี' : q.toUpperCase()}
+                  {q === 'all' ? 'ทั้งหมด' : q.toUpperCase()}
                 </button>
               ))}
             </div>
-          </div>
-        </div>
-
-      </section>
+          </>
+        }
+      />
 
       <button
         type="button"
@@ -896,8 +899,8 @@ export const UnitHeadDashboard = ({
       >
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h3 className="text-sm font-extrabold text-[#181c20]">หน่วยย่อยภายใต้กลุ่มงาน</h3>
-            <p className="text-[11px] text-[#79564b] mt-0.5">คลิกเพื่อดูรายละเอียดหน่วยงานทั้งหมดในกลุ่มนี้</p>
+            <h3 className="text-base sm:text-lg font-black text-[#181c20]">หน่วยย่อยภายใต้กลุ่มงาน</h3>
+            <p className="text-xs text-[#79564b] mt-0.5">คลิกเพื่อดูรายละเอียดหน่วยงานทั้งหมดในกลุ่มนี้</p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <div className="text-right">

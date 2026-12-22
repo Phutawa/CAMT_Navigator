@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { PageHeroBanner } from './PageHeroBanner';
 import {
   ResponsiveContainer,
   BarChart,
@@ -90,7 +91,9 @@ export const BudgetOfficerScreen = ({
   const [healthFilter, setHealthFilter] = useState<BudgetHealthFilter>('all');
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [requestStatusFilter, setRequestStatusFilter] = useState<'all' | 'pending' | 'done'>('all');
+  const [requestStatusFilter, setRequestStatusFilter] = useState<
+    'all' | 'pending' | 'done' | 'aging_14_30' | 'aging_over_30'
+  >('all');
 
   const effectiveSearch = (localSearch || searchQuery).trim().toLowerCase();
 
@@ -196,6 +199,16 @@ export const BudgetOfficerScreen = ({
     return quarterRequests.filter((r) => {
       if (requestStatusFilter === 'pending' && r.currentStage === 'erp_cleared') return false;
       if (requestStatusFilter === 'done' && r.currentStage !== 'erp_cleared') return false;
+      if (
+        requestStatusFilter === 'aging_14_30' &&
+        (r.currentStage === 'erp_cleared' || r.daysPending < 14 || r.daysPending > 30)
+      )
+        return false;
+      if (
+        requestStatusFilter === 'aging_over_30' &&
+        (r.currentStage === 'erp_cleared' || r.daysPending <= 30)
+      )
+        return false;
       if (effectiveSearch) {
         const hay = `${r.id} ${r.projectCode} ${r.projectTitle} ${r.deptName} ${r.requesterName}`.toLowerCase();
         if (!hay.includes(effectiveSearch)) return false;
@@ -223,19 +236,14 @@ export const BudgetOfficerScreen = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 pb-4 border-b border-[#ebeef3]">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#79564b]">
-            <span>งานแผนและงบประมาณ</span>
-            <span>•</span>
-            <span>อัปเดต {syncTime}</span>
-          </div>
-          <h1 className="text-2xl lg:text-3xl font-extrabold text-[#181c20] tracking-tight">
-            คุมงบประมาณ &amp; แผนรายสัปดาห์
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-2.5 flex-wrap">
+      <PageHeroBanner
+        codeTag="#PLAN-2569-CTRL"
+        statusLabel="งานแผนและงบประมาณ"
+        statusTone="amber"
+        contextLabel={`อัปเดต ${syncTime}`}
+        title="คุมงบประมาณ & แผนรายสัปดาห์"
+        subtitle="วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่"
+        rightSlot={
           <div className="inline-flex p-1 bg-[#ebeef3] rounded-xl text-xs font-bold">
             {(['all', 'q1', 'q2', 'q3', 'q4'] as const).map((q) => (
               <button
@@ -250,12 +258,12 @@ export const BudgetOfficerScreen = ({
                     : 'text-[#564337]'
                 }`}
               >
-                {q === 'all' ? 'ทั้งปี' : `Q${q.slice(1)}`}
+                {q === 'all' ? 'ทั้งหมด' : `Q${q.slice(1)}`}
               </button>
             ))}
           </div>
-        </div>
-      </section>
+        }
+      />
 
       {/* Clean 2-Tab Navigation */}
       <div className="flex items-center gap-2 flex-wrap">
@@ -279,13 +287,13 @@ export const BudgetOfficerScreen = ({
           }`}
         >
           <span className="material-symbols-outlined text-[17px]">fact_check</span>
-          สถานะคำขอ &amp; PO
+          สถานะคำขอ
           <span
             className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
               activeSubTab === 'status' ? 'bg-white/25 text-white' : 'bg-[#fff3e6] text-[#994700]'
             }`}
           >
-            {pendingReqCount + pendingPOCount}
+            {pendingReqCount}
           </span>
         </button>
       </div>
@@ -335,22 +343,22 @@ export const BudgetOfficerScreen = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-5 shrink-0 text-right border-t md:border-t-0 md:border-l border-[#ddc1b2]/40 pt-3 md:pt-0 md:pl-5">
+            <div className="flex items-center gap-6 shrink-0 text-right border-t md:border-t-0 md:border-l border-[#ddc1b2]/40 pt-3 md:pt-0 md:pl-6">
               <div>
-                <div className="text-[11px] text-[#79564b] font-bold">โครงการคืนงบแล้ว</div>
-                <div className="text-base font-black text-[#181c20] tabular-nums">
+                <div className="text-xs sm:text-sm text-[#79564b] font-extrabold">โครงการคืนงบแล้ว</div>
+                <div className="text-xl sm:text-2xl font-black text-[#181c20] tabular-nums">
                   {formatMoney(totals.refunded)}
                 </div>
-                <div className="text-[10px] text-[#366847] font-semibold">
+                <div className="text-[11px] text-[#366847] font-semibold">
                   {totals.refundedCount} โครงการยืนยันแล้ว
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-[#79564b] font-bold">งบสำรองกลางคณะ</div>
-                <div className="text-base font-black text-[#994700] tabular-nums">
+                <div className="text-xs sm:text-sm text-[#79564b] font-extrabold">งบสำรองกลางคณะ</div>
+                <div className="text-xl sm:text-2xl font-black text-[#994700] tabular-nums">
                   {formatMoney(centralReserve)}
                 </div>
-                <div className="text-[10px] text-[#79564b]">คงเหลือในคลังกลาง</div>
+                <div className="text-[11px] text-[#79564b] font-medium">คงเหลือในคลังกลาง</div>
               </div>
             </div>
           </section>
@@ -358,9 +366,9 @@ export const BudgetOfficerScreen = ({
           {/* 3 Clean KPI Cards: This Week vs Next Week Plan + Remaining/Refund */}
           <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-white rounded-2xl p-5 shadow-xs border border-[#ebeef3]">
-              <div className="text-xs font-bold text-[#79564b] flex items-center justify-between">
-                <span>สัปดาห์นี้ใช้จ่ายจริง</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#eef6f0] text-[#1d5031]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-base sm:text-lg font-extrabold text-[#181c20]">สัปดาห์นี้ใช้จ่ายจริง</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#eef6f0] text-[#1d5031] shrink-0">
                   16–22 พ.ค. 69
                 </span>
               </div>
@@ -373,9 +381,9 @@ export const BudgetOfficerScreen = ({
             </div>
 
             <div className="bg-white rounded-2xl p-5 shadow-xs border border-[#ebeef3]">
-              <div className="text-xs font-bold text-[#79564b] flex items-center justify-between">
-                <span>สัปดาห์หน้าวางแผนใช้</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#fff3e6] text-[#994700]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-base sm:text-lg font-extrabold text-[#181c20]">สัปดาห์หน้าวางแผนใช้</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#fff3e6] text-[#994700] shrink-0">
                   23–29 พ.ค. 69
                 </span>
               </div>
@@ -390,9 +398,9 @@ export const BudgetOfficerScreen = ({
             </div>
 
             <div className="bg-white rounded-2xl p-5 shadow-xs border border-[#ebeef3]">
-              <div className="text-xs font-bold text-[#79564b] flex items-center justify-between">
-                <span>คงเหลือโครงการ (ยังไม่หัก PO)</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#f1f4f9] text-[#564337]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-base sm:text-lg font-extrabold text-[#181c20]">คงเหลือโครงการ</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#f1f4f9] text-[#564337] shrink-0">
                   คืนแล้ว {formatMoney(totals.refunded)}
                 </span>
               </div>
@@ -413,9 +421,9 @@ export const BudgetOfficerScreen = ({
             <div className="lg:col-span-8 bg-white rounded-xl p-5 shadow-xs border border-[#ebeef3] space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-extrabold text-[#181c20] flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[18px] text-[#e87722]">bar_chart</span>
-                    เปรียบเทียบรายสัปดาห์: สัปดาห์นี้ใช้จริง vs สัปดาห์หน้าวางแผนใช้
+                  <h2 className="text-base sm:text-lg font-black text-[#181c20] flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[20px] text-[#e87722]">bar_chart</span>
+                    เปรียบเทียบรายสัปดาห์: ใช้จริง vs วางแผนใช้
                   </h2>
                   <p className="text-[11px] text-[#79564b]">
                     แสดง 7 โครงการที่มียอดเคลื่อนไหวสูงสุดในช่วงเวลาที่เลือก
@@ -483,7 +491,7 @@ export const BudgetOfficerScreen = ({
             {/* Right Card: สถานะรายการคุมงบ (Exact WF-23 Skeleton) */}
             <div className="lg:col-span-4 bg-white rounded-xl p-5 shadow-xs border border-[#ebeef3] flex flex-col justify-between space-y-3">
               <div>
-                <h2 className="text-sm font-extrabold text-[#181c20]">สถานะรายการคุมงบ</h2>
+                <h2 className="text-base sm:text-lg font-black text-[#181c20]">สถานะรายการคุมงบ</h2>
                 <p className="text-[11px] text-[#79564b]">สัดส่วนโครงการในขอบเขตที่กรองอยู่</p>
               </div>
 
@@ -520,7 +528,7 @@ export const BudgetOfficerScreen = ({
             <div className="p-5 border-b border-[#ebeef3] space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-extrabold text-[#181c20]">
+                  <h2 className="text-lg sm:text-xl font-black text-[#181c20]">
                     บัญชีคุมงบรายโครงการ ({formatCount(filteredProjects.length, 'โครงการ')})
                   </h2>
                   <p className="text-[11px] text-[#79564b]">
@@ -746,7 +754,7 @@ export const BudgetOfficerScreen = ({
           <section className="bg-white rounded-2xl shadow-xs border border-[#ebeef3] overflow-hidden">
             <div className="p-5 border-b border-[#ebeef3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-extrabold text-[#181c20]">
+                <h2 className="text-base sm:text-lg font-black text-[#181c20]">
                   สถานะคำขอทั้งหมด ({formatCount(filteredRequests.length, 'รายการ')})
                 </h2>
                 <p className="text-[11px] text-[#79564b]">
@@ -763,12 +771,36 @@ export const BudgetOfficerScreen = ({
                   ).length;
                   return (
                     <>
-                      <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRequestStatusFilter((prev) =>
+                            prev === 'aging_14_30' ? 'all' : 'aging_14_30'
+                          )
+                        }
+                        className={`px-2.5 py-1 rounded-full border cursor-pointer transition-all ${
+                          requestStatusFilter === 'aging_14_30'
+                            ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                            : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                        }`}
+                      >
                         ค้าง 14–30 วัน: {formatCount(aging14to30, 'รายการ')}
-                      </span>
-                      <span className="px-2.5 py-1 rounded-full bg-[#ffdad6] text-[#93000a] border border-[#ba1a1a]/20 mr-1">
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRequestStatusFilter((prev) =>
+                            prev === 'aging_over_30' ? 'all' : 'aging_over_30'
+                          )
+                        }
+                        className={`px-2.5 py-1 rounded-full border mr-1 cursor-pointer transition-all ${
+                          requestStatusFilter === 'aging_over_30'
+                            ? 'bg-[#ba1a1a] text-white border-[#ba1a1a] shadow-xs'
+                            : 'bg-[#ffdad6] text-[#93000a] border-[#ba1a1a]/20 hover:bg-[#ffc6bf]'
+                        }`}
+                      >
                         เกิน 30 วัน: {formatCount(agingOver30, 'รายการ')}
-                      </span>
+                      </button>
                     </>
                   );
                 })()}
@@ -844,63 +876,6 @@ export const BudgetOfficerScreen = ({
                   )}
                 </tbody>
               </table>
-            </div>
-          </section>
-
-          {/* PO Commitments Status (Single minimal action only when pending) */}
-          <section className="bg-white rounded-2xl shadow-xs border border-[#ebeef3] overflow-hidden">
-            <div className="p-5 border-b border-[#ebeef3] flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-extrabold text-[#181c20]">
-                  สถานะใบสั่งซื้อ (PO) ผูกพันงบ
-                </h2>
-                <p className="text-[11px] text-[#79564b]">
-                  ซิงก์สถานะจาก CMU e-Procurement
-                </p>
-              </div>
-              <span className="px-2.5 py-1 rounded-full bg-[#fff3e6] text-[#994700] text-[11px] font-bold">
-                รอเคลียร์ {pendingPOCount} รายการ
-              </span>
-            </div>
-
-            <div className="divide-y divide-[#ebeef3]">
-              {commitments.map((po) => {
-                const cleared = po.status.includes('อนุมัติ');
-                return (
-                  <div
-                    key={po.no}
-                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono font-bold text-[#181c20]">{po.no}</span>
-                        <span className="font-bold text-[#994700] tabular-nums">{po.amt}</span>
-                      </div>
-                      <p className="font-semibold text-[#181c20] mt-0.5">{po.title}</p>
-                      <p className="text-[11px] text-[#79564b]">{po.vendor}</p>
-                    </div>
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                          cleared
-                            ? 'bg-[#eef6f0] text-[#1d5031]'
-                            : 'bg-[#fff3e6] text-[#994700]'
-                        }`}
-                      >
-                        {cleared ? 'อนุมัติแล้ว' : po.status}
-                      </span>
-                      {!cleared && (
-                        <button
-                          onClick={() => onApprovePO(po.no)}
-                          className="px-3 py-1.5 rounded-lg bg-[#366847] hover:bg-[#1d5031] text-white text-[11px] font-bold cursor-pointer"
-                        >
-                          ยืนยันเบิกจ่าย
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           </section>
 

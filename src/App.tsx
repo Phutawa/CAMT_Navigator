@@ -728,7 +728,7 @@ export default function App() {
       </div>
 
       {/* Full-Screen Interactive Layer 1 -> Layer 2 -> Layer 3 Presentation Mode */}
-      {isPresentationMode && (
+      {isPresentationMode && currentRole === 'executive' && (
         <PresentationOverlay
           projects={projects}
           departments={departments}

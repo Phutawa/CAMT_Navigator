@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { PageHeroBanner } from './PageHeroBanner';
 import {
   CommitmentItem,
   ProjectItem,
@@ -251,15 +252,16 @@ export function ProjectOwnerScreen({
   return (
     <div className="space-y-6">
       {/* Sticky Top Role Banner & Sub-navigation */}
-      <section className="sticky top-16 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-3">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-2xl lg:text-3xl font-extrabold text-[#181c20] tracking-tight">
-              โครงการและคำขอของฉัน
-            </h1>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap shrink-0">
+      <PageHeroBanner
+        sticky
+        compact
+        codeTag="#PRJ-2569-OWNER"
+        statusLabel="เจ้าของโครงการ"
+        statusTone="green"
+        contextLabel={`${filteredProjects.length} โครงการในความรับผิดชอบ`}
+        title="โครงการและคำขอของฉัน"
+        rightSlot={
+          <>
             <select
               id="owner-strategic-group"
               aria-label="กลุ่มยุทธศาสตร์"
@@ -312,58 +314,58 @@ export function ProjectOwnerScreen({
               <span className="material-symbols-outlined text-[17px]">post_add</span>
               ยื่นคำขอใหม่
             </button>
-          </div>
-        </div>
-
-        {/* Sub-Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
-          {[
-            {
-              id: 'projects' as const,
-              label: '1. งบโครงการของฉัน',
-              icon: 'folder_open',
-              badge: `${filteredProjects.length} โครงการ`,
-            },
-            {
-              id: 'tracking' as const,
-              label: '2. ติดตามคำขอ',
-              icon: 'timeline',
-              badge:
-                actionNeededRequests.length > 0
-                  ? `${actionNeededRequests.length} ต้องแนบเพิ่ม`
-                  : `${ownerRequests.length} คำขอ`,
-              highlight: actionNeededRequests.length > 0,
-            },
-          ].map((tab) => {
-            const active = activeSubTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveSubTab(tab.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
-                  active
-                    ? 'bg-[#e87722] text-white shadow-sm'
-                    : 'bg-white text-[#564337] border border-[#ddc1b2]/40 hover:bg-[#ebeef3]'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[17px]">{tab.icon}</span>
-                <span>{tab.label}</span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+          </>
+        }
+        bottomSlot={
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+            {[
+              {
+                id: 'projects' as const,
+                label: '1. งบโครงการของฉัน',
+                icon: 'folder_open',
+                badge: `${filteredProjects.length} โครงการ`,
+              },
+              {
+                id: 'tracking' as const,
+                label: '2. ติดตามคำขอ',
+                icon: 'timeline',
+                badge:
+                  actionNeededRequests.length > 0
+                    ? `${actionNeededRequests.length} ต้องแนบเพิ่ม`
+                    : `${ownerRequests.length} คำขอ`,
+                highlight: actionNeededRequests.length > 0,
+              },
+            ].map((tab) => {
+              const active = activeSubTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveSubTab(tab.id)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
                     active
-                      ? 'bg-white/25 text-white'
-                      : tab.highlight
-                        ? 'bg-amber-100 text-amber-900'
-                        : 'bg-[#ebeef3] text-[#564337]'
+                      ? 'bg-[#e87722] text-white shadow-sm'
+                      : 'bg-[#f7f9ff] text-[#564337] border border-[#ddc1b2]/40 hover:bg-[#ebeef3]'
                   }`}
                 >
-                  {tab.badge}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+                  <span className="material-symbols-outlined text-[17px]">{tab.icon}</span>
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                      active
+                        ? 'bg-white/25 text-white'
+                        : tab.highlight
+                          ? 'bg-amber-100 text-amber-900'
+                          : 'bg-[#ebeef3] text-[#564337]'
+                    }`}
+                  >
+                    {tab.badge}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        }
+      />
 
       {/* Urgent Action Alert Banner if Team Nammon requested additional docs */}
       {actionNeededRequests.length > 0 && (

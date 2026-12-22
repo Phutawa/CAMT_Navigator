@@ -200,7 +200,7 @@ export const DisbursementScreen = ({
                 ติดตามการเบิกจ่ายงบประมาณ ประจำปีงบประมาณ 2569
               </h1>
               <p className="text-sm text-[#564337] mt-1">
-                วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่ • Fiscal Burn-Rate &amp; Risk Monitor
+                วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -303,7 +303,7 @@ export const DisbursementScreen = ({
             <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-white p-4 rounded-xl border border-[#ddc1b2]/30 shadow-xs">
-                  <span className="text-xs text-[#79564b] font-bold">งบจัดสรรรวม</span>
+                  <span className="text-base sm:text-lg text-[#181c20] font-extrabold">งบจัดสรรรวม</span>
                   <div className="text-xl font-black text-[#181c20] mt-2 tabular-nums">
                     {formatMoney(12000000)}
                   </div>
@@ -311,17 +311,17 @@ export const DisbursementScreen = ({
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border border-[#366847]/40 shadow-xs">
-                  <span className="text-xs text-[#366847] font-bold">ยอดเบิกจ่ายจริงสะสม</span>
+                  <span className="text-base sm:text-lg text-[#366847] font-extrabold">ยอดเบิกจ่ายจริงสะสม</span>
                   <div className="text-xl font-black text-[#366847] mt-2 tabular-nums">
                     {formatMoney(5820000)}
                   </div>
                   <div className="text-xs text-[#366847] font-semibold mt-1">
-                    68.07% ของงบจัดสรรหน่วยงาน (บรรลุเป้าหมายตามแผน)
+                    68.07% ของงบจัดสรรหน่วยงาน (บรรลุเป้าหมาย)
                   </div>
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border-2 border-[#e87722] shadow-xs">
-                  <span className="text-xs text-[#e87722] font-bold">รอเบิกจ่ายผูกพัน (PO)</span>
+                  <span className="text-base sm:text-lg text-[#e87722] font-extrabold">รอเบิกจ่ายผูกพัน (PO)</span>
                   <div className="text-xl font-black text-[#994700] mt-2 tabular-nums">
                     {formatMoney(2730000)}
                   </div>
@@ -329,7 +329,7 @@ export const DisbursementScreen = ({
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border border-[#ddc1b2]/30 shadow-xs">
-                  <span className="text-xs text-[#79564b] font-bold">คงเหลือวางแผนเบิกจ่าย</span>
+                  <span className="text-base sm:text-lg text-[#181c20] font-extrabold">คงเหลือวางแผนเบิกจ่าย</span>
                   <div className="text-xl font-black text-[#181c20] mt-2 tabular-nums">
                     {formatMoney(3450000)}
                   </div>
@@ -342,7 +342,7 @@ export const DisbursementScreen = ({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs font-bold">
                   <div className="flex items-center gap-2">
                     <span className="material-symbols-outlined text-[18px] text-[#e87722]">speed</span>
-                    <span className="text-[#181c20]">ความคืบหน้าเทียบเป้าหมายไตรมาส 3 (Fiscal Run-Rate)</span>
+                    <span className="text-sm font-extrabold text-[#181c20]">ความคืบหน้าเทียบเป้าหมายไตรมาส 3</span>
                   </div>
                   <span className="text-[#1d5031] bg-[#b8f0c5]/60 px-2.5 py-0.5 rounded-full border border-[#366847]/20 w-fit text-[11px] font-bold">
                     ทำได้ 48.50% (เป้าหมาย 45.00%)
@@ -601,8 +601,8 @@ export const DisbursementScreen = ({
               <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <div className="px-5 py-4 border-b border-[#e5e8ee] flex flex-wrap justify-between items-center gap-3 bg-[#fff8f5]">
                   <div className="flex items-center gap-2.5">
-                    <h3 className="font-bold text-[#994700] flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[18px]">pending_actions</span>
+                    <h3 className="text-lg sm:text-xl font-black text-[#994700] flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[22px]">pending_actions</span>
                       รายการโครงการรอติดตามเบิกจ่ายตามกำหนดเวลา
                     </h3>
                     <span className="text-xs font-bold bg-[#ffdbc8] text-[#743400] px-2.5 py-1 rounded-md">
@@ -676,9 +676,9 @@ export const DisbursementScreen = ({
 
           {activeTab === 'tab-commitments' && (
             <div className="bg-white p-6 rounded-2xl border border-[#ddc1b2]/30 space-y-3 text-xs shadow-xs">
-              <h3 className="font-bold text-sm text-[#181c20] flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[18px] text-[#e87722]">assignment</span>
-                รายการใบสั่งซื้อสั่งจ้าง (Purchase Orders - PO)
+              <h3 className="text-lg sm:text-xl font-black text-[#181c20] flex items-center gap-2">
+                <span className="material-symbols-outlined text-[22px] text-[#e87722]">assignment</span>
+                รายการใบสั่งซื้อสั่งจ้าง
               </h3>
               {filteredCommitments.length === 0 ? (
                 <div className="p-4 bg-[#f1f4f9] rounded-xl text-center text-[#79564b]">

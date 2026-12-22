@@ -153,7 +153,7 @@ export const AllocationScreen = ({
                 แผนการจัดสรรงบประมาณ ประจำปีงบประมาณ 2569
               </h1>
               <p className="text-sm text-[#564337] mt-1">
-                วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่ • Fiscal Allocation Master Matrix
+                วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่
               </p>
             </div>
             {activeTab === 'summary' && onExportReport && (
@@ -163,42 +163,14 @@ export const AllocationScreen = ({
                   className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#181c20] text-xs font-bold shadow-xs hover:bg-[#ebeef3] transition-colors border border-[#ddc1b2]/40 cursor-pointer whitespace-nowrap"
                   title="พิมพ์ / ดาวน์โหลด PDF เอกสารประกาศแผนจัดสรร"
                 >
-                  <span className="material-symbols-outlined text-[18px] text-[#79564b]">picture_as_pdf</span>
-                  <span>ส่งออกแผนจัดสรร PDF</span>
+                  <span className="material-symbols-outlined text-[18px] text-[#79564b]">print</span>
+                  <span>PDF</span>
                 </button>
               </div>
             )}
           </div>
 
-          {/* Navigation Tabs */}
-          <div className="px-4 sm:px-6 bg-[#f1f4f9] border-b border-[#e5e8ee] flex flex-wrap items-center gap-1.5 sm:gap-2 py-2">
-            {[
-              { id: 'summary', label: 'ภาพรวมการจัดสรร', icon: 'query_stats', badge: String(effectiveDepartments.length) },
-              { id: 'conditions', label: 'เงื่อนไขและข้อกำหนด', icon: 'rule' },
-            ].map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setActiveTab(t.id as any)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${activeTab === t.id
-                  ? 'bg-[#e87722] text-white shadow-xs'
-                  : 'text-[#564337] hover:bg-[#ebeef3]'
-                  }`}
-              >
-                <span className="material-symbols-outlined text-[17px]">{t.icon}</span>
-                <span>{t.label}</span>
-                {t.badge && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === t.id ? 'bg-white text-[#994700]' : 'bg-[#e0e3e8] text-[#181c20]'
-                      }`}
-                  >
-                    {t.badge}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-
-          {/* Strategic Filters - Hidden on conditions tab as requested */}
+          {/* Strategic Filters */}
           {activeTab !== 'conditions' && (
             <div className="px-6 py-5 bg-white border-b border-[#e5e8ee]">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
