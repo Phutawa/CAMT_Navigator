@@ -254,32 +254,33 @@ export const OverviewScreen = ({
       {reportPurpose === 'in_year' && (
         <div className="space-y-4">
           {/* Zone 2: Unified White Horizontal Filter Strip Card (WF-03 / WF-24) */}
-          <section className="bg-white rounded-xl border border-[#ddc1b2]/40 shadow-xs px-4 py-2.5 flex flex-wrap items-center justify-end gap-3">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="flex items-center gap-1.5 text-xs">
-                <span className="font-bold text-[#79564b]">หน่วยงาน:</span>
-                <select
-                  value={selectedDeptCode}
-                  onChange={(e) => setSelectedDeptCode(e.target.value)}
-                  aria-label="เลือกหน่วยงาน"
-                  className="rounded-lg border border-[#ddc1b2]/60 bg-[#f7f9ff] px-2.5 py-1 text-xs font-bold text-[#181c20] outline-none focus:border-[#e87722] cursor-pointer max-w-[215px]"
+          <section className="bg-white rounded-xl border border-[#ddc1b2]/40 shadow-xs px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 text-xs">
+              <span className="font-bold text-[#79564b]">หน่วยงาน:</span>
+              <select
+                value={selectedDeptCode}
+                onChange={(e) => setSelectedDeptCode(e.target.value)}
+                aria-label="เลือกหน่วยงาน"
+                className="rounded-lg border border-[#ddc1b2]/60 bg-[#f7f9ff] px-2.5 py-1 text-xs font-bold text-[#181c20] outline-none focus:border-[#e87722] cursor-pointer max-w-[215px]"
+              >
+                <option value="">ทุกหน่วยงาน (37 ส่วนงาน)</option>
+                {INITIAL_DEPARTMENTS.map((d) => (
+                  <option key={d.code} value={d.code}>
+                    {d.code}: {d.name}
+                  </option>
+                ))}
+              </select>
+              {selectedDeptCode && (
+                <button
+                  onClick={() => setSelectedDeptCode('')}
+                  className="text-xs font-bold text-[#e87722] hover:underline cursor-pointer"
                 >
-                  <option value="">ทุกหน่วยงาน (37 ส่วนงาน)</option>
-                  {INITIAL_DEPARTMENTS.map((d) => (
-                    <option key={d.code} value={d.code}>
-                      {d.code}: {d.name}
-                    </option>
-                  ))}
-                </select>
-                {selectedDeptCode && (
-                  <button
-                    onClick={() => setSelectedDeptCode('')}
-                    className="text-xs font-bold text-[#e87722] hover:underline cursor-pointer"
-                  >
-                    รีเซ็ต
-                  </button>
-                )}
-              </div>
+                  รีเซ็ต
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2.5 flex-wrap">
 
               <div className="inline-flex p-0.5 bg-[#f1f4f9] rounded-lg text-xs font-bold">
                 <button
