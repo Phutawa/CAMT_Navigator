@@ -496,7 +496,7 @@ export const DisbursementScreen = ({
                       ) : (
                         <>
                           {paginatedProjects.map((d) => (
-                            <tr key={d.code} className="hover:bg-[#FFF7F0]/30 transition-colors">
+                            <tr key={d.code}>
                               <td className="py-3.5 px-4">
                                 <div className="font-bold text-[#181c20]">{d.name}</div>
                                 <div className="text-[10px] text-[#79564b]">{d.code}</div>
@@ -631,7 +631,7 @@ export const DisbursementScreen = ({
                               op.dept === 'ASC' ? 'บริการวิชาการแก่สังคม (ASC)' : 'บริหารจัดการและพัฒนาองค์กร (AGO)';
                         const daysLate = op.statusText.match(/\((.*?)\)/)?.[1] || '';
                         return (
-                          <tr key={op.code} className="hover:bg-[#fff8f5]/60 transition-colors">
+                          <tr key={op.code}>
                             <td className="py-3 px-5">
                               <div className="font-bold text-[#181c20]">{op.name}</div>
                               <div className="text-[10px] text-[#79564b]">{op.code}</div>

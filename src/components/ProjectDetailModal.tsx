@@ -159,19 +159,19 @@ export const ProjectDetailModal = ({
                 const carryOver = getCarryOverMeta(currentProject);
                 if (!carryOver) return null;
                 return (
-                  <div className="p-4 rounded-xl bg-[#f5f3ff] border border-[#8b5cf6]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="p-4 rounded-xl bg-[#fff5ef] border border-[#e87722]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-start gap-2.5 text-xs">
-                      <span className="material-symbols-outlined text-[20px] text-[#6d28d9] shrink-0 mt-0.5">event_repeat</span>
+                      <span className="material-symbols-outlined text-[20px] text-[#c25a0a] shrink-0 mt-0.5">event_repeat</span>
                       <div>
-                        <div className="font-bold text-[#4c1d95]">
+                        <div className="font-bold text-[#743400]">
                           สถานะงบเหลื่อมปี: {carryOver.approvalStatus} ({carryOver.targetQuarter})
                         </div>
-                        <p className="text-[#5b21b6] mt-0.5">{carryOver.reason}</p>
+                        <p className="text-[#994700] mt-0.5">{carryOver.reason}</p>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <span className="text-[10px] font-bold text-[#6d28d9] block">ยอดขอเหลื่อมปี</span>
-                      <span className="text-base font-black text-[#4c1d95] tabular-nums">
+                      <span className="text-[10px] font-bold text-[#c25a0a] block">ยอดขอเหลื่อมปี</span>
+                      <span className="text-base font-black text-[#743400] tabular-nums">
                         {formatMoney(carryOver.carryOverAmount)}
                       </span>
                     </div>

@@ -413,9 +413,9 @@ export const ReportsScreen = ({
                       <div className="text-[11px] text-[#79564b] font-bold">ล่าช้ากว่าแผน</div>
                       <div className="text-base font-black text-[#994700]">{healthSummary.delayedCount}</div>
                     </div>
-                    <div className="bg-white rounded-xl p-2 border border-[#8b5cf6]/30">
+                    <div className="bg-white rounded-xl p-2 border border-[#e87722]/30">
                       <div className="text-[11px] text-[#79564b] font-bold">ขอเหลื่อมปี</div>
-                      <div className="text-base font-black text-[#5b21b6]">{healthSummary.carryOverCount}</div>
+                      <div className="text-base font-black text-[#994700]">{healthSummary.carryOverCount}</div>
                     </div>
                   </div>
                   <div className="space-y-1.5">
@@ -589,7 +589,7 @@ export const ReportsScreen = ({
                             { dept: 'หน่วยบริหารงานบุคคล HR (ADM-01)', bud: 180000, pct: 85.0, metric: '98.00% พัฒนาบุคลากร', score: '4.70 / 5.00', badge: 'ประเมิน KPI 100.00%' },
                           ]
                       ).map((row, idx) => (
-                        <tr key={idx} className="hover:bg-[#FFF7F0]/40">
+                        <tr key={idx}>
                           <td className="py-3 px-4 font-bold text-[#181c20]">{row.dept}</td>
                           <td className="py-3 px-3 text-right tabular-nums">{formatMoney(row.bud, false)}</td>
                           <td className="py-3 px-4 text-center font-bold text-[#366847] tabular-nums">{formatPercent(row.pct)}</td>
@@ -754,7 +754,7 @@ export const ReportsScreen = ({
                     </thead>
                     <tbody className="divide-y divide-[#ebeef3]">
                       {builderRows.slice(0, 25).map((row) => (
-                        <tr key={row.project.id} className="hover:bg-[#FFF7F0]/40">
+                        <tr key={row.project.id}>
                           {selectedColumns.map((colKey) => {
                             const p = row.project;
                             const allocVal = subCategoryFilter !== 'ALL' ? row.focusedSubAlloc : p.allocated;
@@ -778,7 +778,7 @@ export const ReportsScreen = ({
                                 {colKey === 'remaining' && <span className="text-[#994700]">{formatMoney(row.remaining, false)}</span>}
                                 {colKey === 'pct' && formatPercent(row.pct)}
                                 {colKey === 'carryOver' && (
-                                  <span className={row.carryLabel !== '-' ? 'text-[#5b21b6] font-bold' : 'text-slate-400'}>
+                                  <span className={row.carryLabel !== '-' ? 'text-[#994700] font-bold' : 'text-slate-400'}>
                                     {row.carryLabel}
                                   </span>
                                 )}
@@ -806,10 +806,10 @@ export const ReportsScreen = ({
           {activeTab === 'carryover_imprest' && (
             <div className="space-y-6">
               {/* Section A: งบเหลื่อมปี */}
-              <div className="bg-white rounded-2xl border border-[#8b5cf6]/30 p-5 space-y-4 shadow-xs">
+              <div className="bg-white rounded-2xl border border-[#e87722]/30 p-5 space-y-4 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#ebeef3]">
                   <div>
-                    <h3 className="text-sm font-extrabold text-[#4c1d95] flex items-center gap-2">
+                    <h3 className="text-sm font-extrabold text-[#743400] flex items-center gap-2">
                       <span className="material-symbols-outlined text-[18px]">event_repeat</span>
                       รายงานโครงการขอกันเงินเหลื่อมปี (Carry-over Projects ปีงบ 2569 → 2570)
                     </h3>
@@ -817,7 +817,7 @@ export const ReportsScreen = ({
                       แสดงเพื่อให้ผู้บริหารตรวจสอบได้ชัดเจนว่าโครงการใดที่ครบไตรมาส 4 แล้วไม่ได้ปิดคืนคลังกลาง แต่ยื่นขออนุมัติ “กันเงินเหลื่อมปี” เพื่อดำเนินการต่อเนื่อง
                     </p>
                   </div>
-                  <span className="px-3 py-1 rounded-full bg-[#ede9fe] text-[#4c1d95] text-xs font-extrabold tabular-nums">
+                  <span className="px-3 py-1 rounded-full bg-[#ffdbc8] text-[#743400] text-xs font-extrabold tabular-nums">
                     รวมยอดขอเหลื่อมปี {formatMoney(carryOverRows.reduce((s, x) => s + x.meta.carryOverAmount, 0))} ({formatCount(carryOverRows.length, 'โครงการ')})
                   </span>
                 </div>
@@ -825,7 +825,7 @@ export const ReportsScreen = ({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="bg-[#f5f3ff] text-[#4c1d95] font-bold border-b border-[#ddd6fe]">
+                      <tr className="bg-[#fff5ef] text-[#743400] font-bold border-b border-[#f3c9ab]">
                         <th className="py-2.5 px-3">รหัส / โครงการ</th>
                         <th className="py-2.5 px-3">หน่วยงาน</th>
                         <th className="py-2.5 px-3 text-right">งบปี 2569 (บาท)</th>
@@ -837,21 +837,21 @@ export const ReportsScreen = ({
                     </thead>
                     <tbody className="divide-y divide-[#ebeef3]">
                       {carryOverRows.map(({ project: p, meta }) => (
-                        <tr key={p.id} className="hover:bg-[#faf5ff]">
+                        <tr key={p.id}>
                           <td className="py-3 px-3">
                             <div className="font-bold text-[#181c20]">{p.title}</div>
-                            <div className="text-[10.5px] font-mono text-[#6d28d9]">{p.code}</div>
+                            <div className="text-[10.5px] font-mono text-[#c25a0a]">{p.code}</div>
                           </td>
                           <td className="py-3 px-3 text-[#564337]">{p.dept}</td>
                           <td className="py-3 px-3 text-right tabular-nums">{formatMoney(p.allocated, false)}</td>
                           <td className="py-3 px-3 text-right tabular-nums text-[#366847] font-bold">{formatMoney(p.spent, false)}</td>
-                          <td className="py-3 px-3 text-right tabular-nums text-[#4c1d95] font-black">{formatMoney(meta.carryOverAmount, false)}</td>
+                          <td className="py-3 px-3 text-right tabular-nums text-[#743400] font-black">{formatMoney(meta.carryOverAmount, false)}</td>
                           <td className="py-3 px-3">
                             <div className="font-bold text-[#181c20]">{meta.targetQuarter}</div>
                             <div className="text-[11px] text-[#564337]">{meta.reason}</div>
                           </td>
                           <td className="py-3 px-3 text-center">
-                            <span className="px-2.5 py-1 rounded-full bg-[#ede9fe] text-[#5b21b6] text-[10.5px] font-bold whitespace-nowrap">
+                            <span className="px-2.5 py-1 rounded-full bg-[#ffdbc8] text-[#994700] text-[10.5px] font-bold whitespace-nowrap">
                               {meta.approvalStatus}
                             </span>
                           </td>
@@ -893,7 +893,7 @@ export const ReportsScreen = ({
                     </thead>
                     <tbody className="divide-y divide-[#ebeef3]">
                       {IMPREST_ADVANCE_CONTRACTS.map((c) => (
-                        <tr key={c.contractNo} className="hover:bg-[#f8fafc]">
+                        <tr key={c.contractNo}>
                           <td className="py-3 px-3">
                             <div className="font-bold text-[#994700]">{c.contractNo}</div>
                             <div className="text-[10.5px] font-mono text-[#79564b]">{c.smofNo}</div>

@@ -337,7 +337,7 @@ export const ViceDeanDashboard = ({
           <div className="text-xl font-black text-[#ba1a1a] mt-2 tabular-nums">
             {formatCount(portOverdue, 'โครงการเลยกำหนด')}
           </div>
-          <div className="text-xs text-[#5b21b6] font-bold mt-1 tabular-nums">
+          <div className="text-xs text-[#994700] font-bold mt-1 tabular-nums">
             ขอเหลื่อมปี {formatCount(portCarryOverProjects.length, 'โครงการ')} ({formatMoney(portCarryOverAmount)})
           </div>
         </div>
@@ -434,7 +434,7 @@ export const ViceDeanDashboard = ({
                         </span>
                       )}
                       {u.carryOverCount > 0 && (
-                        <span className="px-2 py-0.5 rounded bg-[#ede9fe] text-[#5b21b6] text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded bg-[#ffdbc8] text-[#994700] text-[10px] font-bold">
                           เหลื่อมปี {u.carryOverCount}
                         </span>
                       )}
@@ -503,7 +503,7 @@ export const ViceDeanDashboard = ({
                     : diag.issueCategory === 'delayed'
                     ? 'bg-[#fff3cd] text-[#994700]'
                     : diag.issueCategory === 'carry_over'
-                    ? 'bg-[#ede9fe] text-[#5b21b6]'
+                    ? 'bg-[#ffdbc8] text-[#994700]'
                     : 'bg-[#b8f0c5] text-[#1d5031]';
                 return (
                   <tr
@@ -668,7 +668,7 @@ export const UnitHeadDashboard = ({
       <section className="sticky top-20 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-2.5">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full bg-[#f5f0ff] border border-[#8b5cf6]/40 text-[#5b21b6] text-[11px] font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#fff3e6] border border-[#e87722]/40 text-[#994700] text-[11px] font-bold">
               หัวหน้าหน่วยงาน
             </span>
             <h1 className="text-lg lg:text-xl font-extrabold text-[#181c20] tracking-tight">
@@ -689,7 +689,7 @@ export const UnitHeadDashboard = ({
                 setSelectedPersonaId(e.target.value);
                 setActiveSubUnitCode('ALL_SUPERVISED');
               }}
-              className="rounded-xl border border-[#8b5cf6]/40 bg-white px-3 py-1.5 text-xs font-bold text-[#5b21b6] outline-none cursor-pointer shadow-xs"
+              className="rounded-xl border border-[#e87722]/40 bg-white px-3 py-1.5 text-xs font-bold text-[#994700] outline-none cursor-pointer shadow-xs"
             >
               {UNIT_HEAD_PERSONAS.map((ps) => (
                 <option key={ps.id} value={ps.id}>
@@ -704,7 +704,7 @@ export const UnitHeadDashboard = ({
                 value={activeSubUnitCode === 'ALL_SUPERVISED' ? INITIAL_DEPARTMENTS[0].code : activeSubUnitCode}
                 aria-label="เลือกส่วนงาน"
                 onChange={(e) => setActiveSubUnitCode(e.target.value)}
-                className="rounded-xl border border-[#7c3aed]/50 bg-white px-3 py-1.5 text-xs font-bold text-[#5b21b6] outline-none cursor-pointer shadow-xs"
+                className="rounded-xl border border-[#e87722]/50 bg-white px-3 py-1.5 text-xs font-bold text-[#994700] outline-none cursor-pointer shadow-xs"
               >
                 {INITIAL_DEPARTMENTS.map((d) => (
                   <option key={d.code} value={d.code}>
@@ -720,7 +720,7 @@ export const UnitHeadDashboard = ({
                   key={q}
                   onClick={() => onChangeQuarter(q)}
                   className={`px-2.5 py-1 rounded-lg cursor-pointer transition-all ${
-                    selectedQuarter === q ? 'bg-white text-[#5b21b6] shadow-xs font-extrabold' : 'text-[#564337]'
+                    selectedQuarter === q ? 'bg-white text-[#994700] shadow-xs font-extrabold' : 'text-[#564337]'
                   }`}
                 >
                   {q === 'all' ? 'ทั้งปี' : q.toUpperCase()}
@@ -746,7 +746,7 @@ export const UnitHeadDashboard = ({
               onClick={() => setActiveSubUnitCode('ALL_SUPERVISED')}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
                 activeSubUnitCode === 'ALL_SUPERVISED'
-                  ? 'bg-[#7c3aed] text-white shadow-xs'
+                  ? 'bg-[#e87722] text-white shadow-xs'
                   : 'bg-white text-[#564337] border border-[#ddc1b2]/40 hover:bg-[#ebeef3]'
               }`}
             >
@@ -760,7 +760,7 @@ export const UnitHeadDashboard = ({
                   onClick={() => setActiveSubUnitCode(uCode)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
                     activeSubUnitCode === uCode
-                      ? 'bg-[#7c3aed] text-white shadow-xs'
+                      ? 'bg-[#e87722] text-white shadow-xs'
                       : 'bg-white text-[#564337] border border-[#ddc1b2]/40 hover:bg-[#ebeef3]'
                   }`}
                 >
@@ -805,7 +805,7 @@ export const UnitHeadDashboard = ({
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs">
-          <span className="text-xs font-bold text-[#5b21b6]">สถานะโครงการในหน่วยงาน</span>
+          <span className="text-xs font-bold text-[#994700]">สถานะโครงการในหน่วยงาน</span>
           <div className="text-xl font-black text-[#181c20] mt-2 tabular-nums">
             {formatCount(overdueCount, 'เลยกำหนด')} • {formatCount(carryOverCount, 'ขอเหลื่อมปี')}
           </div>
@@ -820,7 +820,7 @@ export const UnitHeadDashboard = ({
         <div className="xl:col-span-3 bg-white rounded-2xl p-5 border border-[#ddc1b2]/40 shadow-xs space-y-3">
           <div>
             <h3 className="text-sm font-bold text-[#181c20] flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-[#7c3aed]">bar_chart</span>
+              <span className="material-symbols-outlined text-[18px] text-[#e87722]">bar_chart</span>
               การใช้จ่ายรายเดือนเทียบแผนของหน่วยงาน (ต.ค. 68 – ก.ย. 69)
             </h3>
             <p className="text-[11px] text-[#79564b]">
@@ -843,7 +843,7 @@ export const UnitHeadDashboard = ({
                   value === null || value === undefined ? ['งวดอนาคต (ยังไม่มีเบิกจ่ายจริง)', name] : [formatMoney(Number(value)), name]
                 }
               />
-              <Bar dataKey="monthlyPlan" name="แผนเบิกจ่ายรายเดือน" fill="#c4b5fd" radius={[6, 6, 0, 0]} maxBarSize={22} />
+              <Bar dataKey="monthlyPlan" name="แผนเบิกจ่ายรายเดือน" fill="#f3b27a" radius={[6, 6, 0, 0]} maxBarSize={22} />
               <Bar dataKey="monthlyActual" name="เบิกจ่ายจริงรายเดือน" fill="#366847" radius={[6, 6, 0, 0]} maxBarSize={22} />
             </BarChart>
           </ResponsiveContainer>
@@ -882,7 +882,7 @@ export const UnitHeadDashboard = ({
           </h3>
           <button
             onClick={() => setNotifyTarget(`กลุ่มหน่วยงาน ${effectiveUnitCodes.join(', ')}`)}
-            className="px-3 py-1.5 rounded-lg bg-[#f5f0ff] text-[#5b21b6] text-xs font-bold hover:bg-[#ede9fe] cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-[#fff3e6] text-[#994700] text-xs font-bold hover:bg-[#ffdbc8] cursor-pointer"
           >
             สอบถามงานแผน/การเงินเพิ่มเติม
           </button>
@@ -910,7 +910,7 @@ export const UnitHeadDashboard = ({
                     : diag.issueCategory === 'delayed'
                     ? 'bg-[#fff3cd] text-[#994700]'
                     : diag.issueCategory === 'carry_over'
-                    ? 'bg-[#ede9fe] text-[#5b21b6]'
+                    ? 'bg-[#ffdbc8] text-[#994700]'
                     : 'bg-[#b8f0c5] text-[#1d5031]';
                 return (
                   <tr

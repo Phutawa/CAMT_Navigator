@@ -276,7 +276,7 @@ export const SettingsScreen = ({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#ebeef3]">
-                      <tr className="hover:bg-[#f8fafc] transition-colors">
+                      <tr>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] flex items-center gap-1.5 whitespace-nowrap">
                           <span className="w-2 h-2 rounded-full bg-[#e87722]"></span>
                           คณบดี (Dean)
@@ -291,7 +291,7 @@ export const SettingsScreen = ({
                           <span className="px-2 py-0.5 rounded-full bg-[#b8f0c5] text-[#1d5031] text-[10px] font-bold">Active</span>
                         </td>
                       </tr>
-                      <tr className="hover:bg-[#f8fafc] transition-colors">
+                      <tr>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] flex items-center gap-1.5 whitespace-nowrap">
                           <span className="w-2 h-2 rounded-full bg-[#e87722]/80"></span>
                           รองคณบดีฝ่ายบริหารและการคลัง
@@ -306,7 +306,7 @@ export const SettingsScreen = ({
                           <span className="px-2 py-0.5 rounded-full bg-[#b8f0c5] text-[#1d5031] text-[10px] font-bold">Active</span>
                         </td>
                       </tr>
-                      <tr className="hover:bg-[#f8fafc] transition-colors">
+                      <tr>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] flex items-center gap-1.5 whitespace-nowrap">
                           <span className="w-2 h-2 rounded-full bg-[#366847]"></span>
                           รองคณบดีฝ่ายวิชาการและวิจัย
@@ -318,7 +318,7 @@ export const SettingsScreen = ({
                           <span className="px-2 py-0.5 rounded-full bg-[#b8f0c5] text-[#1d5031] text-[10px] font-bold">Active</span>
                         </td>
                       </tr>
-                      <tr className="hover:bg-[#f8fafc] transition-colors">
+                      <tr>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] flex items-center gap-1.5 whitespace-nowrap">
                           <span className="w-2 h-2 rounded-full bg-[#366847]"></span>
                           หัวหน้าสำนักวิชา / ผู้อำนวยการศูนย์
@@ -330,7 +330,7 @@ export const SettingsScreen = ({
                           <span className="px-2 py-0.5 rounded-full bg-[#b8f0c5] text-[#1d5031] text-[10px] font-bold">Active</span>
                         </td>
                       </tr>
-                      <tr className="hover:bg-[#f8fafc] transition-colors">
+                      <tr>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] flex items-center gap-1.5 whitespace-nowrap">
                           <span className="w-2 h-2 rounded-full bg-[#79564b]"></span>
                           หัวหน้าสาขาวิชา (เช่น SE, DII และ ANI)
@@ -342,7 +342,7 @@ export const SettingsScreen = ({
                           <span className="px-2 py-0.5 rounded-full bg-[#b8f0c5] text-[#1d5031] text-[10px] font-bold">Active</span>
                         </td>
                       </tr>
-                      <tr className="hover:bg-[#f8fafc] transition-colors">
+                      <tr>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] flex items-center gap-1.5 whitespace-nowrap">
                           <span className="w-2 h-2 rounded-full bg-[#79564b]"></span>
                           หัวหน้าโครงการวิจัยและบริการวิชาการ
@@ -354,7 +354,7 @@ export const SettingsScreen = ({
                           <span className="px-2 py-0.5 rounded-full bg-[#b8f0c5] text-[#1d5031] text-[10px] font-bold">Active</span>
                         </td>
                       </tr>
-                      <tr className="hover:bg-[#f8fafc] transition-colors">
+                      <tr>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] flex items-center gap-1.5 whitespace-nowrap">
                           <span className="w-2 h-2 rounded-full bg-[#366847]"></span>
                           หัวหน้างานการเงิน พัสดุ และพัสดุกลาง
@@ -366,7 +366,7 @@ export const SettingsScreen = ({
                           <span className="px-2 py-0.5 rounded-full bg-[#b8f0c5] text-[#1d5031] text-[10px] font-bold">Active</span>
                         </td>
                       </tr>
-                      <tr className="hover:bg-[#f8fafc] transition-colors">
+                      <tr>
                         <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 font-bold text-[#181c20] flex items-center gap-1.5 whitespace-nowrap">
                           <span className="w-2 h-2 rounded-full bg-slate-400"></span>
                           ผู้ดูแลระบบสารสนเทศ (SuperAdmin)

@@ -39,7 +39,7 @@ const REQUEST_STATUS_STYLES: Record<BudgetRequestItem['statusBadge'], string> = 
   'รอตรวจงบประมาณ': 'bg-[#fff3e6] text-[#994700] border-[#e87722]/40',
   'รอพัสดุ/บัญชีตรวจ': 'bg-sky-50 text-sky-800 border-sky-200',
   'ขอเอกสารเพิ่มเติม': 'bg-amber-50 text-amber-800 border-amber-300',
-  'ส่งต่อผู้บริหารอนุมัติ': 'bg-violet-50 text-violet-800 border-violet-200',
+  'ส่งต่อผู้บริหารอนุมัติ': 'bg-orange-50 text-orange-800 border-orange-200',
   'บันทึก CMU ERP สำเร็จ': 'bg-[#eef6f0] text-[#1d5031] border-[#366847]/30',
 };
 
@@ -839,7 +839,7 @@ export function ProjectOwnerScreen({
                 const isTimelineOpen = expandedTimelineId === req.id;
 
                 return (
-                  <div key={req.id} className="p-5 sm:p-6 space-y-3.5 hover:bg-[#f7f9ff]/60 transition-colors">
+                  <div key={req.id} className="p-5 sm:p-6 space-y-3.5">
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">

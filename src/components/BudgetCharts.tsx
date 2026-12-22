@@ -268,7 +268,7 @@ export const BudgetDonutChart = ({
 }: BudgetDonutChartProps) => {
   const colors: Record<string, string> = {
     research: '#6b8cae',
-    academic: '#8e7cc3',
+    academic: '#e87722',
     student: '#5f9ea0',
     org: '#94a3b8',
     service: '#c98a9e',
@@ -692,7 +692,7 @@ export const DisbursementTrendChart = ({
               <Tooltip content={<CustomMoneyTooltip />} />
               <Bar yAxisId="left" dataKey="approvedPlan" name="กรอบงบอนุมัติ" fill="#cbd5e1" radius={[6, 6, 0, 0]} maxBarSize={30} />
               <Bar yAxisId="left" dataKey="actualSpent" name="เบิกจ่ายจริง" fill="#e87722" radius={[6, 6, 0, 0]} maxBarSize={30} />
-              <Bar yAxisId="left" dataKey="carryOverAmount" name="ขอเหลื่อมปี (ยกไปปีถัดไป)" fill="#7c3aed" radius={[6, 6, 0, 0]} maxBarSize={22} />
+              <Bar yAxisId="left" dataKey="carryOverAmount" name="ขอเหลื่อมปี (ยกไปปีถัดไป)" fill="#f3b27a" radius={[6, 6, 0, 0]} maxBarSize={22} />
               <Line
                 yAxisId="right"
                 type="monotone"
@@ -714,7 +714,7 @@ export const DisbursementTrendChart = ({
                 </div>
                 <div className="flex justify-between items-center mt-1 pt-1 border-t border-slate-200 tabular-nums">
                   <span className="text-[#366847] font-bold">{formatPercent(yr.utilizationRate)}</span>
-                  <span className="text-[#6d28d9] font-semibold">
+                  <span className="text-[#994700] font-semibold">
                     เหลื่อม {formatMoney(yr.carryOverAmount)}
                   </span>
                 </div>

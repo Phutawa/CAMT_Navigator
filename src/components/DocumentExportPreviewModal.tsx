@@ -242,7 +242,7 @@ export const DocumentExportPreviewModal = ({
                     </thead>
                     <tbody className="divide-y divide-[#ebeef3]">
                       {departments.map((d) => (
-                        <tr key={d.code} className="hover:bg-slate-50">
+                        <tr key={d.code}>
                           <td className="py-3 px-4 font-bold text-[#181c20]">{d.name} ({d.code})</td>
                           <td className="py-3 px-3">{d.head}</td>
                           <td className="py-3 px-3 text-center">{formatCount(d.prjCount, 'โครงการ')}</td>

@@ -359,7 +359,7 @@ export const OfficialProjectReportDocument = ({
                     </thead>
                     <tbody className="divide-y divide-[#cbd5e1]">
                       {report.committee.map((c, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50">
+                        <tr key={idx}>
                           <td className="py-1.5 px-3 border-r border-[#cbd5e1]">{c.name}</td>
                           <td className="py-1.5 px-3 text-center">{c.role}</td>
                         </tr>
@@ -419,7 +419,7 @@ export const OfficialProjectReportDocument = ({
                     </thead>
                     <tbody className="divide-y divide-[#cbd5e1]">
                       {report.objectives.map((obj) => (
-                        <tr key={obj.id} className="align-top hover:bg-slate-50">
+                        <tr key={obj.id} className="align-top">
                           <td className="py-2.5 px-2 text-center border-r border-[#cbd5e1]">
                             {obj.id}
                           </td>
@@ -493,7 +493,7 @@ export const OfficialProjectReportDocument = ({
                     </thead>
                     <tbody className="divide-y divide-[#cbd5e1]">
                       {report.actionPlan.map((plan, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50">
+                        <tr key={idx}>
                           <td className="py-2 px-2 border-r border-[#cbd5e1] text-left">
                             {plan.item}
                           </td>
@@ -606,7 +606,7 @@ export const OfficialProjectReportDocument = ({
                 <table className="w-full text-xs border border-[#cbd5e1] border-collapse">
                   <tbody className="divide-y divide-[#cbd5e1]">
                     {report.participants.map((p) => (
-                      <tr key={p.id} className="hover:bg-slate-50">
+                      <tr key={p.id}>
                         <td className="py-2 px-3 border-r border-[#cbd5e1] w-20 text-center">
                           {p.id}
                         </td>
@@ -638,7 +638,7 @@ export const OfficialProjectReportDocument = ({
                     </thead>
                     <tbody className="divide-y divide-[#cbd5e1]">
                       {report.budgetItems.map((item, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50">
+                        <tr key={idx}>
                           <td className="py-2 px-3 border-r border-[#cbd5e1]">
                             <div className="font-semibold text-[#0f172a]">
                               {item.exCode}-{item.categoryName}

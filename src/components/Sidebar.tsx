@@ -62,7 +62,6 @@ export const Sidebar = ({
     executive: [
       { id: 'overview', label: 'ภาพรวมทั้งคณะ (คณบดี)', icon: 'dashboard' },
       { id: 'reports', label: 'รายงานและแนวโน้มสถิติ', icon: 'monitoring' },
-      { id: 'settings', label: 'ตั้งค่านโยบายระบบ', icon: 'settings' },
     ],
     vice_dean: [
       { id: 'vice_dean_portfolio', label: 'หน่วยงานในกำกับ (รองคณบดี)', icon: 'supervised_user_circle' },

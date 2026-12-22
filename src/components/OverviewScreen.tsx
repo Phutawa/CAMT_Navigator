@@ -338,8 +338,8 @@ export const OverviewScreen = ({
               onClick={() => setTableFilter('carry_over')}
               className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
                 tableFilter === 'carry_over'
-                  ? 'bg-[#6d28d9] text-white border-[#6d28d9]'
-                  : 'bg-white border-[#8b5cf6]/30 text-[#181c20] hover:border-[#6d28d9]'
+                  ? 'bg-[#c25a0a] text-white border-[#c25a0a]'
+                  : 'bg-white border-[#f3b27a] text-[#181c20] hover:border-[#c25a0a]'
               }`}
             >
               <div className="font-extrabold tabular-nums text-base">{health.carryOverCount}</div>
@@ -482,7 +482,7 @@ export const OverviewScreen = ({
                       : diag.issueCategory === 'delayed'
                       ? 'bg-[#ffeedb] text-[#994700]'
                       : diag.issueCategory === 'carry_over'
-                      ? 'bg-[#ede9fe] text-[#5b21b6]'
+                      ? 'bg-[#ffdbc8] text-[#994700]'
                       : 'bg-[#eef6f0] text-[#1d5031]';
 
                   return (

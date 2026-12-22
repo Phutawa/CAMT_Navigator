@@ -49,7 +49,7 @@ const REQUEST_STATUS_STYLES: Record<BudgetRequestItem['statusBadge'], string> = 
   'รอตรวจงบประมาณ': 'bg-[#fff3e6] text-[#994700] border-[#e87722]/40',
   'รอพัสดุ/บัญชีตรวจ': 'bg-sky-50 text-sky-800 border-sky-200',
   'ขอเอกสารเพิ่มเติม': 'bg-amber-50 text-amber-800 border-amber-300',
-  'ส่งต่อผู้บริหารอนุมัติ': 'bg-violet-50 text-violet-800 border-violet-200',
+  'ส่งต่อผู้บริหารอนุมัติ': 'bg-orange-50 text-orange-800 border-orange-200',
   'บันทึก CMU ERP สำเร็จ': 'bg-[#eef6f0] text-[#1d5031] border-[#366847]/30',
 };
 
@@ -966,7 +966,7 @@ export const BudgetOfficerScreen = ({
                         const deptCode = deptCodeMatch ? deptCodeMatch[1] : 'CAMT';
                         const coord = getCoordinatorForDept(deptCode, prj.dept);
                         return (
-                          <tr key={prj.id} className="hover:bg-[#FFF7F0]/30 transition-colors">
+                          <tr key={prj.id}>
                             <td className="py-3.5 px-2.5 max-w-[270px]">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#ffdbc8] text-[#743400]">
