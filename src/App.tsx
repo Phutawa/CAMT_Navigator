@@ -18,7 +18,13 @@ import { CloseProjectModal } from './components/CloseProjectModal';
 import { PlanEditModal } from './components/PlanEditModal';
 import { DocumentExportPreviewModal, ExportDocumentType } from './components/DocumentExportPreviewModal';
 import { ToastContainer } from './components/Toast';
-import { getUnitHeadProjects, getUnitHeadWorkgroup } from './data/unitHeadScope';
+import {
+  DEFAULT_OFFICER_UNIT_CODE,
+  getOfficerProjects,
+  getOfficerUnitAssignment,
+  getUnitHeadProjects,
+  getUnitHeadWorkgroup,
+} from './data/unitHeadScope';
 import {
   INITIAL_CATEGORIES,
   INITIAL_DEPARTMENTS,
@@ -67,6 +73,17 @@ export default function App() {
   const [requests, setRequests] = useState<BudgetRequestItem[]>(INITIAL_BUDGET_REQUESTS);
   const [centralReserve, setCentralReserve] = useState<number>(3450000);
   const [, setPendingApproved] = useState<boolean>(false);
+
+  // Project staff users are locked to the sub-unit assigned to their account.
+  const [projectOwnerUnitCode, setProjectOwnerUnitCode] = useState(DEFAULT_OFFICER_UNIT_CODE);
+  const projectOwnerUnit = getOfficerUnitAssignment(projectOwnerUnitCode);
+  const projectOwnerProjects = getOfficerProjects(projects, projectOwnerUnitCode);
+  const projectOwnerRequests = requests.filter((request) => request.deptCode === projectOwnerUnitCode);
+  const projectOwnerCommitments = commitments.filter((commitment) =>
+    projectOwnerProjects.some(
+      (project) => commitment.title.includes(project.code) || commitment.title.includes(project.title)
+    )
+  );
 
   // Modals state
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -273,8 +290,8 @@ export default function App() {
   const officerQueueCount =
     requests.filter((r) => r.needsActionFrom === 'budget_officer' && r.currentStage !== 'erp_cleared').length +
     pendingCommitmentsCount;
-  const ownerActionCount = requests.filter(
-    (r) => isProjectOwnedByCurrentOwner(r) && r.statusBadge === 'ขอเอกสารเพิ่มเติม'
+  const ownerActionCount = projectOwnerRequests.filter(
+    (r) => r.statusBadge === 'ขอเอกสารเพิ่มเติม'
   ).length;
 
   // Handle individual PO approval
@@ -486,9 +503,13 @@ export default function App() {
 
           {currentTab === 'project_owner' && (
             <ProjectOwnerScreen
-              projects={projects}
-              commitments={commitments}
-              requests={requests}
+              projects={projectOwnerProjects}
+              commitments={projectOwnerCommitments}
+              requests={projectOwnerRequests}
+              staffUnitCode={projectOwnerUnitCode}
+              staffUnitName={projectOwnerUnit.name}
+              staffUnitGroupLabel={projectOwnerUnit.groupLabel}
+              onChangeStaffUnit={setProjectOwnerUnitCode}
               selectedQuarter={selectedQuarter}
               onChangeQuarter={(q) => {
                 setSelectedQuarter(q);

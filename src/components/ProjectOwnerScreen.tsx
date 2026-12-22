@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { PageHeroBanner } from './PageHeroBanner';
 import {
   CommitmentItem,
   ProjectItem,
@@ -17,6 +16,7 @@ import {
 } from '../data/roleData';
 import { WorkflowPipeline } from './WorkflowPipeline';
 import { formatMoney, formatPercent, formatCount } from '../utils/formatters';
+import { OFFICER_UNIT_ASSIGNMENTS } from '../data/unitHeadScope';
 
 interface ProjectOwnerScreenProps {
   projects: ProjectItem[];
@@ -32,6 +32,10 @@ interface ProjectOwnerScreenProps {
   onOpenProjectModal: (prj: ProjectItem) => void;
   onOpenCloseModal?: (prj: ProjectItem) => void;
   onExportReport?: (customProjects?: ProjectItem[]) => void;
+  staffUnitCode?: string;
+  staffUnitName?: string;
+  staffUnitGroupLabel?: string;
+  onChangeStaffUnit?: (unitCode: string) => void;
 }
 
 type OwnerSubTab = 'projects' | 'tracking' | 'contacts';
@@ -65,9 +69,15 @@ export function ProjectOwnerScreen({
   onContactSupport,
   onOpenProjectModal,
   onOpenCloseModal,
+  staffUnitCode,
+  staffUnitName,
+  staffUnitGroupLabel,
+  onChangeStaffUnit,
 }: ProjectOwnerScreenProps) {
   const [activeSubTab, setActiveSubTab] = useState<OwnerSubTab>('projects');
-  const [selectedStrategicGroup, setSelectedStrategicGroup] = useState('student');
+  const [selectedStrategicGroup, setSelectedStrategicGroup] = useState(
+    () => (staffUnitCode ? projects[0]?.category || 'academic' : 'student')
+  );
 
   // Project filters
   const [localSearch, setLocalSearch] = useState('');
@@ -104,9 +114,12 @@ export function ProjectOwnerScreen({
 
   // Projects assigned to this Project Owner (Single Source of Truth shared across tabs)
   const ownerAllProjects = useMemo(() => {
+    if (staffUnitCode) {
+      return projects;
+    }
     const owned = projects.filter((p) => isProjectOwnedByCurrentOwner(p));
     return (owned.length > 0 ? owned : projects.slice(0, 8)).filter((project) => project.category === selectedStrategicGroup);
-  }, [projects, selectedStrategicGroup]);
+  }, [projects, selectedStrategicGroup, staffUnitCode]);
 
   const effectiveSearch = (localSearch || searchQuery).trim().toLowerCase();
 
@@ -154,8 +167,9 @@ export function ProjectOwnerScreen({
 
   const ownerRequests = useMemo(() => {
     return requests.filter((r) => {
-      const isOwned =
-        ownerProjectCodes.has(r.projectCode) || isProjectOwnedByCurrentOwner(r);
+      const isOwned = staffUnitCode
+        ? r.deptCode === staffUnitCode && ownerProjectCodes.has(r.projectCode)
+        : ownerProjectCodes.has(r.projectCode) || isProjectOwnedByCurrentOwner(r);
       if (!isOwned) return false;
       if (selectedQuarter !== 'all') {
         const reqQuarter = r.quarter || 'q3';
@@ -163,7 +177,7 @@ export function ProjectOwnerScreen({
       }
       return true;
     });
-  }, [requests, ownerProjectCodes, selectedQuarter]);
+  }, [requests, ownerProjectCodes, selectedQuarter, staffUnitCode]);
 
   const actionNeededRequests = ownerRequests.filter((r) => r.statusBadge === 'ขอเอกสารเพิ่มเติม');
 
@@ -208,8 +222,8 @@ export function ProjectOwnerScreen({
       projectCode: chosenProject?.code || 'PRJ-2569-SE01',
       projectTitle:
         chosenProject?.title || 'โครงการปรับปรุงห้องปฏิบัติการ AI & Software Architecture',
-      deptCode: 'BSC-SE',
-      deptName: chosenProject?.dept || 'ป.ตรี หลักสูตรวิศวกรรมซอฟต์แวร์ (นานาชาติ)',
+      deptCode: staffUnitCode || 'BSC-SE',
+      deptName: staffUnitName || chosenProject?.dept || 'ป.ตรี หลักสูตรวิศวกรรมซอฟต์แวร์ (นานาชาติ)',
       requesterName: 'รศ.ดร. อนันต์ วรคุณากร',
       requesterContact: 'anan.w@cmu.ac.th · ภายใน 2612',
       requestType,
@@ -252,29 +266,52 @@ export function ProjectOwnerScreen({
   return (
     <div className="space-y-6">
       {/* Sticky Top Role Banner & Sub-navigation */}
-      <PageHeroBanner
-        sticky
-        compact
-        codeTag="#PRJ-2569-OWNER"
-        statusLabel="เจ้าของโครงการ"
-        statusTone="green"
-        contextLabel={`${filteredProjects.length} โครงการในความรับผิดชอบ`}
-        title="โครงการและคำขอของฉัน"
-        rightSlot={
-          <>
-            <select
-              id="owner-strategic-group"
-              aria-label="กลุ่มยุทธศาสตร์"
-              value={selectedStrategicGroup}
-              onChange={(event) => setSelectedStrategicGroup(event.target.value)}
-              className="w-full sm:w-auto min-w-[220px] rounded-xl border border-[#ddc1b2]/60 bg-white px-3 py-1.5 text-xs font-bold text-[#181c20]"
-            >
-              {INITIAL_CATEGORIES.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.code}: {group.title}
-                </option>
-              ))}
-            </select>
+      <section className="sticky top-16 z-30 bg-[#f7f9ff]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-[#ddc1b2]/40 shadow-xs space-y-3">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-2xl lg:text-3xl font-extrabold text-[#181c20] tracking-tight">
+              โครงการและคำขอของฉัน
+            </h1>
+            {staffUnitName && (
+              <p className="mt-1 text-xs font-semibold text-[#994700]">
+                {staffUnitGroupLabel} · หน่วยงานของเจ้าหน้าที่: {staffUnitName}
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            {staffUnitCode ? (
+              <select
+                aria-label="หน่วยงานของเจ้าหน้าที่"
+                value={staffUnitCode}
+                onChange={(event) => onChangeStaffUnit?.(event.target.value)}
+                className="w-full sm:w-auto min-w-[250px] rounded-xl border border-[#ddc1b2]/60 bg-white px-3 py-1.5 text-xs font-bold text-[#994700]"
+              >
+                {Array.from(new Set(OFFICER_UNIT_ASSIGNMENTS.map((unit) => unit.groupLabel))).map((groupLabel) => (
+                  <optgroup key={groupLabel} label={groupLabel}>
+                    {OFFICER_UNIT_ASSIGNMENTS.filter((unit) => unit.groupLabel === groupLabel).map((unit) => (
+                      <option key={unit.code} value={unit.code}>
+                        {unit.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            ) : (
+              <select
+                id="owner-strategic-group"
+                aria-label="กลุ่มยุทธศาสตร์"
+                value={selectedStrategicGroup}
+                onChange={(event) => setSelectedStrategicGroup(event.target.value)}
+                className="w-full sm:w-auto min-w-[220px] rounded-xl border border-[#ddc1b2]/60 bg-white px-3 py-1.5 text-xs font-bold text-[#181c20]"
+              >
+                {INITIAL_CATEGORIES.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.code}: {group.title}
+                  </option>
+                ))}
+              </select>
+            )}
 
             {/* Quarter Selector */}
             <div className="inline-flex p-1 bg-[#ebeef3] rounded-xl shadow-xs text-xs font-bold overflow-x-auto max-w-full">
@@ -314,58 +351,58 @@ export function ProjectOwnerScreen({
               <span className="material-symbols-outlined text-[17px]">post_add</span>
               ยื่นคำขอใหม่
             </button>
-          </>
-        }
-        bottomSlot={
-          <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
-            {[
-              {
-                id: 'projects' as const,
-                label: '1. งบโครงการของฉัน',
-                icon: 'folder_open',
-                badge: `${filteredProjects.length} โครงการ`,
-              },
-              {
-                id: 'tracking' as const,
-                label: '2. ติดตามคำขอ',
-                icon: 'timeline',
-                badge:
-                  actionNeededRequests.length > 0
-                    ? `${actionNeededRequests.length} ต้องแนบเพิ่ม`
-                    : `${ownerRequests.length} คำขอ`,
-                highlight: actionNeededRequests.length > 0,
-              },
-            ].map((tab) => {
-              const active = activeSubTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveSubTab(tab.id)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
+          </div>
+        </div>
+
+        {/* Sub-Tabs */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+          {[
+            {
+              id: 'projects' as const,
+              label: '1. งบโครงการของฉัน',
+              icon: 'folder_open',
+              badge: `${filteredProjects.length} โครงการ`,
+            },
+            {
+              id: 'tracking' as const,
+              label: '2. ติดตามคำขอ',
+              icon: 'timeline',
+              badge:
+                actionNeededRequests.length > 0
+                  ? `${actionNeededRequests.length} ต้องแนบเพิ่ม`
+                  : `${ownerRequests.length} คำขอ`,
+              highlight: actionNeededRequests.length > 0,
+            },
+          ].map((tab) => {
+            const active = activeSubTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveSubTab(tab.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#e87722] text-white shadow-sm'
+                    : 'bg-white text-[#564337] border border-[#ddc1b2]/40 hover:bg-[#ebeef3]'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[17px]">{tab.icon}</span>
+                <span>{tab.label}</span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
                     active
-                      ? 'bg-[#e87722] text-white shadow-sm'
-                      : 'bg-[#f7f9ff] text-[#564337] border border-[#ddc1b2]/40 hover:bg-[#ebeef3]'
+                      ? 'bg-white/25 text-white'
+                      : tab.highlight
+                        ? 'bg-amber-100 text-amber-900'
+                        : 'bg-[#ebeef3] text-[#564337]'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[17px]">{tab.icon}</span>
-                  <span>{tab.label}</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                      active
-                        ? 'bg-white/25 text-white'
-                        : tab.highlight
-                          ? 'bg-amber-100 text-amber-900'
-                          : 'bg-[#ebeef3] text-[#564337]'
-                    }`}
-                  >
-                    {tab.badge}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        }
-      />
+                  {tab.badge}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Urgent Action Alert Banner if Team Nammon requested additional docs */}
       {actionNeededRequests.length > 0 && (
