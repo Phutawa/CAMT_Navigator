@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatMoney, formatPercent } from '../utils/formatters';
+import { EndpointProbeResult, probeModuleEndpoints } from '../data/moduleBridge';
 
 interface SettingsScreenProps {
   onCommitSuccess?: () => void;
@@ -13,18 +14,32 @@ export const SettingsScreen = ({
 }: SettingsScreenProps) => {
   const [activeTab, setActiveTab] = useState<'tab-rules' | 'tab-roles' | 'tab-api' | 'tab-audit'>('tab-rules');
   const [testing, setTesting] = useState(false);
+  const [probeResults, setProbeResults] = useState<EndpointProbeResult[]>([]);
 
   // Editable rules state
-  const [centralReserveMin, setCentralReserveMin] = useState<number>(28.75);
+  const [centralReserveMin, setCentralReserveMin] = useState<number>(14.5);
   const [reallocationLimit, setReallocationLimit] = useState<number>(200000);
   const [autoSLA, setAutoSLA] = useState<boolean>(true);
 
-  const handleTestAPI = () => {
+  const runLiveProbes = async (notify = false) => {
     setTesting(true);
-    setTimeout(() => {
+    try {
+      const results = await probeModuleEndpoints();
+      setProbeResults(results);
+      if (notify) onTestAPISuccess?.();
+    } finally {
       setTesting(false);
-      onTestAPISuccess?.();
-    }, 800);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'tab-api' && probeResults.length === 0) {
+      void runLiveProbes(false);
+    }
+  }, [activeTab]);
+
+  const handleTestAPI = () => {
+    void runLiveProbes(true);
   };
 
   return (
@@ -403,8 +418,32 @@ export const SettingsScreen = ({
                     สถานะการเชื่อมต่อ API Gateway &amp; Microservices
                   </strong>
                   <div className="text-[#366847] font-bold mt-0.5 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#366847] animate-pulse"></span>
-                    4/4 จุดเชื่อมต่อสมบูรณ์ (Average Latency: 0.65s)
+                    {(() => {
+                      const onlineCount = probeResults.filter((r) => r.status === 'online').length;
+                      const avgLatency = probeResults.length
+                        ? Math.round(probeResults.reduce((s, r) => s + r.latencyMs, 0) / probeResults.length)
+                        : 0;
+                      return (
+                        <>
+                          <span
+                            className={`w-2 h-2 rounded-full ${
+                              testing
+                                ? 'bg-[#e87722] animate-ping'
+                                : onlineCount === probeResults.length && probeResults.length > 0
+                                  ? 'bg-[#366847] animate-pulse'
+                                  : 'bg-[#e87722]'
+                            }`}
+                          ></span>
+                          <span>
+                            {testing
+                              ? 'กำลังส่งคำขอตรวจสอบจุดเชื่อมต่อจริง...'
+                              : probeResults.length > 0
+                                ? `เชื่อมต่อได้ ${onlineCount}/${probeResults.length} จุด (Average Latency: ${avgLatency}ms)`
+                                : 'พร้อมตรวจสอบจุดเชื่อมต่อข้ามโมดูล'}
+                          </span>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
                 <button
@@ -420,57 +459,35 @@ export const SettingsScreen = ({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-white p-5 rounded-2xl border border-[#ddc1b2]/30 shadow-xs space-y-2">
-                  <div className="flex justify-between items-center">
-                    <strong className="text-sm text-[#181c20]">CMU-ERP Financial Ledger</strong>
-                    <span className="text-[10px] bg-[#b8f0c5] text-[#1d5031] px-2 py-0.5 rounded-full font-bold">Online</span>
-                  </div>
-                  <span className="text-[#79564b] font-mono block text-[11px]">/api/v2/finance/gl-cmu</span>
-                  <p className="text-[11px] text-[#564337]">เชื่อมต่อสมุดบัญชีแยกประเภทและงบดุลกลางมหาวิทยาลัยเชียงใหม่</p>
-                  <div className="pt-1 flex items-center justify-between text-[#366847] font-bold border-t border-slate-100">
-                    <span>Healthy 100% • 0.62s</span>
-                    <span className="text-[#79564b] text-[10px] font-normal">อัปเดตเมื่อ 2 นาทีที่แล้ว</span>
-                  </div>
-                </div>
-
-                <div className="bg-white p-5 rounded-2xl border border-[#ddc1b2]/30 shadow-xs space-y-2">
-                  <div className="flex justify-between items-center">
-                    <strong className="text-sm text-[#181c20]">GFMIS Thai e-Payment Gateway</strong>
-                    <span className="text-[10px] bg-[#b8f0c5] text-[#1d5031] px-2 py-0.5 rounded-full font-bold">Online</span>
-                  </div>
-                  <span className="text-[#79564b] font-mono block text-[11px]">/gfmis/v4/mof-sync</span>
-                  <p className="text-[11px] text-[#564337]">ระบบการบริหารการเงินการคลังภาครัฐแบบอิเล็กทรอนิกส์ กรมบัญชีกลาง</p>
-                  <div className="pt-1 flex items-center justify-between text-[#366847] font-bold border-t border-slate-100">
-                    <span>Healthy 100% • 1.18s</span>
-                    <span className="text-[#79564b] text-[10px] font-normal">อัปเดตเมื่อ 5 นาทีที่แล้ว</span>
-                  </div>
-                </div>
-
-                <div className="bg-white p-5 rounded-2xl border border-[#ddc1b2]/30 shadow-xs space-y-2">
-                  <div className="flex justify-between items-center">
-                    <strong className="text-sm text-[#181c20]">CMU Central OAuth 2.0 &amp; SSO</strong>
-                    <span className="text-[10px] bg-[#b8f0c5] text-[#1d5031] px-2 py-0.5 rounded-full font-bold">Online</span>
-                  </div>
-                  <span className="text-[#79564b] font-mono block text-[11px]">/oauth2/v3/cmu-auth</span>
-                  <p className="text-[11px] text-[#564337]">บริการยืนยันตัวตนกลาง CMU Account และ Two-Factor Authentication</p>
-                  <div className="pt-1 flex items-center justify-between text-[#366847] font-bold border-t border-slate-100">
-                    <span>Healthy 100% • 0.35s</span>
-                    <span className="text-[#79564b] text-[10px] font-normal">Realtime Active</span>
-                  </div>
-                </div>
-
-                <div className="bg-white p-5 rounded-2xl border border-[#ddc1b2]/30 shadow-xs space-y-2">
-                  <div className="flex justify-between items-center">
-                    <strong className="text-sm text-[#181c20]">CAMT Budget Data Warehouse</strong>
-                    <span className="text-[10px] bg-[#b8f0c5] text-[#1d5031] px-2 py-0.5 rounded-full font-bold">Online</span>
-                  </div>
-                  <span className="text-[#79564b] font-mono block text-[11px]">/dw/v1/budget-metrics</span>
-                  <p className="text-[11px] text-[#564337]">คลังข้อมูลวิเคราะห์ผลการเบิกจ่ายและดัชนีชี้วัด EdPEx ระดับวิทยาลัย</p>
-                  <div className="pt-1 flex items-center justify-between text-[#366847] font-bold border-t border-slate-100">
-                    <span>Healthy 100% • 0.45s</span>
-                    <span className="text-[#79564b] text-[10px] font-normal">อัปเดตเมื่อ 1 นาทีที่แล้ว</span>
-                  </div>
-                </div>
+                {probeResults.map((node) => {
+                  const isOnline = node.status === 'online';
+                  return (
+                    <div key={node.id} className="bg-white p-5 rounded-2xl border border-[#ddc1b2]/30 shadow-xs space-y-2">
+                      <div className="flex justify-between items-center gap-2">
+                        <strong className="text-sm text-[#181c20]">{node.name}</strong>
+                        <span
+                          className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                            isOnline
+                              ? 'bg-[#b8f0c5] text-[#1d5031]'
+                              : 'bg-[#ffdad6] text-[#93000a]'
+                          }`}
+                        >
+                          {isOnline ? 'Online' : 'Offline'}
+                        </span>
+                      </div>
+                      <span className="text-[#79564b] font-mono block text-[11px] truncate">{node.endpoint}</span>
+                      <p className="text-[11px] text-[#564337]">{node.description}</p>
+                      <div className="pt-1 flex items-center justify-between font-bold border-t border-slate-100">
+                        <span className={isOnline ? 'text-[#366847]' : 'text-[#93000a]'}>
+                          {node.detail} • {node.latencyMs}ms
+                        </span>
+                        <span className="text-[#79564b] text-[10px] font-normal">
+                          ตรวจล่าสุด {node.checkedAt}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

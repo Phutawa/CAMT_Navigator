@@ -12,18 +12,18 @@ export interface MonthlyTrendPoint {
 }
 
 export const MONTHLY_DISBURSEMENT_TREND: MonthlyTrendPoint[] = [
-  { month: 'ต.ค. 68', plan: 700000, actual: 600000, monthlyPlan: 700000, monthlyActual: 600000, lastYearActual: 540000, label: 'Q1', isFuture: false },
-  { month: 'พ.ย. 68', plan: 1400000, actual: 1200000, monthlyPlan: 700000, monthlyActual: 600000, lastYearActual: 620000, label: 'Q1', isFuture: false },
-  { month: 'ธ.ค. 68', plan: 2100000, actual: 1800000, monthlyPlan: 700000, monthlyActual: 600000, lastYearActual: 690000, label: 'Q1', isFuture: false },
-  { month: 'ม.ค. 69', plan: 2900000, actual: 2500000, monthlyPlan: 800000, monthlyActual: 700000, lastYearActual: 640000, label: 'Q2', isFuture: false },
-  { month: 'ก.พ. 69', plan: 3800000, actual: 3200000, monthlyPlan: 900000, monthlyActual: 700000, lastYearActual: 720000, label: 'Q2', isFuture: false },
-  { month: 'มี.ค. 69', plan: 4800000, actual: 3850000, monthlyPlan: 1000000, monthlyActual: 650000, lastYearActual: 780000, label: 'Q2', isFuture: false },
-  { month: 'เม.ย. 69', plan: 5800000, actual: 4450000, monthlyPlan: 1000000, monthlyActual: 600000, lastYearActual: 660000, label: 'Q3', isFuture: false },
-  { month: 'พ.ค. 69', plan: 6900000, actual: 5120000, monthlyPlan: 1100000, monthlyActual: 670000, lastYearActual: 750000, label: 'Q3', isFuture: false },
-  { month: 'มิ.ย. 69', plan: 8000000, actual: 5820000, monthlyPlan: 1100000, monthlyActual: 700000, lastYearActual: 820000, label: 'Q3', isFuture: false },
-  { month: 'ก.ค. 69', plan: 9200000, actual: null, monthlyPlan: 1200000, monthlyActual: null, lastYearActual: 950000, label: 'Q4', isFuture: true },
-  { month: 'ส.ค. 69', plan: 10500000, actual: null, monthlyPlan: 1300000, monthlyActual: null, lastYearActual: 1120000, label: 'Q4', isFuture: true },
-  { month: 'ก.ย. 69', plan: 12000000, actual: null, monthlyPlan: 1500000, monthlyActual: null, lastYearActual: 1480000, label: 'Q4', isFuture: true },
+  { month: 'ต.ค. 68', plan: 550000, actual: 600000, monthlyPlan: 550000, monthlyActual: 600000, lastYearActual: 540000, label: 'Q1', isFuture: false },
+  { month: 'พ.ย. 68', plan: 1100000, actual: 1200000, monthlyPlan: 550000, monthlyActual: 600000, lastYearActual: 620000, label: 'Q1', isFuture: false },
+  { month: 'ธ.ค. 68', plan: 1650000, actual: 1800000, monthlyPlan: 550000, monthlyActual: 600000, lastYearActual: 690000, label: 'Q1', isFuture: false },
+  { month: 'ม.ค. 69', plan: 2300000, actual: 2500000, monthlyPlan: 650000, monthlyActual: 700000, lastYearActual: 640000, label: 'Q2', isFuture: false },
+  { month: 'ก.พ. 69', plan: 3000000, actual: 3200000, monthlyPlan: 700000, monthlyActual: 700000, lastYearActual: 720000, label: 'Q2', isFuture: false },
+  { month: 'มี.ค. 69', plan: 3800000, actual: 3850000, monthlyPlan: 800000, monthlyActual: 650000, lastYearActual: 780000, label: 'Q2', isFuture: false },
+  { month: 'เม.ย. 69', plan: 4600000, actual: 4450000, monthlyPlan: 800000, monthlyActual: 600000, lastYearActual: 660000, label: 'Q3', isFuture: false },
+  { month: 'พ.ค. 69', plan: 5425000, actual: 5120000, monthlyPlan: 825000, monthlyActual: 670000, lastYearActual: 750000, label: 'Q3', isFuture: false },
+  { month: 'มิ.ย. 69', plan: 6250000, actual: 5820000, monthlyPlan: 825000, monthlyActual: 700000, lastYearActual: 820000, label: 'Q3', isFuture: false },
+  { month: 'ก.ค. 69', plan: 7000000, actual: null, monthlyPlan: 750000, monthlyActual: null, lastYearActual: 950000, label: 'Q4', isFuture: true },
+  { month: 'ส.ค. 69', plan: 7750000, actual: null, monthlyPlan: 750000, monthlyActual: null, lastYearActual: 1120000, label: 'Q4', isFuture: true },
+  { month: 'ก.ย. 69', plan: 8550000, actual: null, monthlyPlan: 800000, monthlyActual: null, lastYearActual: 1480000, label: 'Q4', isFuture: true },
 ];
 
 // Multi-year 5-year historical trend (2565 - 2569) for annual budget planning & executive policy analysis
@@ -76,7 +76,7 @@ export const HISTORICAL_YEARS_DATA: HistoricalYearPoint[] = [
   },
   {
     fiscalYear: '2569 (ณ มิ.ย.)',
-    approvedPlan: 12000000,
+    approvedPlan: 8550000,
     actualSpent: 5820000,
     returnedToCentral: 503847,
     carryOverAmount: 685000,
@@ -96,10 +96,10 @@ export interface QuarterlyYoYPoint {
 }
 
 export const QUARTERLY_YOY_COMPARISON: QuarterlyYoYPoint[] = [
-  { quarter: 'Q1 (ต.ค.-ธ.ค.)', plan2568: 2200000, actual2568: 1850000, plan2569: 2100000, actual2569: 1800000, note: 'ปิดงวดครบตามแผน' },
-  { quarter: 'Q2 (ม.ค.-มี.ค.)', plan2568: 2650000, actual2568: 2140000, plan2569: 2700000, actual2569: 2050000, note: 'เปิดภาคการศึกษา 2 และกิจกรรม WIL' },
-  { quarter: 'Q3 (เม.ย.-มิ.ย.)', plan2568: 3150000, actual2568: 2230000, plan2569: 3200000, actual2569: 1970000, note: 'อยู่ระหว่างเร่งเบิกจ่าย & PO' },
-  { quarter: 'Q4 (ก.ค.-ก.ย.)', plan2568: 3650000, actual2568: 4032000, plan2569: 4000000, actual2569: null, note: 'งวดอนาคต (รวมรอบยื่นขอเหลื่อมปี)' },
+  { quarter: 'Q1 (ต.ค.-ธ.ค.)', plan2568: 2200000, actual2568: 1850000, plan2569: 1650000, actual2569: 1800000, note: 'ปิดงวดครบตามแผน' },
+  { quarter: 'Q2 (ม.ค.-มี.ค.)', plan2568: 2650000, actual2568: 2140000, plan2569: 2150000, actual2569: 2050000, note: 'เปิดภาคการศึกษา 2 และกิจกรรม WIL' },
+  { quarter: 'Q3 (เม.ย.-มิ.ย.)', plan2568: 3150000, actual2568: 2230000, plan2569: 2450000, actual2569: 1970000, note: 'อยู่ระหว่างเร่งเบิกจ่าย & PO' },
+  { quarter: 'Q4 (ก.ค.-ก.ย.)', plan2568: 3650000, actual2568: 4032000, plan2569: 2300000, actual2569: null, note: 'งวดอนาคต (รวมรอบยื่นขอเหลื่อมปี)' },
 ];
 
 // Category budget distribution for donut chart (Sums up to exactly 8,550,000.00 allocated to departments)

@@ -787,14 +787,21 @@ export function ProjectOwnerScreen({
                 </div>
               )
             ) : (
-            <div className="divide-y divide-[#ebeef3]">
+            <div className="p-4 sm:p-5 space-y-3.5 bg-[#f7f9ff]/40">
               {filteredRequests.map((req) => {
                 const stageMeta = WORKFLOW_STAGES.find((s) => s.id === req.currentStage);
                 const needsOwnerReply = req.statusBadge === 'ขอเอกสารเพิ่มเติม';
                 const isTimelineOpen = expandedTimelineId === req.id;
 
                 return (
-                  <div key={req.id} className="p-5 sm:p-6 space-y-3.5">
+                  <div
+                    key={req.id}
+                    className={`rounded-2xl p-5 sm:p-6 space-y-3.5 transition-all ${
+                      needsOwnerReply
+                        ? 'bg-gradient-to-br from-[#fff5f5] via-[#fffafa] to-white border-2 border-[#dc2626]/55 ring-4 ring-[#fee2e2]/70 shadow-[0_0_24px_rgba(220,38,38,0.16)]'
+                        : 'bg-white border border-[#ebeef3] shadow-2xs'
+                    }`}
+                  >
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">

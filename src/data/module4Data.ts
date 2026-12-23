@@ -477,7 +477,7 @@ export interface YearEndPolicySummary {
 
 export function computeYearEndPolicySummary(
   projects: ProjectItem[],
-  facultyApprovedTotal = 12000000
+  facultyApprovedTotal = 10000000
 ): YearEndPolicySummary {
   const baseUnits = computeUnitStats(projects).filter((u) => u.projectCount > 0);
   const units: UnitYearEndPolicyRow[] = baseUnits.map((u, idx) => {

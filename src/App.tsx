@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import {
+  FACULTY_TOTAL_BUDGET,
+  INITIAL_CENTRAL_RESERVE,
+} from './data/moduleBridge';
 import { Sidebar, NavTab } from './components/Sidebar';
 import { Header } from './components/Header';
 import { OverviewScreen } from './components/OverviewScreen';
@@ -71,7 +75,7 @@ export default function App() {
   const [departments, setDepartments] = useState<DepartmentSummary[]>(INITIAL_DEPARTMENTS);
   const [commitments, setCommitments] = useState<CommitmentItem[]>(INITIAL_COMMITMENTS);
   const [requests, setRequests] = useState<BudgetRequestItem[]>(INITIAL_BUDGET_REQUESTS);
-  const [centralReserve, setCentralReserve] = useState<number>(3450000);
+  const [centralReserve, setCentralReserve] = useState<number>(INITIAL_CENTRAL_RESERVE);
   const [, setPendingApproved] = useState<boolean>(false);
 
   // Project staff users are locked to the sub-unit assigned to their account.
@@ -409,12 +413,12 @@ export default function App() {
   const handleSavePlanEdit = (updatedDepts: DepartmentSummary[]) => {
     setDepartments(updatedDepts);
     const newTotalDept = updatedDepts.reduce((s, d) => s + d.amount, 0);
-    setCentralReserve(12000000 - newTotalDept);
+    setCentralReserve(FACULTY_TOTAL_BUDGET - newTotalDept);
     addToast('success', 'บันทึกการปรับแก้แผนงบประมาณ', 'บันทึกกรอบจัดสรรใหม่ให้ส่วนงานเรียบร้อย');
   };
 
-  // Total sums
-  const totalAllocated = 12000000;
+  // Total sums (Aligned with Module 3 TOTAL_BUDGET = 10,000,000)
+  const totalAllocated = FACULTY_TOTAL_BUDGET;
   const totalSpent = projects.reduce((acc, p) => acc + p.spent, 0);
   const unitHeadProjects = getUnitHeadProjects(projects, unitHeadGroupId);
   const unitHeadGroup = getUnitHeadWorkgroup(unitHeadGroupId);

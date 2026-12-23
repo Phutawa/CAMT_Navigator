@@ -199,7 +199,7 @@ export const ExportPreviewModal = ({
               className="px-5 py-2.5 rounded-xl bg-[#e87722] hover:bg-[#994700] text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer transition-all"
             >
               <span className="material-symbols-outlined text-[18px]">print</span>
-              พิมพ์รายงานนี้ทันที
+              PDF
             </button>
           </div>
         </div>

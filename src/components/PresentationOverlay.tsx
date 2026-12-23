@@ -1588,7 +1588,7 @@ export const PresentationOverlay = ({
                       className="px-4 py-2.5 rounded-full bg-white hover:bg-[#fff3e6] border border-[#994700]/45 text-[#994700] text-xs font-extrabold cursor-pointer flex items-center gap-1.5 shadow-2xs"
                     >
                       <span className="material-symbols-outlined text-[16px]">description</span>
-                      ดูแบบฟอร์มทางการ 3D
+                      ดูแบบฟอร์มทางการ
                     </button>
                   </div>
                 </div>

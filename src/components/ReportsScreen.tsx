@@ -426,7 +426,7 @@ export const ReportsScreen = ({
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="bg-[#f4fbf6] rounded-2xl p-5 border border-[#366847]/30 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-extrabold text-[#1d5031]">
+                    <h3 className="text-base sm:text-lg font-black text-[#1d5031]">
                       สรุปผลสำเร็จปลายปี (On Cost · On Time)
                     </h3>
                     <span className="px-2.5 py-0.5 rounded-full bg-[#b8f0c5] text-[#1d5031] text-xs font-bold tabular-nums">
@@ -447,7 +447,7 @@ export const ReportsScreen = ({
 
                 <div className="bg-[#fff7f5] rounded-2xl p-5 border border-[#ba1a1a]/30 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-extrabold text-[#ba1a1a]">
+                    <h3 className="text-base sm:text-lg font-black text-[#ba1a1a]">
                       สรุปโครงการติดปัญหา
                     </h3>
                     <span className="px-2.5 py-0.5 rounded-full bg-[#ffdad6] text-[#ba1a1a] text-xs font-bold tabular-nums">
@@ -486,7 +486,7 @@ export const ReportsScreen = ({
               {/* Benchmarks Table (5 SO cards removed -> summary shown cleanly under active Tab) */}
               <div className="bg-white p-6 rounded-2xl border border-[#ddc1b2]/30 space-y-4 shadow-xs">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#ebeef3]">
-                  <h3 className="text-sm font-bold text-[#181c20]">
+                  <h3 className="text-base sm:text-lg font-black text-[#181c20]">
                     ตารางเปรียบเทียบประสิทธิภาพส่วนงานตามเกณฑ์ EdPEx
                   </h3>
                   <div className="flex gap-1 p-1 bg-[#f1f4f9] rounded-xl text-[11px] font-bold overflow-x-auto">

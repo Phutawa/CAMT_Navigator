@@ -257,7 +257,8 @@ export const OverviewScreen = ({
        * ===================================================================== */}
       {reportPurpose === 'in_year' && (
         <div className="space-y-4">
-          {/* Zone 2: Unified White Horizontal Filter Strip Card (WF-03 / WF-24) */}
+          {/* Zone 2: Unified White Horizontal Filter Strip Card (WF-03 / WF-24) — hidden for unit head scoped view */}
+          {!isUnitHead && (
           <section className="bg-white rounded-xl border border-[#ddc1b2]/40 shadow-xs px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 text-xs">
               <span className="font-bold text-[#79564b]">หน่วยงาน:</span>
@@ -335,6 +336,7 @@ export const OverviewScreen = ({
               )}
             </div>
           </section>
+          )}
 
           {/* Prominent Macro Cards: งบจัดสรรเฉพาะไตรมาส + งบกลางคงเหลือ + ยอดเบิกจ่ายสะสม */}
           <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
@@ -363,7 +365,7 @@ export const OverviewScreen = ({
                   งบประมาณคงเหลือ
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#e87722] text-white text-[11px] font-extrabold tabular-nums">
-                  {formatPercent((centralReserve / Math.max(1, isUnitHead ? totalAllocated : 12000000)) * 100)} {isUnitHead ? 'ของกลุ่มงาน' : 'ของคณะ'}
+                  {formatPercent((centralReserve / Math.max(1, isUnitHead ? totalAllocated : 10000000)) * 100)} {isUnitHead ? 'ของกลุ่มงาน' : 'ของคณะ'}
                 </span>
               </div>
               <div className="text-2xl sm:text-[26px] font-black text-[#994700] tabular-nums leading-tight">
@@ -542,7 +544,7 @@ export const OverviewScreen = ({
                 </div>
               </div>
 
-              <ResponsiveContainer width="100%" height={195}>
+              <ResponsiveContainer width="100%" height={isUnitHead ? 285 : 220}>
                 <BarChart data={MONTHLY_DISBURSEMENT_TREND} barGap={4}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f4f9" vertical={false} />
                   <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#564337' }} axisLine={false} tickLine={false} />
